@@ -1,0 +1,58 @@
+# Creative Workstation
+
+Personal machine provisioning for AI-assisted creative production (video,
+motion, image, audio) with Agent Toolkit Creative Studio on Arch Linux /
+HorneroOS.
+
+**Layering:** `~/.dotfiles` installs personal media CLI utilities and pinned
+Python creative tools on personal desktop hosts (`personal=true`, Arch Linux,
+non-ephemeral, non-headless). HorneroOS Studio owns base creative desktop apps
+(`kdenlive`, `blender`, `ffmpeg`, `gimp`, `krita`, `inkscape`, `obs-studio`),
+and [agent-toolkit](https://github.com/ulises-jeremias/agent-toolkit) owns
+Creative Studio skills, MCP registry entries, and workflows.
+
+## Provisioned tooling
+
+1. **Arch CLI media utilities** (`run_onchange_before_install-packages.sh.tmpl`):
+   `mlt`, `sox`, `espeak-ng`, `wf-recorder`, `imagemagick`, `fluidsynth`
+   (alongside `reaper`, `pipewire-jack`, `qpwgraph`).
+2. **Pinned Python creative tools** (`run_onchange_after_install-creative-ai-tools.sh.tmpl`):
+   - `mcp-kdenlive==0.3.0` (`kdenlive-mcp`)
+   - `edge-tts==7.4.1` (`edge-tts`)
+   - `scenedetect==0.7.3` (`scenedetect`)
+   - `yt-dlp==2026.11.23` (`yt-dlp`)
+   - `piper-tts==1.8.0` (`piper`)
+   - `faster-whisper==1.2.1` (isolated `uv` venv + `~/.local/bin/creative-transcribe`
+     executing `~/.local/share/creative-tools/creative-transcribe.py`)
+
+## Setup & multi-harness wiring (`dots-creative-setup`)
+
+Run `dots-creative-setup` anytime to idempotently ensure Python tools, update
+the Creative Studio plugin checkout, link it into Veasel, and wire `kdenlive`
+MCP across detected harnesses:
+
+```bash
+dots-creative-setup --dry-run                 # preview without touching files
+dots-creative-setup --verify                  # apply + run dots-creative-doctor --verify
+dots-creative-setup --allowed-roots ~/Videos  # restrict KDENLIVE_MCP_ALLOWED_ROOTS
+dots-creative-setup --rollback                # restore latest .bak-<timestamp> backups
+```
+
+## Diagnose & verify (`dots-creative-doctor`)
+
+```bash
+dots-creative-doctor          # human report (tools, packages, encoders, MCP wiring)
+dots-creative-doctor --json   # machine-readable report
+dots-creative-doctor --verify # verifies live kdenlive-mcp handshake + video encoder
+kdenlive-mcp diagnose         # deep check from the MCP server itself
+```
+
+## Resource safety
+
+Creative renders and local transcription are heavy. Bound long jobs explicitly:
+
+```bash
+systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 \
+  horneroctl studio jobs submit --adapter melt-render \
+  --input edit.kdenlive --output final.mp4 --execute --yes
+```

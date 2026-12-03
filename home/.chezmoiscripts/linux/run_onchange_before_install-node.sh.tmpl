@@ -1,0 +1,17 @@
+{{ if and (eq .osid "linux-arch") (not .ephemeral) -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+if ! command -v fnm >/dev/null 2>&1; then
+  exit 0
+fi
+
+eval "$(fnm env --shell bash)"
+fnm install --lts
+fnm default lts-latest
+
+if command -v corepack >/dev/null 2>&1; then
+  corepack enable pnpm || true
+fi
+{{ end -}}

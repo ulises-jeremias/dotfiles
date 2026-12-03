@@ -1,0 +1,72 @@
+{{ if and (eq .osid "linux-arch") .personal (not .ephemeral) (not .headless) -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+KDENLIVE_MCP_SPEC="mcp-kdenlive==0.3.0"
+EDGE_TTS_SPEC="edge-tts==7.4.1"
+SCENEDETECT_SPEC="scenedetect==0.7.3"
+YT_DLP_SPEC="yt-dlp==2026.11.23"
+PIPER_TTS_SPEC="piper-tts==1.8.0"
+FASTER_WHISPER_SPEC="faster-whisper==1.2.1"
+
+install_py_tool() {
+  local spec="$1" py_ver="${2:-}"
+  if command -v uv >/dev/null 2>&1; then
+    local -a uv_args=(tool install --upgrade)
+    if [[ -n $py_ver ]] && uv python find "$py_ver" >/dev/null 2>&1; then
+      uv_args+=(--python "$py_ver")
+    fi
+    uv "${uv_args[@]}" "$spec" || true
+  elif command -v pipx >/dev/null 2>&1; then
+    if pipx list --short 2>/dev/null | grep -qxF "${spec%%==*}"; then
+      pipx upgrade "${spec%%==*}" || true
+    else
+      pipx install "$spec" || true
+    fi
+  fi
+}
+
+install_py_tool "$KDENLIVE_MCP_SPEC"
+install_py_tool "$EDGE_TTS_SPEC"
+install_py_tool "$SCENEDETECT_SPEC"
+install_py_tool "$YT_DLP_SPEC"
+install_py_tool "$PIPER_TTS_SPEC" 3.12
+
+install_faster_whisper_wrapper() {
+  local data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  local venv_dir="${data_home}/creative-tools/faster-whisper"
+  local script_path="${data_home}/creative-tools/creative-transcribe.py"
+  local bin_dir="${HOME}/.local/bin"
+  local wrapper="${bin_dir}/creative-transcribe"
+
+  if ! command -v uv >/dev/null 2>&1; then
+    return 0
+  fi
+
+  mkdir -p "$(dirname "$venv_dir")" "$bin_dir"
+  local -a venv_args=()
+  if uv python find 3.12 >/dev/null 2>&1; then
+    venv_args+=(--python 3.12)
+  fi
+  if [[ ! -x "${venv_dir}/bin/python" ]]; then
+    uv venv "${venv_args[@]}" "$venv_dir"
+  fi
+  if ! "${venv_dir}/bin/python" -c "import faster_whisper, numpy" >/dev/null 2>&1; then
+    uv pip install --python "${venv_dir}/bin/python" "$FASTER_WHISPER_SPEC"
+  fi
+
+  if [[ ! -e $wrapper ]] || grep -q "managed-by: creative-studio-provisioning" "$wrapper" 2>/dev/null; then
+    cat >"$wrapper" <<WRAPPER
+#!/usr/bin/env bash
+# managed-by: creative-studio-provisioning
+exec "${venv_dir}/bin/python" "${script_path}" "\$@"
+WRAPPER
+    chmod +x "$wrapper"
+  fi
+}
+
+install_faster_whisper_wrapper
+{{ end -}}
