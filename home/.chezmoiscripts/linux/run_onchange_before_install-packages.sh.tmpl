@@ -5,62 +5,33 @@ set -eufo pipefail
 
 {{ $packages := list
   "bat"
-  "btop"
-  "copyq"
-  "dbus-python"
   "direnv"
   "exa"
-  "jq"
-  "fastfetch"
   "github-cli"
-  "gnome-keyring"
-  "pacman-contrib"
+  "jq"
   "python"
-  "uv"
   "shellcheck"
-  "acpi"
-  "upower"
-  "brightnessctl"
-  "grim"
-  "slurp"
-  "cliphist"
-  "pavucontrol"
-  "power-profiles-daemon"
+  "uv"
 -}}
 
-{{ $aurPackages := list
-  "cava"
-  "auto-cpufreq"
-  "safeeyes"
--}}
+{{ $aurPackages := list -}}
 
 {{ if and (not .ephemeral) (not .headless) -}}
 {{ $packages = concat $packages (list
-  "arandr"
-  "graphicsmagick"
-  "orchis-theme"
-  "xdg-desktop-portal"
-  "xdg-desktop-portal-hyprland"
-  "pamixer"
-  "playerctl"
-  "pipewire-pulse"
-  "python-pywayland"
-  "sxiv"
-  "w3m"
-  "wmctrl"
-  "yad"
-  "hyprlock"
-  "hypridle"
-  "lxqt-config"
+  "copyq"
 ) -}}
 
 {{ $aurPackages = concat $aurPackages (list
-  "numix-circle-icon-theme-git"
-  "pamac-aur"
-  "pwvucontrol"
-  "snappy-switcher"
-  "poweralertd"
+  "safeeyes"
 ) -}}
+
+{{ if .personal -}}
+{{ $packages = concat $packages (list
+  "pipewire-jack"
+  "qpwgraph"
+  "reaper"
+) -}}
+{{ end -}}
 {{ end -}}
 
 {{ $sudo := "sudo " -}}
@@ -70,6 +41,8 @@ set -eufo pipefail
 
 {{ $sudo }}pacman -S --noconfirm --needed {{ $packages | join " " }}
 
+{{ if $aurPackages -}}
 yay -S --noconfirm --needed {{ $aurPackages | join " " }}
+{{ end -}}
 
 {{ end -}}

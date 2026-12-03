@@ -4,52 +4,52 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_aur_transition_removes_only_conflicting_legacy_packages():
-    script = (
-        ROOT
-        / "home/.chezmoiscripts/linux/run_onchange_before_install-hornero-desktop.sh.tmpl"
-    ).read_text()
+def test_hornero_desktop_and_gtk_theme_ownership_moved_to_hornero_packages():
+    assert not (
+        ROOT / "home/.chezmoiscripts/linux/run_onchange_before_install-hornero-desktop.sh.tmpl"
+    ).exists()
+    assert not (ROOT / "home/dot_config/gtk-3.0/settings.ini").exists()
+    assert not (ROOT / "home/dot_gtkrc-2.0.tmpl").exists()
+    # Personal bookmarks stay in dotfiles.
+    assert (ROOT / "home/dot_config/gtk-3.0/bookmarks.tmpl").is_file()
 
-    assert "pacman -Qq quickshell-git" in script
-    assert "yay -R --noconfirm quickshell-git" in script
-    assert "pacman -Qq lib-cava" in script
-    assert "yay -R --noconfirm lib-cava" in script
-    assert script.index("yay -R --noconfirm lib-cava") < script.index(
-        "yay -S --noconfirm --needed"
+
+def test_packages_script_excludes_auto_cpufreq_and_hornero_owned_packages():
+    packages = (
+        ROOT / "home/.chezmoiscripts/linux/run_onchange_before_install-packages.sh.tmpl"
+    ).read_text(encoding="utf-8")
+
+    forbidden = (
+        "auto-cpufreq",
+        "power-profiles-daemon",
+        "hyprlock",
+        "hypridle",
+        "orchis-theme",
+        "numix-circle-icon-theme-git",
+        "snappy-switcher",
+        "pamac-aur",
+        "xdg-desktop-portal",
+        "xdg-desktop-portal-hyprland",
+        "grim",
+        "slurp",
+        "cliphist",
+        "pamixer",
+        "playerctl",
+        "brightnessctl",
+        "upower",
+        "pipewire-pulse",
+        "gnome-keyring",
+        "pacman-contrib",
+        "btop",
+        "cava",
+        "fastfetch",
+        "lxqt-config",
     )
+    for pkg in forbidden:
+        assert f'"{pkg}"' not in packages, f"colliding package still present: {pkg}"
 
-
-def test_shell_package_floor_includes_terminal_settings_pane():
-    script = (
-        ROOT
-        / "home/.chezmoiscripts/linux/run_onchange_before_install-hornero-desktop.sh.tmpl"
-    ).read_text()
-
-    assert 'readonly min_hornero_shell_version="1.2.64-1"' in script
-    assert "required for Settings focus and terminal selection" in script
-
-
-def test_horneroctl_floor_includes_terminal_inventory_for_settings():
-    script = (
-        ROOT
-        / "home/.chezmoiscripts/linux/run_onchange_before_install-hornero-desktop.sh.tmpl"
-    ).read_text()
-
-    assert 'readonly min_horneroctl_version="0.2.0_preview43-1"' in script
-    assert "required for Settings terminal inventory" in script
-
-
-def test_dotfiles_do_not_override_hornero_gtk_appearance():
-    gtk3 = (ROOT / "home/dot_config/gtk-3.0/settings.ini").read_text()
-    gtk2 = (ROOT / "home/dot_gtkrc-2.0.tmpl").read_text()
-
-    for contents in (gtk3, gtk2):
-        assert "gtk-theme-name" not in contents
-        assert "gtk-icon-theme-name" not in contents
-    assert "gtk-application-prefer-dark-theme" not in gtk3
-    assert "Orchis" not in gtk3 + gtk2
-    assert '{{ .chezmoi.homeDir }}/.gtkrc-2.0.mine' in gtk2
-    assert '/home/user/' not in gtk2
+    for personal_pkg in ("copyq", "safeeyes", "reaper", "qpwgraph", "uv", "jq"):
+        assert f'"{personal_pkg}"' in packages, f"personal package missing: {personal_pkg}"
 
 
 def test_e2e_provisioner_uses_arch_cava_without_broad_overwrite():
