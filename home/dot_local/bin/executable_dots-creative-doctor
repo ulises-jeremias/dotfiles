@@ -1,0 +1,364 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+## dots-creative-doctor
+##
+## Read-only diagnostics for the creative workstation: creative
+## applications, Arch/HorneroOS creative packages, Python creative CLI/MCP
+## tools, Kdenlive MCP readiness, plugin/harness wiring, GPU/NVENC vs
+## libx264 encode fallback, PipeWire audio stack, Wayland capture portal,
+## and free resources. Reports real status only (ADR-046 states); never
+## installs, downloads models, or enables recording/microphone access.
+##
+## Usage:
+##     dots-creative-doctor [--json] [--verify]
+##
+## Exit code is 0 when the core media tools (ffmpeg, ffprobe, melt) are
+## present (and, with --verify, when kdenlive-mcp handshake + video encode
+## fallback succeed), 1 otherwise. Optional applications never fail the run.
+
+JSON=0
+VERIFY=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) JSON=1 ;;
+    --verify) VERIFY=1 ;;
+    -h | --help)
+      sed -n '4,20p' "$0" | sed 's/^## \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "[dots-creative-doctor] unknown option: $arg (try --json or --verify)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+has_cmd() { command -v "$1" >/dev/null 2>&1; }
+
+declare -a ROWS=()
+CORE_MISSING=0
+
+# probe <tool> <version-arg> <core:0|1> <group:core|app|python>
+probe() {
+  local tool="$1" varg="$2" core="$3" group="$4" status version path
+  if has_cmd "$tool"; then
+    path="$(command -v "$tool")"
+    version="$("$tool" "$varg" 2>/dev/null | head -n 1 | tr -d '\r' | tr '|' '/' || true)"
+    status="available"
+  else
+    path="" version=""
+    status="unsupported"
+    [[ $core == 1 ]] && CORE_MISSING=1
+  fi
+  ROWS+=("$tool|$status|$version|$path|$group")
+}
+
+probe ffmpeg -version 1 core
+probe ffprobe -version 1 core
+probe melt --version 1 core
+
+probe kdenlive --version 0 app
+probe blender --version 0 app
+probe gimp --version 0 app
+probe krita --version 0 app
+probe inkscape --version 0 app
+probe obs --version 0 app
+probe reaper -h 0 app
+probe sox --version 0 app
+probe espeak-ng --version 0 app
+probe wf-recorder --version 0 app
+probe grim -h 0 app
+probe slurp -h 0 app
+probe magick --version 0 app
+probe fluidsynth --version 0 app
+
+probe kdenlive-mcp --version 0 python
+probe edge-tts --version 0 python
+probe scenedetect version 0 python
+probe yt-dlp --version 0 python
+probe creative-transcribe --version 0 python
+probe piper --help 0 python
+
+# Probe hardware (h264_nvenc) vs software (libx264) fallback truthfully.
+NVENC_STATUS="not_checked"
+LIBX264_STATUS="not_checked"
+if has_cmd ffmpeg; then
+  encoders="$(ffmpeg -hide_banner -encoders 2>/dev/null || true)"
+  if [[ $encoders == *h264_nvenc* ]]; then
+    if timeout 20 ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "color=c=black:size=256x144:rate=5:duration=1" -frames:v 2 -c:v h264_nvenc -f null - </dev/null >/dev/null 2>&1; then
+      NVENC_STATUS="functional"
+    else
+      NVENC_STATUS="listed_but_failed"
+    fi
+  else
+    NVENC_STATUS="unavailable"
+  fi
+  if [[ $encoders == *libx264* ]]; then
+    if timeout 20 ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i "color=c=black:size=256x144:rate=5:duration=1" -frames:v 2 -c:v libx264 -f null - </dev/null >/dev/null 2>&1; then
+      LIBX264_STATUS="functional"
+    else
+      LIBX264_STATUS="listed_but_failed"
+    fi
+  else
+    LIBX264_STATUS="unavailable"
+  fi
+fi
+
+# Check Arch/HorneroOS packages when pacman is present.
+declare -a PKG_ROWS=()
+if has_cmd pacman; then
+  for pkg in kdenlive mlt ffmpeg blender gimp krita inkscape obs-studio reaper sox espeak-ng wf-recorder grim slurp imagemagick fluidsynth; do
+    if pkg_ver="$(pacman -Q "$pkg" 2>/dev/null)"; then
+      PKG_ROWS+=("$pkg|installed|${pkg_ver#* }")
+    else
+      PKG_ROWS+=("$pkg|missing|")
+    fi
+  done
+fi
+
+# Check plugin checkout & Veasel/harness MCP wiring.
+DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
+VEASEL_DATA="${VEASEL_DATA_DIR:-${DATA_HOME}/veasel}"
+CODEX_DIR="${CODEX_HOME:-${HOME}/.codex}"
+PLUGIN_SRC="${CREATIVE_STUDIO_PLUGIN_SRC:-${DATA_HOME}/agent-toolkit-creative-studio-src}"
+PLUGIN_PKG="${PLUGIN_SRC}/plugins/agent-toolkit-creative-studio"
+
+PLUGIN_CHECKOUT_STATUS="missing"
+[[ -d $PLUGIN_PKG ]] && PLUGIN_CHECKOUT_STATUS="present"
+
+check_harness_wiring() {
+  python3 - "$VEASEL_DATA" "$CONFIG_HOME" "$HOME" "$CODEX_DIR" "$PLUGIN_PKG" <<'PY'
+import json, sys, tomllib
+from pathlib import Path
+
+veasel_dir, config_home, home_dir, codex_dir, plugin_pkg = [Path(p) for p in sys.argv[1:]]
+
+def check_json(path: Path, keys: list[str]) -> str:
+  if not path.exists():
+    return "missing"
+  try:
+    cur = json.loads(path.read_text(encoding="utf-8"))
+  except Exception:
+    return "invalid_json"
+  for k in keys:
+    if not isinstance(cur, dict) or k not in cur:
+      return "unconfigured"
+    cur = cur[k]
+  return "configured"
+
+def check_codex(path: Path) -> str:
+  if not path.exists():
+    return "missing"
+  try:
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+  except Exception:
+    return "invalid_toml"
+  return "configured" if "kdenlive" in data.get("mcp_servers", {}) else "unconfigured"
+
+link_status = "missing"
+links_file = veasel_dir / "plugin-links.json"
+if links_file.exists():
+  try:
+    links = json.loads(links_file.read_text(encoding="utf-8")).get("links", {})
+    if "agent-toolkit-creative-studio" in links:
+      link_status = "linked"
+    else:
+      link_status = "unlinked"
+  except Exception:
+    link_status = "invalid_json"
+
+results = [
+  ("veasel_plugin_link", link_status, str(links_file)),
+  ("veasel_mcp", check_json(veasel_dir / "mcp-servers.json", ["servers", "kdenlive"]), str(veasel_dir / "mcp-servers.json")),
+  ("opencode_mcp", check_json(config_home / "opencode" / "opencode.json", ["mcp", "servers", "kdenlive"]), str(config_home / "opencode" / "opencode.json")),
+  ("claude_mcp", check_json(home_dir / ".claude.json", ["mcpServers", "kdenlive"]), str(home_dir / ".claude.json")),
+  ("codex_mcp", check_codex(codex_dir / "config.toml"), str(codex_dir / "config.toml")),
+]
+for k, v, p in results:
+  print(f"{k}|{v}|{p}")
+PY
+}
+
+declare -a WIRING_ROWS=()
+if has_cmd python3; then
+  while IFS= read -r wrow; do
+    [[ -n $wrow ]] && WIRING_ROWS+=("$wrow")
+  done < <(check_harness_wiring)
+fi
+
+VERIFY_FAILED=0
+MCP_HANDSHAKE_STATUS="skipped"
+MCP_TOOLS_COUNT="0"
+if [[ $VERIFY == 1 ]]; then
+  if has_cmd kdenlive-mcp && has_cmd python3; then
+    handshake_out="$(
+      python3 - <<'PY' 2>/dev/null || echo "FAILED|0"
+import json, subprocess
+
+p = subprocess.Popen(
+  ["kdenlive-mcp"],
+  stdin=subprocess.PIPE,
+  stdout=subprocess.PIPE,
+  stderr=subprocess.PIPE,
+  text=True,
+)
+try:
+  p.stdin.write(json.dumps({
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2024-11-05",
+      "capabilities": {},
+      "clientInfo": {"name": "dots-creative-doctor", "version": "1.0"},
+    },
+  }) + "\n")
+  p.stdin.flush()
+  init_line = p.stdout.readline()
+  init_resp = json.loads(init_line)
+  if "result" not in init_resp:
+    print("FAILED|0")
+    raise SystemExit(1)
+  p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+  p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}) + "\n")
+  p.stdin.flush()
+  tools_line = p.stdout.readline()
+  tools_resp = json.loads(tools_line)
+  tools = tools_resp.get("result", {}).get("tools", [])
+  print(f"passed|{len(tools)}")
+finally:
+  p.terminate()
+  try:
+    p.wait(timeout=3)
+  except Exception:
+    p.kill()
+PY
+    )"
+    IFS='|' read -r MCP_HANDSHAKE_STATUS MCP_TOOLS_COUNT <<<"$handshake_out"
+    [[ $MCP_HANDSHAKE_STATUS == "passed" ]] || VERIFY_FAILED=1
+  else
+    MCP_HANDSHAKE_STATUS="unavailable"
+    VERIFY_FAILED=1
+  fi
+
+  if [[ $NVENC_STATUS != "functional" && $LIBX264_STATUS != "functional" ]]; then
+    VERIFY_FAILED=1
+  fi
+fi
+
+json_escape() { printf '%s' "$1" | tr -d '\000-\010\013\014\016-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g; s/\t/\\t/g; s/\r/\\r/g'; }
+
+if [[ $JSON == 1 ]]; then
+  printf '{"tools":['
+  first=1
+  for row in "${ROWS[@]}"; do
+    IFS='|' read -r tool status version path group <<<"$row"
+    [[ $first == 1 ]] || printf ','
+    first=0
+    printf '{"tool":"%s","status":"%s","version":"%s","path":"%s","group":"%s"}' \
+      "$(json_escape "$tool")" "$status" "$(json_escape "$version")" "$(json_escape "$path")" "$(json_escape "$group")"
+  done
+  printf '],"arch_packages":['
+  first=1
+  for row in "${PKG_ROWS[@]}"; do
+    IFS='|' read -r pkg pstatus pver <<<"$row"
+    [[ $first == 1 ]] || printf ','
+    first=0
+    printf '{"package":"%s","status":"%s","version":"%s"}' \
+      "$(json_escape "$pkg")" "$(json_escape "$pstatus")" "$(json_escape "$pver")"
+  done
+  printf '],"encoders":{"h264_nvenc":"%s","libx264":"%s"}' \
+    "$(json_escape "$NVENC_STATUS")" "$(json_escape "$LIBX264_STATUS")"
+  printf ',"plugin_checkout":{"status":"%s","path":"%s"}' \
+    "$(json_escape "$PLUGIN_CHECKOUT_STATUS")" "$(json_escape "$PLUGIN_PKG")"
+  printf ',"mcp_wiring":['
+  first=1
+  for row in "${WIRING_ROWS[@]}"; do
+    IFS='|' read -r wkey wstatus wpath <<<"$row"
+    [[ $first == 1 ]] || printf ','
+    first=0
+    printf '{"target":"%s","status":"%s","path":"%s"}' \
+      "$(json_escape "$wkey")" "$(json_escape "$wstatus")" "$(json_escape "$wpath")"
+  done
+  printf '],"verify":{"requested":%s,"mcp_handshake":"%s","mcp_tools_count":%s,"passed":%s}' \
+    "$([[ $VERIFY == 1 ]] && echo true || echo false)" \
+    "$(json_escape "$MCP_HANDSHAKE_STATUS")" \
+    "${MCP_TOOLS_COUNT:-0}" \
+    "$([[ $VERIFY == 1 && $VERIFY_FAILED == 0 && $CORE_MISSING == 0 ]] && echo true || echo false)"
+  printf ',"core_missing":%s}\n' "$([[ $CORE_MISSING == 1 ]] && echo true || echo false)"
+else
+  printf '%-20s %-13s %s\n' TOOL STATUS VERSION/PATH
+  for row in "${ROWS[@]}"; do
+    IFS='|' read -r tool status version path group <<<"$row"
+    if [[ $status == available ]]; then
+      printf '%-20s %-13s %s [%s]\n' "$tool" "$status" "$version" "$path"
+    else
+      printf '%-20s %-13s %s\n' "$tool" "$status" "not on PATH"
+    fi
+  done
+  echo
+  if ((${#PKG_ROWS[@]} > 0)); then
+    echo "── Arch/HorneroOS packages ──"
+    for row in "${PKG_ROWS[@]}"; do
+      IFS='|' read -r pkg pstatus pver <<<"$row"
+      printf '  %-14s %-10s %s\n' "$pkg" "$pstatus" "$pver"
+    done
+    echo
+  fi
+  if has_cmd kdenlive-mcp; then
+    echo "── kdenlive-mcp diagnose ──"
+    kdenlive-mcp diagnose || true
+    echo
+  fi
+  echo "── Creative Studio plugin & MCP wiring ──"
+  echo "  plugin_checkout: ${PLUGIN_CHECKOUT_STATUS} [${PLUGIN_PKG}]"
+  for row in "${WIRING_ROWS[@]}"; do
+    IFS='|' read -r wkey wstatus wpath <<<"$row"
+    printf '  %-20s %-13s [%s]\n' "$wkey" "$wstatus" "$wpath"
+  done
+  echo
+  echo "── resources & video encode probes ──"
+  echo "cpu: $(nproc 2>/dev/null || echo unknown) cores"
+  free -h 2>/dev/null | awk 'NR==2 {print "ram: " $2 " total, " $7 " available"}' || true
+  df -h "${HOME:-/}" 2>/dev/null | awk 'NR==2 {print "disk(home): " $4 " free of " $2}' || true
+  if has_cmd nvidia-smi; then
+    nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader 2>/dev/null | sed 's/^/gpu: /' || true
+  else
+    echo "gpu: no NVIDIA driver tools found (check your vendor's tools manually)"
+  fi
+  echo "hw-encode (h264_nvenc): ${NVENC_STATUS}"
+  echo "sw-fallback (libx264):  ${LIBX264_STATUS}"
+  if [[ $NVENC_STATUS != "functional" && $LIBX264_STATUS == "functional" ]]; then
+    echo "encode-advice: use libx264 fallback (h264_nvenc is ${NVENC_STATUS})"
+  fi
+  echo
+  echo "── audio/capture stack (presence only — nothing is enabled) ──"
+  for tool in pipewire wireplumber wpctl; do
+    has_cmd "$tool" && echo "$tool: present" || echo "$tool: missing"
+  done
+  if has_cmd busctl; then
+    if busctl --user list 2>/dev/null | grep -q "org.freedesktop.portal.Desktop"; then
+      echo "xdg-desktop-portal: present (Wayland capture goes through it)"
+    else
+      echo "xdg-desktop-portal: not seen on the session bus"
+    fi
+  fi
+  if [[ $VERIFY == 1 ]]; then
+    echo
+    echo "── verify ──"
+    echo "kdenlive-mcp handshake: ${MCP_HANDSHAKE_STATUS} (tools: ${MCP_TOOLS_COUNT})"
+    echo "video encode available: $([[ $NVENC_STATUS == functional || $LIBX264_STATUS == functional ]] && echo yes || echo no)"
+  fi
+  echo
+  echo "Bound heavy renders, e.g.: systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 <command>"
+  echo "Setup/wire harnesses safely: dots-creative-setup --dry-run"
+fi
+
+if [[ $CORE_MISSING == 1 || $VERIFY_FAILED == 1 ]]; then
+  exit 1
+fi
+exit 0

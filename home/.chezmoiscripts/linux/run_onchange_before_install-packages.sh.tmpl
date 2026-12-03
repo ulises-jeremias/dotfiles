@@ -5,13 +5,19 @@ set -eufo pipefail
 
 {{ $packages := list
   "bat"
+  "curl"
   "direnv"
   "exa"
+  "fd"
+  "fnm"
   "github-cli"
   "jq"
   "python"
+  "python-pipx"
+  "ripgrep"
   "shellcheck"
   "uv"
+  "wget"
 -}}
 
 {{ $aurPackages := list -}}
@@ -22,14 +28,22 @@ set -eufo pipefail
 ) -}}
 
 {{ $aurPackages = concat $aurPackages (list
+  "cursor-bin"
   "safeeyes"
+  "visual-studio-code-bin"
 ) -}}
 
 {{ if .personal -}}
 {{ $packages = concat $packages (list
+  "espeak-ng"
+  "fluidsynth"
+  "imagemagick"
+  "mlt"
   "pipewire-jack"
   "qpwgraph"
   "reaper"
+  "sox"
+  "wf-recorder"
 ) -}}
 {{ end -}}
 {{ end -}}

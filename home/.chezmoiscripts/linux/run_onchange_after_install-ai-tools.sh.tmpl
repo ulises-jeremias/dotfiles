@@ -1,0 +1,45 @@
+{{ if and (eq .osid "linux-arch") .personal (not .ephemeral) (not .headless) -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+aur_packages=(
+  "agent-toolkit-bin"
+  "claude-code"
+  "github-copilot-cli"
+  "openai-codex"
+  "opencode"
+  "pi-coding-agent"
+  "rtk-bin"
+)
+
+if command -v yay >/dev/null 2>&1; then
+  yay -S --noconfirm --needed "${aur_packages[@]}"
+fi
+
+if command -v uv >/dev/null 2>&1; then
+  uv tool install --upgrade jira-as || true
+  uv tool install --upgrade confluence-as || true
+fi
+
+if ! command -v herdr >/dev/null 2>&1; then
+  curl -fsSL https://herdr.dev/install.sh | sh || true
+fi
+if command -v herdr >/dev/null 2>&1 && command -v opencode >/dev/null 2>&1; then
+  herdr integration install opencode || true
+fi
+
+if ! command -v muse >/dev/null 2>&1; then
+  curl -fsSL https://dev.meta.ai/install.sh | bash || true
+fi
+
+if command -v rtk >/dev/null 2>&1; then
+  rtk init --global </dev/null || true
+fi
+
+if command -v agent-toolkit >/dev/null 2>&1; then
+  agent-toolkit install || true
+fi
+{{ end -}}
