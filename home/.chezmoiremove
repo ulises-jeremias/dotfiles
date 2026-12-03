@@ -12,7 +12,33 @@
 .config/hypr/scripts/smart-float.lua
 .local/bin/hyprland-runtime.lua
 .local/bin/start-gnome-keyring.lua
-# Retired Kitty configs (#347) are removed by the one-time, version-gated
-# migration .chezmoiscripts/linux/run_after_remove-retired-kitty.sh.tmpl
-# instead: a persistent entry here would keep deleting a kitty.conf the
-# user legitimately recreates afterwards. See docs/Chezmoi-Migration-Ledger.md.
+# Retired Kitty configs (#347) and active Hornero user configs (btop, cava,
+# fastfetch, gtk, Thunar, hyprland.lua, shell.json) are NOT listed here so
+# user or hornero-config/seed-user.sh files are never deleted on re-apply.
+#
+# Verified retired Hornero/X11 legacy shadows (safe to remove persistently
+# across hosts so stale launchers, shims, fonts, and X11 files never linger):
+.Xresources
+.xinitrc
+.xprofile
+.config/hypr/hypridle.conf
+.config/hypr/hyprlock.conf
+.config/hypr/monitors.conf
+.config/hypr/workspaces.conf
+.config/hypr/hyprland.lua.pre-refresh
+.local/bin/hornero-settings-shim
+.local/bin/hornero-switcher-shim
+.local/bin/remove_horneroctl
+.local/share/applications/hornero-clipboard.desktop
+.local/share/applications/hornero-config.desktop
+.local/share/applications/hornero-keyboard-help.desktop
+.local/share/applications/hornero-night-mode.desktop
+.local/share/applications/hornero-power-menu.desktop
+.local/share/applications/hornero-screenshot.desktop
+.local/share/applications/hornero-security.desktop
+.local/share/applications/hornero-settings.desktop
+.local/share/applications/hornero-theme.desktop
+.local/share/applications/hornero-welcome.desktop
+.local/share/fonts/feather.ttf
+.local/share/fonts/iosevka-nerd-font.ttf
+.local/share/hornero/wallpapers/README.md

@@ -138,13 +138,15 @@ This fast-forwards the checkout to the latest `main` and re-applies it.
 Your local files outside the chezmoi source are not touched by the pull;
 chezmoi shows and applies only the managed differences.
 
-### 📦 Arch Linux (AUR)
+### 📦 Arch Linux & HorneroOS Ownership Split
+
+HorneroOS packages (`hornero-shell`, `hornero-config`, `hornero-greeter`, `horneroctl-bin`) own the desktop stack, Hyprland factory, GTK/Qt/btop/cava/fastfetch/fontconfig/Thunar/handlr defaults, repositories, and power/scheduler setup. This repository manages only personal tooling (`zsh`, `tmux`, `git`, `ssh`, `yazi`, `copyq`, `safeeyes`, `clamtk`, `sss`, `REAPER`/`qpwgraph`/`pipewire` Music Studio, `uv`/`pipx` hooks) and minimal Hornero user-extension seams (`*-user.lua`, `guitarra-discord-llamada.json.tmpl`).
 
 ```bash
-yay -S hornero-shell hornero-config hornero-greeter   # HorneroOS product packages
+yay -S hornero-shell hornero-config hornero-greeter horneroctl-bin   # HorneroOS product packages
+./scripts/cleanup-hornero-shadows.sh --dry-run                       # Preview stale shadow cleanup on existing hosts
+./scripts/cleanup-hornero-shadows.sh --apply                         # Clean stale Hornero shadows without .bak clutter
 ```
-
-> 💡 **Performance Tip**: HorneroConfig automatically configures [Chaotic-AUR](https://aur.chaotic.cx/) during installation, providing precompiled binaries for popular AUR packages in the Hyprland + Quickshell ecosystem to significantly reduce installation time.
 
 <details>
 <summary>🛠 <b>More installation methods</b></summary>

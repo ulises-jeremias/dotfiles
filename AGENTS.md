@@ -9,12 +9,15 @@ metadata; those belong to the `HorneroOS` organization.
 - Prefer declarative chezmoi files for user configuration.
 - Use `horneroctl` for supported Hornero desktop operations. Do not add a
   second script framework or compatibility layer in this source.
-- Keep Hornero appearance pack metadata in HorneroOS/config. Product
-  wallpapers are owned there too and installed under
-  `/usr/share/hornero/wallpapers/`; this repository keeps only optional
-  personal wallpaper media under `home/dot_local/share/hornero/wallpapers/`.
+- Keep Hornero desktop configs, themes, fonts, portals, `.desktop` launchers,
+  repositories, power/scheduler packages, and wallpapers in `HorneroOS`
+  packages (`hornero-config`, `hornero-shell`, `hornero-greeter`,
+  `horneroctl-bin`). This repository manages only personal non-Hornero configs
+  and minimal `*-user.lua` / `horneroctl profile` extension hooks.
 - Use XDG paths and the Hornero namespace for new product-specific state.
 - Never run `chezmoi apply` against the developer's account during tests.
+- Run `scripts/cleanup-hornero-shadows.sh` (`--dry-run` by default, `--apply`
+  to execute) when retiring stale Hornero shadows on an existing machine.
 - Render chezmoi templates with both managed-host and static configurations.
 - Keep historical workstation notes in `docs/wiki/` clearly identified as
   historical; they do not define current product contracts.
