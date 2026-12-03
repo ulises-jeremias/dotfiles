@@ -37,6 +37,12 @@ def test_desktop_base_wires_seed_user_hypr_refresh_and_systemd_slices():
     # Contract C: product slice files are fetched/owned upstream, never mirrored in dotfiles.
     assert not (ROOT / "home/dot_config/systemd/user/app-models.slice").exists()
     assert not (ROOT / "home/dot_config/systemd/user/app-agents.slice").exists()
+    # Flagship defaults come from packaged hornero-shell, never mirrored in dotfiles.
+    assert "/etc/xdg/quickshell/hornero/config/shell.default.json" in script
+    assert "plugins.storeAutoUpdate" in script
+    assert "background.desktopClock.enabled" in script
+    assert "background.visualiser" in script
+    assert not (ROOT / "home/dot_config/hornero/shell.json").exists()
 
 
 def test_recommended_pluginkit3_extensions_are_installed_updated_and_enabled_via_horneroctl():

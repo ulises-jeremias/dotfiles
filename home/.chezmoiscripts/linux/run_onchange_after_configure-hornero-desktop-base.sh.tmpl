@@ -64,6 +64,100 @@ if command -v horneroctl >/dev/null 2>&1 && [[ -f "${CONFIG_HOME}/hypr/hyprland.
         echo "hornero-desktop-base: config refresh-hypr returned non-zero, continuing" >&2
 fi
 
+# 5. Reconcile Hornero Shell flagship defaults once from the packaged
+#    shell.default.json (Contract C: product defaults come from hornero-shell,
+#    never mirrored in dotfiles). Preserves all user-owned sections and keys.
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+SHELL_FACTORY="/etc/xdg/quickshell/hornero/config/shell.default.json"
+SHELL_USER_CFG="${CONFIG_HOME}/hornero/shell.json"
+FLAGSHIP_MARKER="${STATE_HOME}/hornero/dotfiles-flagship-defaults.version"
+FLAGSHIP_VERSION="2.1.2"
+if [[ -f "${SHELL_FACTORY}" ]] && [[ "$(cat "${FLAGSHIP_MARKER}" 2>/dev/null || true)" != "${FLAGSHIP_VERSION}" ]]; then
+    mkdir -p "$(dirname "${SHELL_USER_CFG}")" "$(dirname "${FLAGSHIP_MARKER}")"
+    if [[ ! -f "${SHELL_USER_CFG}" ]]; then
+        install -m 0644 "${SHELL_FACTORY}" "${SHELL_USER_CFG}"
+        printf '%s\n' "${FLAGSHIP_VERSION}" > "${FLAGSHIP_MARKER}"
+        echo "hornero-desktop-base: seeded ${SHELL_USER_CFG} from packaged shell.default.json"
+    elif command -v python3 >/dev/null 2>&1; then
+        cp -p "${SHELL_USER_CFG}" "${SHELL_USER_CFG}.pre-flagship.bak"
+        python3 - "${SHELL_FACTORY}" "${SHELL_USER_CFG}" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+factory_path, user_path = Path(sys.argv[1]), Path(sys.argv[2])
+factory = json.loads(factory_path.read_text(encoding="utf-8"))
+user = json.loads(user_path.read_text(encoding="utf-8"))
+
+
+def ensure_dict(obj, key):
+    cur = obj.get(key)
+    if not isinstance(cur, dict):
+        cur = {}
+        obj[key] = cur
+    return cur
+
+
+def copy_path(src, dst, dotted):
+    parts = dotted.split(".")
+    cur_s = src
+    for p in parts:
+        if not isinstance(cur_s, dict) or p not in cur_s:
+            return
+        cur_s = cur_s[p]
+    cur_d = dst
+    for p in parts[:-1]:
+        cur_d = ensure_dict(cur_d, p)
+    cur_d[parts[-1]] = cur_s
+
+
+FLAGSHIP_PATHS = [
+    "appearance.personality",
+    "appearance.cozyChips",
+    "appearance.motionProfile",
+    "appearance.atmosphere",
+    "appearance.chromatic.fallback.light",
+    "background.desktopClock.enabled",
+    "background.desktopClock.position",
+    "background.desktopClock.shadow",
+    "background.visualiser",
+    "background.wallpaperTransition",
+    "background.wallpaperTransitionOrigin",
+    "background.wallpaperTransitionMs",
+    "background.video.pauseOnGameMode",
+    "bar.workspaces.face",
+    "bar.workspaces.maxWindowIcons",
+    "bar.workspaces.activeTrail",
+    "bar.workspaces.showWindows",
+    "dashboard.composition",
+    "dashboard.vinylMode",
+    "dashboard.orbitalWeather",
+    "dashboard.media",
+    "dashboard.workspaces.showLivePreview",
+    "notifs.timeoutTick",
+    "osd.enableBrightness",
+    "osd.enableMicrophone",
+    "keybinds.superHold.enabled",
+    "services.audioIncrement",
+    "services.brightnessIncrement",
+    "utilities.toasts.nowPlaying",
+    "plugins.storeAutoUpdate",
+    "plugins.storeRefreshOnOpen",
+    "plugins.storeShowCost",
+]
+
+for path in FLAGSHIP_PATHS:
+    copy_path(factory, user, path)
+
+tmp = user_path.with_suffix(".json.tmp")
+tmp.write_text(json.dumps(user, indent=2) + "\n", encoding="utf-8")
+tmp.replace(user_path)
+PY
+        printf '%s\n' "${FLAGSHIP_VERSION}" > "${FLAGSHIP_MARKER}"
+        echo "hornero-desktop-base: reconciled flagship ${FLAGSHIP_VERSION} defaults into ${SHELL_USER_CFG} (backup at ${SHELL_USER_CFG}.pre-flagship.bak)"
+    fi
+fi
+
 # Seed HorneroOS user systemd slices and local-model service drop-ins when absent.
 SYSTEMD_USER_DIR="${CONFIG_HOME}/systemd/user"
 for rel in \

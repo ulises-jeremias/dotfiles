@@ -1,4 +1,4 @@
-{{- if and (eq .chezmoi.os "linux") (eq .desktop "hornero") .personal -}}
+{{- if and (eq .chezmoi.os "linux") (eq (get . "desktop") "hornero") .personal -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
