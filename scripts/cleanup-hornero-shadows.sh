@@ -7,9 +7,9 @@
 # - Defaults to --dry-run; requires --apply to mutate files.
 # - Never creates extra .bak or dotfiles-cleanup-bak-* mirror directories
 #   (git history in ~/.dotfiles is the rollback source).
-# - Strictly preserves skypiea-backups, colibri-keep-awake.service, REAPER,
-#   qpwgraph, PipeWire, guitar-lesson, *-user.lua overlays, shell.json,
-#   assistant*/hermes* state, SSH, Git, and bootloader/firmware paths.
+# - Strictly preserves skypiea-backups, REAPER, qpwgraph, PipeWire,
+#   guitar-lesson, *-user.lua overlays, shell.json, assistant*/hermes* state,
+#   SSH, Git, and bootloader/firmware paths.
 #
 # Usage:
 #   scripts/cleanup-hornero-shadows.sh [--dry-run] [--apply] [--home DIR]
@@ -18,6 +18,7 @@ set -euo pipefail
 APPLY=0
 TARGET_HOME="${HOME}"
 HYPR_FACTORY_ENTRYPOINT="${HORNERO_HYPR_FACTORY_ENTRYPOINT:-/etc/xdg/hypr/hyprland.lua}"
+SYSTEM_SYSTEMD_DIR="${HORNERO_SYSTEM_SYSTEMD_DIR:-/etc/systemd/system}"
 
 usage() {
 	cat <<'EOF'
@@ -73,7 +74,6 @@ is_preserved_path() {
 	base="$(basename "$p")"
 	case "$p" in
 	*/.local/share/skypiea-backups | */.local/share/skypiea-backups/*) return 0 ;;
-	*colibri-keep-awake.service*) return 0 ;;
 	*/.config/REAPER | */.config/REAPER/*) return 0 ;;
 	*/.config/qpwgraph | */.config/qpwgraph/*) return 0 ;;
 	*/.config/pipewire | */.config/pipewire/*) return 0 ;;
@@ -257,9 +257,22 @@ for cfg_dir in \
 	remove_glob_matches "$cfg_dir" "*.pre-refresh"
 done
 
-# 6. Scratch/leftover Hornero user systemd units (never touching colibri-keep-awake.service or qpwgraph-music-studio.service)
+# 6. Scratch/leftover Hornero user systemd units & retired colibri-keep-awake.service
+# (never touching qpwgraph-music-studio.service; Hornero Shell owns native keep-awake)
 USER_SYSTEMD_DIR="$TARGET_HOME/.config/systemd/user"
 if [[ -d $USER_SYSTEMD_DIR && ! -L $USER_SYSTEMD_DIR ]]; then
+	if [[ -e "$USER_SYSTEMD_DIR/colibri-keep-awake.service" || -L "$USER_SYSTEMD_DIR/colibri-keep-awake.service" ]]; then
+		if [[ $APPLY -eq 1 && $TARGET_HOME == "${HOME}" ]] && command -v systemctl >/dev/null 2>&1; then
+			systemctl --user disable --now colibri-keep-awake.service 2>/dev/null || true
+		fi
+		remove_entry "$USER_SYSTEMD_DIR/colibri-keep-awake.service"
+		systemd_changed=1
+	fi
+	while IFS= read -r -d '' wants_link; do
+		remove_entry "$wants_link"
+		systemd_changed=1
+	done < <(find "$USER_SYSTEMD_DIR" -maxdepth 2 -path "$USER_SYSTEMD_DIR/*.wants/colibri-keep-awake.service" \( -type f -o -type l \) -print0 2>/dev/null | sort -z)
+
 	for pat in \
 		"hornero-offline-coordinator*.service" \
 		"hornero-p33-build*.service" \
@@ -269,6 +282,58 @@ if [[ -d $USER_SYSTEMD_DIR && ! -L $USER_SYSTEMD_DIR ]]; then
 			systemd_changed=1
 		done < <(find "$USER_SYSTEMD_DIR" -maxdepth 1 \( -type f -o -type l \) -name "$pat" -print0 | sort -z)
 	done
+fi
+
+# Retired system-level colibri-keep-awake.service (if present)
+if [[ -d $SYSTEM_SYSTEMD_DIR && ! -L $SYSTEM_SYSTEMD_DIR ]]; then
+	sys_keep_awake_items=()
+	if [[ -e "$SYSTEM_SYSTEMD_DIR/colibri-keep-awake.service" || -L "$SYSTEM_SYSTEMD_DIR/colibri-keep-awake.service" ]]; then
+		sys_keep_awake_items+=("$SYSTEM_SYSTEMD_DIR/colibri-keep-awake.service")
+	fi
+	while IFS= read -r -d '' sys_wants; do
+		sys_keep_awake_items+=("$sys_wants")
+	done < <(find "$SYSTEM_SYSTEMD_DIR" -maxdepth 2 -path "$SYSTEM_SYSTEMD_DIR/*.wants/colibri-keep-awake.service" \( -type f -o -type l \) -print0 2>/dev/null | sort -z)
+
+	if [[ ${#sys_keep_awake_items[@]} -gt 0 ]]; then
+		if [[ $APPLY -eq 0 ]]; then
+			for sys_item in "${sys_keep_awake_items[@]}"; do
+				echo "[dry-run] would disable/stop/remove system unit: $sys_item"
+				removed_count=$((removed_count + 1))
+			done
+		elif [[ $SYSTEM_SYSTEMD_DIR != /etc/* ]]; then
+			for sys_item in "${sys_keep_awake_items[@]}"; do
+				rm -f -- "$sys_item"
+				echo "removed system unit: $sys_item"
+				removed_count=$((removed_count + 1))
+			done
+		elif [[ $(id -u) -eq 0 ]]; then
+			if command -v systemctl >/dev/null 2>&1; then
+				systemctl disable --now colibri-keep-awake.service 2>/dev/null || true
+			fi
+			for sys_item in "${sys_keep_awake_items[@]}"; do
+				rm -f -- "$sys_item"
+				echo "removed system unit: $sys_item"
+				removed_count=$((removed_count + 1))
+			done
+			if command -v systemctl >/dev/null 2>&1; then
+				systemctl daemon-reload 2>/dev/null || true
+			fi
+		elif sudo -n true 2>/dev/null; then
+			if command -v systemctl >/dev/null 2>&1; then
+				sudo systemctl disable --now colibri-keep-awake.service 2>/dev/null || true
+			fi
+			for sys_item in "${sys_keep_awake_items[@]}"; do
+				sudo rm -f -- "$sys_item"
+				echo "removed system unit: $sys_item"
+				removed_count=$((removed_count + 1))
+			done
+			if command -v systemctl >/dev/null 2>&1; then
+				sudo systemctl daemon-reload 2>/dev/null || true
+			fi
+		else
+			echo "note: system unit colibri-keep-awake.service requires root/sudo to remove: sudo systemctl disable --now colibri-keep-awake.service && sudo rm -f ${sys_keep_awake_items[*]} && sudo systemctl daemon-reload" >&2
+		fi
+	fi
 fi
 
 if [[ $APPLY -eq 1 && $systemd_changed -eq 1 && $TARGET_HOME == "${HOME}" ]]; then

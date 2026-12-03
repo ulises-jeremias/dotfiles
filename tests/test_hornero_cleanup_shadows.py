@@ -54,6 +54,8 @@ def _seed_fake_home(home: Path, factory_hypr: Path) -> dict[str, Path]:
         home / ".config/systemd/user/hornero-offline-coordinator.service",
         home / ".config/systemd/user/hornero-p33-build.service",
         home / ".config/systemd/user/hornero-shell-fixed.service",
+        home / ".config/systemd/user/colibri-keep-awake.service",
+        home / ".config/systemd/user/default.target.wants/colibri-keep-awake.service",
     ]
     for path in stale:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -67,7 +69,6 @@ def _seed_fake_home(home: Path, factory_hypr: Path) -> dict[str, Path]:
     # Strictly preserved personal/user files (must survive intact)
     preserved = {
         "skypiea": home / ".local/share/skypiea-backups/snapshot.tar.zst",
-        "keep_awake": home / ".config/systemd/user/colibri-keep-awake.service",
         "reaper": home / ".config/REAPER/reaper.ini",
         "qpwgraph": home / ".config/qpwgraph/music-studio.qpwgraph",
         "pipewire": home / ".config/pipewire/pipewire.conf.d/60-reaper-music-studio.conf",
@@ -97,8 +98,19 @@ def test_cleanup_script_dry_run_default_and_apply_preserves_allowlist():
         base = Path(tmp)
         home = base / "home"
         factory_hypr = base / "factory-hyprland.lua"
+        sys_systemd = base / "etc-systemd-system"
+        (sys_systemd / "multi-user.target.wants").mkdir(parents=True)
+        sys_unit = sys_systemd / "colibri-keep-awake.service"
+        sys_unit.write_text("[Unit]\nDescription=keep awake\n", encoding="utf-8")
+        sys_wants = sys_systemd / "multi-user.target.wants/colibri-keep-awake.service"
+        sys_wants.symlink_to(sys_unit)
+
         seeded = _seed_fake_home(home, factory_hypr)
-        env = dict(os.environ, HORNERO_HYPR_FACTORY_ENTRYPOINT=str(factory_hypr))
+        env = dict(
+            os.environ,
+            HORNERO_HYPR_FACTORY_ENTRYPOINT=str(factory_hypr),
+            HORNERO_SYSTEM_SYSTEMD_DIR=str(sys_systemd),
+        )
 
         # 1. Default invocation is dry-run: mutates nothing.
         dry = subprocess.run(
@@ -111,6 +123,7 @@ def test_cleanup_script_dry_run_default_and_apply_preserves_allowlist():
         assert "Dry-run complete:" in dry.stdout
         for path in seeded["stale"]:
             assert path.exists(), f"dry-run mutated {path}"
+        assert sys_unit.exists() and sys_wants.is_symlink()
         assert seeded["hypr_entry"].read_text(encoding="utf-8") == 'dofile("legacy.lua")\n'
 
         # 2. Explicit --apply cleans shadows and .bak clutter without creating new .bak dirs.
@@ -124,6 +137,7 @@ def test_cleanup_script_dry_run_default_and_apply_preserves_allowlist():
         assert "Cleanup complete:" in applied.stdout
         for path in seeded["stale"]:
             assert not path.exists(), f"--apply left stale shadow: {path}"
+        assert not sys_unit.exists() and not sys_wants.exists()
         assert seeded["hypr_entry"].read_text(encoding="utf-8") == "load_factory()\nload_user()\n"
 
         # No dotfiles-cleanup-bak-* mirror or new .bak files created

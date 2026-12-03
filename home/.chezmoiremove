@@ -26,6 +26,7 @@
 .config/hypr/monitors.conf
 .config/hypr/workspaces.conf
 .config/hypr/hyprland.lua.pre-refresh
+.config/systemd/user/colibri-keep-awake.service
 .local/bin/hornero-settings-shim
 .local/bin/hornero-switcher-shim
 .local/bin/remove_horneroctl
