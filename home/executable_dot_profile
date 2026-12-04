@@ -12,7 +12,7 @@ unset KDE_SESSION_VERSION
 
 # Start gnome-keyring-daemon if not running (for non-Hyprland sessions)
 if [ -z "$GNOME_KEYRING_CONTROL" ] && command -v gnome-keyring-daemon >/dev/null 2>&1; then
-	eval "$(gnome-keyring-daemon --start --components=secrets,pkcs11,ssh)"
+	eval "$(gnome-keyring-daemon --start --components=secrets,pkcs11,ssh 2>/dev/null)"
 	export GNOME_KEYRING_CONTROL
 	export SSH_AUTH_SOCK
 fi

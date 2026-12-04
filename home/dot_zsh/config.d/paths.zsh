@@ -1,39 +1,52 @@
-# add ~/bin to path if it exists and is not already in path
-[[ -d "$HOME/bin" && ! "$PATH" =~ "$HOME/bin" ]] && PATH="$HOME/bin:$PATH"
+# Keep PATH deduplicated automatically
+typeset -U path PATH
 
-# add ~/.local/bin to path if it exists and is not already in path
-[[ -d "$HOME/.local/bin" && ! "$PATH" =~ "$HOME/.local/bin" ]] && PATH="$HOME/.local/bin:$PATH"
+# Prepend local user bin directories if present
+for _dir in "$HOME/bin" "$HOME/.local/bin" "$HOME/.emacs.d/bin"; do
+    [[ -d "$_dir" ]] && path=("$_dir" $path)
+done
+unset _dir
 
-# add ~/.emacs.d/bin to path if it exists and is not already in path
-[[ -d "$HOME/.emacs.d/bin" && ! "$PATH" =~ "$HOME/.emacs.d/bin" ]] && PATH="$HOME/.emacs.d/bin:$PATH"
+# Add yarn global bin to PATH if yarn is installed
+if (( $+commands[yarn] )); then
+    YARN_GLOBAL_BIN="$(yarn global bin 2>/dev/null)"
+    [[ -n "$YARN_GLOBAL_BIN" && -d "$YARN_GLOBAL_BIN" ]] && path=("$YARN_GLOBAL_BIN" $path)
+fi
 
-# add yarn global bin to path if it exists and is not already in path
-YARN_GLOBAL_BIN="$(yarn global bin)"
-[[ -d "$YARN_GLOBAL_BIN" && ! "$PATH" =~ "$YARN_GLOBAL_BIN" ]] && PATH="$YARN_GLOBAL_BIN:$PATH"
+# Add fnm directory to PATH and initialize fnm if installed
+for _fnm_dir in "$HOME/.local/share/fnm" "$HOME/.fnm"; do
+    [[ -d "$_fnm_dir" ]] && path=("$_fnm_dir" $path)
+done
+unset _fnm_dir
 
-# add fnm directory to path if it exists and is not already in path
-FNM_DIR="$HOME/.local/share/fnm"
-[[ -d "$FNM_DIR" && ! "$PATH" =~ "$FNM_DIR" ]] && PATH="$FNM_DIR:$PATH"
+if (( $+commands[fnm] )); then
+    eval "$(fnm env)"
+fi
 
-# add fnm directory to path if it exists and is not already in path
-FNM_DIR="$HOME/.fnm"
-[[ -d "$FNM_DIR" && ! "$PATH" =~ "$FNM_DIR" ]] && PATH="$FNM_DIR:$PATH"
-
-# eval fnm env
-eval "$(fnm env)"
-
-# add pyenv directory to path if it exists and is not already in path
+# Add pyenv directory to PATH and initialize pyenv if installed
 export PYENV_ROOT="$HOME/.pyenv"
-[[ -d $PYENV_ROOT/bin ]] && PATH="$PYENV_ROOT/bin:$PATH"
-eval "$(pyenv init -)"
+[[ -d "$PYENV_ROOT/bin" ]] && path=("$PYENV_ROOT/bin" $path)
+if (( $+commands[pyenv] )); then
+    eval "$(pyenv init -)"
+fi
 
-# Add go bin to path
-PATH="$PATH:$(go env GOBIN):$(go env GOPATH)/bin"
+# Add Go bin directories to PATH if go is installed
+if (( $+commands[go] )); then
+    _go_bin="$(go env GOBIN 2>/dev/null)"
+    _go_path="$(go env GOPATH 2>/dev/null)"
+    [[ -n "$_go_bin" ]] && path+=("$_go_bin")
+    [[ -n "$_go_path" ]] && path+=("$_go_path/bin")
+    unset _go_bin _go_path
+fi
 
-# Setup direnv
-eval "$(direnv hook zsh)"
+# Setup direnv if installed
+if (( $+commands[direnv] )); then
+    eval "$(direnv hook zsh)"
+fi
 
-# Setup rbenv
-eval "$(rbenv init - zsh)"
+# Setup rbenv if installed
+if (( $+commands[rbenv] )); then
+    eval "$(rbenv init - zsh)"
+fi
 
 export LD_LIBRARY_PATH PATH GOPATH GOROOT
