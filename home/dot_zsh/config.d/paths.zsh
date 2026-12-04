@@ -2,7 +2,7 @@
 typeset -U path PATH
 
 # Prepend local user bin directories if present
-for _dir in "$HOME/.emacs.d/bin" "$HOME/.local/bin" "$HOME/bin"; do
+for _dir in "$HOME/bin" "$HOME/.local/bin" "$HOME/.emacs.d/bin"; do
     [[ -d "$_dir" ]] && path=("$_dir" $path)
 done
 unset _dir
