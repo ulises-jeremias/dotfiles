@@ -252,3 +252,32 @@ def test_chezmoi_templates_render_cleanly_without_live_lastpass():
                 capture_output=True,
                 text=True,
             )
+
+
+def test_cleanup_skips_hypr_module_removal_when_factory_lacks_load_factory():
+    with tempfile.TemporaryDirectory(prefix="dotfiles-cleanup-legacy-") as tmp:
+        base = Path(tmp)
+        home = base / "home"
+        factory_hypr = base / "legacy-factory-hyprland.lua"
+        sys_systemd = base / "etc-systemd-system"
+        sys_systemd.mkdir(parents=True)
+
+        seeded = _seed_fake_home(home, factory_hypr)
+        factory_hypr.write_text('local here = "."\ndofile(here .. "static.lua")\n', encoding="utf-8")
+        env = dict(
+            os.environ,
+            HORNERO_HYPR_FACTORY_ENTRYPOINT=str(factory_hypr),
+            HORNERO_SYSTEM_SYSTEMD_DIR=str(sys_systemd),
+        )
+        res = subprocess.run(
+            ["bash", str(CLEANUP_SCRIPT), "--apply", "--home", str(home)],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        assert "SKIP (hyprland.lua.d)" in res.stdout
+        assert (home / ".config/hypr/hyprland.lua.d/static.lua").is_file()
+        assert (home / ".config/hypr/hyprland.lua.d/autostart.lua").is_file()
+        assert seeded["hypr_entry"].read_text(encoding="utf-8") == 'dofile("legacy.lua")\n'
+

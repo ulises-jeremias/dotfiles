@@ -205,39 +205,43 @@ for f in \
 done
 remove_glob_matches "$TARGET_HOME/.config/hypr" "hyprland.lua.bak*"
 
-HYPR_LUAD="$TARGET_HOME/.config/hypr/hyprland.lua.d"
-if [[ -d $HYPR_LUAD && ! -L $HYPR_LUAD ]]; then
-	while IFS= read -r -d '' lua_file; do
-		case "$(basename "$lua_file")" in
-		*-user.lua)
-			echo "KEEP (user overlay): $lua_file"
-			;;
-		*.lua | *.bak | *.bak.* | *.pre-refresh)
-			remove_entry "$lua_file"
-			;;
-		esac
-	done < <(find "$HYPR_LUAD" -maxdepth 1 \( -type f -o -type l \) -print0 | sort -z)
+HYPR_FACTORY_SUPPORTS_SPLIT=0
+if [[ -f $HYPR_FACTORY_ENTRYPOINT ]] && grep -q 'load_factory(' "$HYPR_FACTORY_ENTRYPOINT"; then
+	HYPR_FACTORY_SUPPORTS_SPLIT=1
 fi
 
-# Refresh ~/.config/hypr/hyprland.lua cleanly when legacy dofile() is present
-# and packaged /etc/xdg/hypr/hyprland.lua is available, without leaving .bak clutter.
-USER_HYPR_LUA="$TARGET_HOME/.config/hypr/hyprland.lua"
-if [[ -f $USER_HYPR_LUA && -f $HYPR_FACTORY_ENTRYPOINT ]]; then
-	if ! cmp -s "$USER_HYPR_LUA" "$HYPR_FACTORY_ENTRYPOINT"; then
+HYPR_LUAD="$TARGET_HOME/.config/hypr/hyprland.lua.d"
+if [[ $HYPR_FACTORY_SUPPORTS_SPLIT -eq 1 ]]; then
+	if [[ -d $HYPR_LUAD && ! -L $HYPR_LUAD ]]; then
+		while IFS= read -r -d '' lua_file; do
+			case "$(basename "$lua_file")" in
+			*-user.lua)
+				echo "KEEP (user overlay): $lua_file"
+				;;
+			*.lua | *.bak | *.bak.* | *.pre-refresh)
+				remove_entry "$lua_file"
+				;;
+			esac
+		done < <(find "$HYPR_LUAD" -maxdepth 1 \( -type f -o -type l \) -print0 | sort -z)
+	fi
+
+	# Always install the split factory/user entrypoint directly so legacy
+	# `local here = ... dofile(here .. ...)` entrypoints never remain pointing
+	# at removed ~/.config/hypr/hyprland.lua.d/ factory modules.
+	USER_HYPR_LUA="$TARGET_HOME/.config/hypr/hyprland.lua"
+	if [[ ! -f $USER_HYPR_LUA ]] || ! cmp -s "$USER_HYPR_LUA" "$HYPR_FACTORY_ENTRYPOINT"; then
 		if [[ $APPLY -eq 0 ]]; then
 			echo "[dry-run] would refresh $USER_HYPR_LUA from $HYPR_FACTORY_ENTRYPOINT"
 		else
-			if [[ $TARGET_HOME == "${HOME}" ]] && command -v horneroctl >/dev/null 2>&1; then
-				horneroctl config refresh-hypr --yes >/dev/null 2>&1 || install -m 0644 -- "$HYPR_FACTORY_ENTRYPOINT" "$USER_HYPR_LUA"
-			else
-				install -m 0644 -- "$HYPR_FACTORY_ENTRYPOINT" "$USER_HYPR_LUA"
-			fi
-			# Clean up any .pre-refresh / .bak clutter created during refresh
+			mkdir -p "$(dirname "$USER_HYPR_LUA")"
+			install -m 0644 -- "$HYPR_FACTORY_ENTRYPOINT" "$USER_HYPR_LUA"
 			remove_entry "$TARGET_HOME/.config/hypr/hyprland.lua.pre-refresh"
 			remove_glob_matches "$TARGET_HOME/.config/hypr" "hyprland.lua.bak*"
 			echo "refreshed: $USER_HYPR_LUA"
 		fi
 	fi
+else
+	echo "SKIP (hyprland.lua.d): $HYPR_FACTORY_ENTRYPOINT lacks load_factory(); upgrade hornero-config >= 0.14.0 first."
 fi
 
 # 5. Old .bak / .pre-refresh / .pre-flagship.bak Hornero clutter (never touching shell.json or user data)
