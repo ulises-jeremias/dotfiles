@@ -1,5 +1,7 @@
 # Source Power Level 10k <<1
-source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+if [[ -r /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme ]]; then
+    source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+fi
 # >>1
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.

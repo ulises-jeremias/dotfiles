@@ -45,7 +45,7 @@ export LSCOLORS=gxfxcxdxbxegedabagacad
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
 zstyle ':completion:*' list-colors "$LS_COLORS"
 zstyle -e ':completion:*:(ssh|scp|sshfs|ping|telnet|nc|rsync):*' hosts '
-        reply=( ${=${${(M)${(f)"$(<~/.ssh/config)"}:#Host*}#Host }:#*\**} )'
+        [[ -r ~/.ssh/config ]] && reply=( ${=${${(M)${(f)"$(<~/.ssh/config)"}:#Host*}#Host }:#*\**} )'
 
 #
 # Set the desired setup options man zshoptions
@@ -129,9 +129,11 @@ export GIT_PAGER=$PAGER
 export KEYTIMEOUT=1
 
 # Source Custom Configurations
-# if there are files in ~/.zsh/config.d/*.zsh, source them
+# Load paths.zsh first so all other drop-ins (e.g. ~/.zsh/config.d/*.zsh) see the full PATH.
 if [ -d ~/.zsh/config.d ]; then
+    [[ -r "$HOME/.zsh/config.d/paths.zsh" ]] && source "$HOME/.zsh/config.d/paths.zsh"
     for config_file ($HOME/.zsh/config.d/*.zsh(N)); do
-        source $config_file
+        [[ "$config_file" == "$HOME/.zsh/config.d/paths.zsh" ]] && continue
+        source "$config_file"
     done
 fi
