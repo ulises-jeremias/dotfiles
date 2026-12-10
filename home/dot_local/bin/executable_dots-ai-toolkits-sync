@@ -1,0 +1,280 @@
+#!/usr/bin/env bash
+# Sync ulises-jeremias/agent-toolkit (and optionally nanlabs/agent-toolkit)
+# using each coding agent's recommended native plugin marketplace flow,
+# reserving profile-copy `agent-toolkit install --tools ...` strictly for
+# clients without native plugin marketplaces (avoiding duplicate skills/rules).
+set -eufo pipefail
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+WITH_NANLABS=0
+DRY_RUN=0
+SYNC_CURSOR_LOCAL=1
+
+ULISES_REPO="ulises-jeremias/agent-toolkit"
+ULISES_GIT_URL="https://github.com/ulises-jeremias/agent-toolkit.git"
+ULISES_MARKETPLACE="agent-toolkit"
+ULISES_PLUGINS=(
+  "agent-toolkit-core"
+  "agent-toolkit-agents"
+  "agent-toolkit-forge"
+  "agent-toolkit-craft"
+)
+
+NANLABS_REPO="nanlabs/agent-toolkit"
+NANLABS_GIT_URL="https://github.com/nanlabs/agent-toolkit.git"
+NANLABS_MARKETPLACE="nanlabs-agent-toolkit"
+NANLABS_PLUGINS=(
+  "nanlabs-core"
+  "nanlabs-data"
+  "nanlabs-delivery"
+  "nanlabs-design"
+  "nanlabs-forge"
+  "nanlabs-integrations"
+  "nanlabs-ops"
+  "nanlabs-tooling"
+  "nanlabs-workflow"
+  "nanlabs-agents"
+)
+
+usage() {
+  cat <<'EOF'
+Usage: dots-ai-toolkits-sync [OPTIONS]
+
+Install or update recommended plugin bundles from ulises-jeremias/agent-toolkit
+(and optionally nanlabs/agent-toolkit) across detected coding agent CLIs.
+
+Options:
+  --with-nanlabs     Also install/update nanlabs/agent-toolkit plugins
+  --dry-run          Print planned commands without modifying anything
+  --no-cursor-local  Skip local ~/.cursor/plugins/local symlink mirrors
+  -h, --help         Show this help message
+EOF
+}
+
+while (($# > 0)); do
+  case "$1" in
+    --with-nanlabs)
+      WITH_NANLABS=1
+      shift
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    --no-cursor-local)
+      SYNC_CURSOR_LOCAL=0
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'dots-ai-toolkits-sync: unknown option: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+log() {
+  printf '[dots-ai-toolkits-sync] %s\n' "$*"
+}
+
+warn() {
+  printf '[dots-ai-toolkits-sync] WARN: %s\n' "$*" >&2
+}
+
+run_cmd() {
+  if ((DRY_RUN)); then
+    printf '[dry-run]'
+    printf ' %q' "$@"
+    printf '\n'
+    return 0
+  fi
+  "$@"
+}
+
+sync_claude_marketplace() {
+  local repo="$1"
+  local marketplace="$2"
+  shift 2
+  local -a plugins=("$@")
+
+  command -v claude >/dev/null 2>&1 || return 0
+  log "Claude Code: syncing marketplace ${marketplace} (${repo})"
+  run_cmd claude plugin marketplace add "$repo" || true
+  run_cmd claude plugin marketplace update "$marketplace" || true
+  local plugin
+  for plugin in "${plugins[@]}"; do
+    run_cmd claude plugin install --scope user --yes "${plugin}@${marketplace}" ||
+      warn "claude plugin install failed for ${plugin}@${marketplace}"
+  done
+}
+
+sync_copilot_marketplace() {
+  local repo="$1"
+  local marketplace="$2"
+  local mode="$3"
+  shift 3
+  local -a plugins=("$@")
+
+  command -v copilot >/dev/null 2>&1 || return 0
+  log "GitHub Copilot CLI: syncing marketplace ${marketplace} (${repo})"
+  run_cmd copilot plugin marketplace add "$repo" || true
+  run_cmd copilot plugin marketplace update "$marketplace" || true
+  local plugin target
+  for plugin in "${plugins[@]}"; do
+    if [[ $mode == "subdir" ]]; then
+      target="${repo}:plugins/${plugin}"
+    else
+      target="${plugin}@${marketplace}"
+    fi
+    run_cmd copilot plugin install "$target" ||
+      warn "copilot plugin install failed for ${target}"
+  done
+}
+
+sync_codex_marketplace() {
+  local repo="$1"
+  local marketplace="$2"
+  shift 2
+  local -a plugins=("$@")
+
+  command -v codex >/dev/null 2>&1 || return 0
+  log "OpenAI Codex CLI: syncing marketplace ${marketplace} (${repo})"
+  run_cmd codex plugin marketplace add "$repo" --ref main || true
+  run_cmd codex plugin marketplace upgrade "$marketplace" || true
+  local plugin
+  for plugin in "${plugins[@]}"; do
+    run_cmd codex plugin add "${plugin}@${marketplace}" ||
+      warn "codex plugin add failed for ${plugin}@${marketplace}"
+  done
+}
+
+sync_cursor_agent_marketplace() {
+  local git_url="$1"
+  local marketplace="$2"
+  local cursor_cli=""
+
+  if command -v agent >/dev/null 2>&1; then
+    cursor_cli="agent"
+  elif command -v cursor-agent >/dev/null 2>&1; then
+    cursor_cli="cursor-agent"
+  else
+    return 0
+  fi
+
+  log "Cursor Agent CLI (${cursor_cli}): registering marketplace ${marketplace} (install plugins via /plugin or Cursor IDE local plugins)"
+  run_cmd "$cursor_cli" plugin marketplace add "$git_url" || true
+  run_cmd "$cursor_cli" plugin marketplace update "$marketplace" || true
+}
+
+sync_cursor_local_plugins() {
+  local git_url="$1"
+  local dir_name="$2"
+  shift 2
+  local -a plugins=("$@")
+
+  ((SYNC_CURSOR_LOCAL)) || return 0
+  [[ -d "${HOME}/.cursor" ]] || return 0
+  command -v git >/dev/null 2>&1 || return 0
+
+  local data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  local mirror_root="${data_home}/agent-toolkits"
+  local mirror_dir="${mirror_root}/${dir_name}"
+  local local_plugins_dir="${HOME}/.cursor/plugins/local"
+
+  log "Cursor IDE: syncing local plugin copies for ${dir_name}"
+  run_cmd mkdir -p "$mirror_root" "$local_plugins_dir"
+  if [[ -d "${mirror_dir}/.git" ]]; then
+    run_cmd git -C "$mirror_dir" pull --ff-only origin main ||
+      warn "git pull failed for ${mirror_dir}"
+  else
+    run_cmd git clone --depth 1 "$git_url" "$mirror_dir" || {
+      warn "git clone failed for ${git_url}"
+      return 0
+    }
+  fi
+
+  # Copy plugin directories inside ~/.cursor/plugins/local/ (Cursor ignores
+  # symlinks whose targets resolve outside the local-plugins directory).
+  local plugin src dst
+  for plugin in "${plugins[@]}"; do
+    src="${mirror_dir}/plugins/${plugin}"
+    dst="${local_plugins_dir}/${plugin}"
+    if ((DRY_RUN)) || [[ -d $src ]]; then
+      run_cmd rm -rf "$dst"
+      run_cmd cp -a "$src" "$dst"
+    fi
+  done
+}
+
+sync_non_plugin_profiles() {
+  command -v agent-toolkit >/dev/null 2>&1 || return 0
+
+  # Per ulises-jeremias/agent-toolkit docs/MIGRATION.md:
+  # Never mix profile-copy installs with native plugin marketplaces for
+  # Claude Code or Cursor (causes duplicate skills/rules). Restrict
+  # `agent-toolkit install --tools` to non-marketplace clients only.
+  local -a tools=()
+  if command -v opencode >/dev/null 2>&1 || [[ -d "${HOME}/.config/opencode" ]]; then
+    tools+=("opencode")
+  fi
+  if command -v pi >/dev/null 2>&1 || [[ -d "${HOME}/.pi" ]]; then
+    tools+=("pi")
+  fi
+  if command -v muse >/dev/null 2>&1 || [[ -d "${HOME}/.muse" ]]; then
+    tools+=("muse-code")
+  fi
+  if [[ -d "${HOME}/.codeium/windsurf" ]] || [[ -d "${HOME}/.windsurf" ]]; then
+    tools+=("windsurf")
+  fi
+
+  if ((${#tools[@]} == 0)); then
+    log "agent-toolkit CLI: no non-plugin tools (opencode/pi/muse-code/windsurf) detected"
+    return 0
+  fi
+
+  local joined
+  joined="$(IFS=,; printf '%s' "${tools[*]}")"
+  log "agent-toolkit CLI: installing profiles for non-plugin tools (${joined})"
+  run_cmd agent-toolkit install --tools "$joined" ||
+    warn "agent-toolkit install --tools ${joined} failed"
+}
+
+sync_toolkit() {
+  local repo="$1"
+  local git_url="$2"
+  local marketplace="$3"
+  local copilot_mode="$4"
+  shift 4
+  local -a plugins=("$@")
+
+  sync_claude_marketplace "$repo" "$marketplace" "${plugins[@]}"
+  sync_copilot_marketplace "$repo" "$marketplace" "$copilot_mode" "${plugins[@]}"
+  sync_codex_marketplace "$repo" "$marketplace" "${plugins[@]}"
+  sync_cursor_agent_marketplace "$git_url" "$marketplace"
+  sync_cursor_local_plugins "$git_url" "$marketplace" "${plugins[@]}"
+}
+
+sync_toolkit \
+  "$ULISES_REPO" \
+  "$ULISES_GIT_URL" \
+  "$ULISES_MARKETPLACE" \
+  "marketplace" \
+  "${ULISES_PLUGINS[@]}"
+
+sync_non_plugin_profiles
+
+if ((WITH_NANLABS)); then
+  sync_toolkit \
+    "$NANLABS_REPO" \
+    "$NANLABS_GIT_URL" \
+    "$NANLABS_MARKETPLACE" \
+    "subdir" \
+    "${NANLABS_PLUGINS[@]}"
+fi
+
+log "Sync complete."

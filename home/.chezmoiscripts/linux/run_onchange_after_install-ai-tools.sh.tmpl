@@ -1,5 +1,18 @@
-{{ if and (eq .osid "linux-arch") .personal (not .ephemeral) (not .headless) -}}
+{{- $installCodingAgents := false -}}
+{{- if hasKey . "codingAgents" -}}
+{{-   $installCodingAgents = .codingAgents -}}
+{{- else if and .personal (not .ephemeral) (not .headless) -}}
+{{-   $installCodingAgents = true -}}
+{{- end -}}
+{{- $installNanlabs := false -}}
+{{- if hasKey . "nanlabsToolkit" -}}
+{{-   $installNanlabs = .nanlabsToolkit -}}
+{{- else if eq .hostname "hornero" -}}
+{{-   $installNanlabs = true -}}
+{{- end -}}
+{{ if and (eq .osid "linux-arch") $installCodingAgents (not .ephemeral) -}}
 #!/usr/bin/env bash
+# dots-ai-toolkits-sync sha256: {{ include "dot_local/bin/executable_dots-ai-toolkits-sync" | sha256sum }}
 
 set -eufo pipefail
 
@@ -39,7 +52,14 @@ if command -v rtk >/dev/null 2>&1; then
   rtk init --global </dev/null || true
 fi
 
-if command -v agent-toolkit >/dev/null 2>&1; then
-  agent-toolkit install || true
+sync_args=()
+{{- if $installNanlabs }}
+sync_args+=(--with-nanlabs)
+{{- end }}
+
+if [[ -x "${HOME}/.local/bin/dots-ai-toolkits-sync" ]]; then
+  "${HOME}/.local/bin/dots-ai-toolkits-sync" "${sync_args[@]}" || true
+elif command -v agent-toolkit >/dev/null 2>&1; then
+  agent-toolkit install --tools opencode,pi,muse-code,windsurf || true
 fi
 {{ end -}}
