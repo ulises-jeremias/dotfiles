@@ -27,8 +27,6 @@ def _seed_fake_home(home: Path, factory_hypr: Path) -> dict[str, Path]:
         home / ".config/cava/config",
         home / ".config/fontconfig/fonts.conf",
         home / ".config/handlr/handlr.toml",
-        home / ".config/gtk-3.0/settings.ini",
-        home / ".gtkrc-2.0",
         home / ".config/Thunar/accels.scm",
         home / ".config/Thunar/renamerc",
         home / ".config/Thunar/uca.xml",
@@ -85,6 +83,8 @@ def _seed_fake_home(home: Path, factory_hypr: Path) -> dict[str, Path]:
         "ssh": home / ".ssh/config",
         "git": home / ".config/git/config",
         "bookmarks": home / ".config/gtk-3.0/bookmarks",
+        "gtk3_settings": home / ".config/gtk-3.0/settings.ini",
+        "gtk2_rc": home / ".gtkrc-2.0",
     }
     for key, path in preserved.items():
         path.parent.mkdir(parents=True, exist_ok=True)

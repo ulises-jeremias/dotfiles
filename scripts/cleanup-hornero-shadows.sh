@@ -178,8 +178,6 @@ for f in \
 	"$TARGET_HOME/.config/cava/config" \
 	"$TARGET_HOME/.config/fontconfig/fonts.conf" \
 	"$TARGET_HOME/.config/handlr/handlr.toml" \
-	"$TARGET_HOME/.config/gtk-3.0/settings.ini" \
-	"$TARGET_HOME/.gtkrc-2.0" \
 	"$TARGET_HOME/.config/Thunar/accels.scm" \
 	"$TARGET_HOME/.config/Thunar/renamerc" \
 	"$TARGET_HOME/.config/Thunar/uca.xml" \

@@ -162,7 +162,7 @@
 [include]
   path = {{ .chezmoi.homeDir -}}
     /.config/git/config.user
-  {{- range $file := list "diff-merge-tools" "gui-config" }}
+  {{- range $file := list "diff-merge-tools" "gui-config" "hornero-chromatic.gitconfig" }}
   path = {{ $.chezmoi.homeDir -}}
     /.config/git/
     {{-   $file }}
