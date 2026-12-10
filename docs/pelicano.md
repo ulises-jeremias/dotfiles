@@ -6,18 +6,18 @@ estos dotfiles solo agregan la capa personal.
 
 ## Qué hace este repo en pelicano
 
-- Hostname `pelicano`: `personal = true`, `docker = false` (la máquina de
-  producción/streaming no levanta servicios que no necesita; Docker se
-  activa a mano si hace falta).
+- Hostname `pelicano`: `personal = true`, `docker = false`, `codingAgents = false`
+  (y `nanlabsToolkit = false`). La máquina de producción/streaming no levanta
+  servicios ni agentes que no necesita; Docker y coding agents quedan opt-in
+  durante `chezmoi init` o por variable de entorno (`HORNERO_CODING_AGENTS=1`).
 - SSH/mDNS: `hornero`, `colibri` y `pelicano` se alcanzan como
   `<host>.local` con la misma clave personal.
-- Detección nativa: si el sistema es HorneroOS nativo, los scripts que
-  instalan Shell/Config/Greeter/SDDM/Zsh o tocan `/etc/os-release` se
-  saltean: eso ya lo hizo la ISO. La preview28 ya publica `ID=horneroos`
-  en os-release, pero `pelicano` se instaló con preview24 (`ID=arch`) y
-  la identidad no se actualiza con los paquetes: en esta máquina hay que
-  exportar `HORNERO_NATIVE=1` para que la detección se active. Ver la
-  guía de migración preview24 → preview28 en HorneroOS/docs
+- Detección nativa: en **HorneroOS** nativo (`ID=horneroos` en `/etc/os-release`,
+  presente desde preview28 y en **v0.3.0**), los scripts que instalan
+  componentes base del sistema se saltean porque ya vienen de fábrica. Si
+  `pelicano` conserva un `/etc/os-release` antiguo con `ID=arch` (instalación
+  preview24), exportar `HORNERO_NATIVE=1` al correr `chezmoi init` activa la
+  detección nativa. Ver la guía de migración en HorneroOS/docs
   (`getting-started/upgrading-from-preview24.md`).
 
 ## Aplicar (después de instalar HorneroOS Studio)

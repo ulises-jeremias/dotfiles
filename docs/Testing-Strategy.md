@@ -1,25 +1,33 @@
-# Testing strategy
+# Testing Strategy
 
-Test declarative source without changing the developer's account or graphical
-session. Use a temporary HOME and isolated XDG directories for tests that need
-filesystem state.
+Validate the declarative `chezmoi` source without modifying the developer’s
+account or running graphical session. Tests run against isolated temporary
+`HOME` and `XDG` directories.
 
-## Source checks
+## Automated Local & CI Checks
 
-- Validate tracked chezmoi templates with managed and static configuration
-  data.
-- Run `tests/test_hornero_source_contract.py` to assert ownership of theme
-  metadata, wallpaper paths, and removal of retired runtime helpers.
-- Run `scripts/verify-delivery.sh` to ensure managed files reach a target.
-- Run `scripts/audit-horneroctl-binds.sh` and the layout-contract test when
-  changing desktop bindings or layout interactions.
+```bash
+# Full pytest suite (111+ tests: ownership contracts, chezmoi init/template
+# rendering, AI toolkits sync, Creative Studio, REAPER/PipeWire, zsh startup)
+pytest -q tests/
 
-## Product acceptance
+# Source & binding integrity helpers
+bash scripts/verify-delivery.sh
+bash scripts/audit-horneroctl-binds.sh
+bash scripts/check-shell-contract.sh
+bash scripts/test-shell-layout-consistency.sh
+```
 
-The authoritative Shell, CLI, package, and graphical acceptance suites live in
-[HorneroOS/qa](https://github.com/HorneroOS/qa). Use those scenarios when a
-change affects installed product behavior. A local source test is not proof
-that the full desktop works.
+## Static-Config Template Compatibility
 
-Never run chezmoi apply against the host as part of automated validation.
-Never submit external bug reports or telemetry from a test run.
+Hand-maintained host configs (such as `~/.config/chezmoi/dotfiles.toml`) may
+omit newer init keys (`e2e`, `codingAgents`, `nanlabsToolkit`). CI
+(`.github/workflows/clone-and-install.yml`) renders every script under
+`home/.chezmoiscripts/**/*.tmpl` against a minimal `static-config.toml` so
+missing-key regressions fail CI instead of breaking real applies.
+
+## Product Acceptance
+
+Authoritative HorneroOS desktop, Shell, CLI, installer, and graphical
+acceptance suites live in [HorneroOS/qa](https://github.com/HorneroOS/qa).
+Never run `chezmoi apply` against a live host as part of automated validation.
