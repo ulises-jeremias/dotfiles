@@ -2,6 +2,8 @@
 
 {{/* boolean feature tags */}}
 {{- $docker := false -}}{{/* true if this machine should have Docker installed */}}
+{{- $codingAgents := false -}}{{/* true if this machine should install coding agent CLIs and ulises-jeremias/agent-toolkit plugins */}}
+{{- $nanlabsToolkit := false -}}{{/* true if this machine should also install nanlabs/agent-toolkit plugins */}}
 {{- $ephemeral := false -}}{{/* true if this machine is ephemeral, e.g. a cloud or VM instance */}}
 {{- $headless := false -}}{{/* true if this machine does not have a screen and keyboard */}}
 {{- $personal := false -}}{{/* true if this machine should have personal secrets */}}
@@ -43,25 +45,53 @@
 {{-   $ephemeral = false -}}
 {{-   $headless = false -}}
 {{- else if not $ephemeral -}}
-{{-   if or (eq $hostname "hornero") (eq $hostname "colibri") -}}
+{{-   if eq $hostname "hornero" -}}
 {{-     $personal = true -}}
 {{-     $docker = true -}}
+{{-     $codingAgents = true -}}
+{{-     $nanlabsToolkit = true -}}
+{{-     if $interactive -}}
+{{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" true -}}
+{{-       $nanlabsToolkit = promptBoolOnce . "nanlabsToolkit" "Install nanlabs/agent-toolkit plugins (NaNLABS work)" true -}}
+{{-     end -}}
+{{-   else if eq $hostname "colibri" -}}
+{{-     $personal = true -}}
+{{-     $docker = true -}}
+{{-     $codingAgents = true -}}
+{{-     if $interactive -}}
+{{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" true -}}
+{{-     end -}}
 {{-   else if eq $hostname "pelicano" -}}
 {{/* pelicano is the HorneroOS Studio production/streaming laptop:
-     personal, but Docker and background services stay opt-in so the
-     event machine runs nothing it does not need. */}}
+     personal, but Docker, coding agents and background services stay opt-in
+     so the event machine runs nothing it does not need. */}}
 {{-     $personal = true -}}
 {{-     $docker = false -}}
+{{-     if $interactive -}}
+{{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" false -}}
+{{-     end -}}
 {{-   else if $interactive -}}
 {{-     $headless = promptBoolOnce . "headless" "headless" -}}
 {{-     $ephemeral = promptBoolOnce . "ephemeral" "ephemeral" -}}
 {{-     if not $ephemeral -}}
 {{-       $docker = promptBoolOnce . "docker" "docker" -}}
+{{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" true -}}
 {{-     end -}}
 {{-   else -}}
 {{-     $ephemeral = true -}}
 {{-     $headless = true -}}
 {{-   end -}}
+{{- end -}}
+
+{{- if eq (env "HORNERO_CODING_AGENTS") "1" -}}
+{{-   $codingAgents = true -}}
+{{- else if eq (env "HORNERO_CODING_AGENTS") "0" -}}
+{{-   $codingAgents = false -}}
+{{- end -}}
+{{- if eq (env "HORNERO_NANLABS_TOOLKIT") "1" -}}
+{{-   $nanlabsToolkit = true -}}
+{{- else if eq (env "HORNERO_NANLABS_TOOLKIT") "0" -}}
+{{-   $nanlabsToolkit = false -}}
 {{- end -}}
 
 {{- $userName := "" -}}
@@ -91,12 +121,14 @@
 {{- end -}}
 
 [data]
+    codingAgents = {{ $codingAgents }}
     docker = {{ $docker }}
     horneroNative = {{ $horneroNative }}
     e2e = {{ $e2e }}
     ephemeral = {{ $ephemeral }}
     headless = {{ $headless }}
     hostname = {{ $hostname | quote }}
+    nanlabsToolkit = {{ $nanlabsToolkit }}
     osid = {{ $osid | quote }}
     personal = {{ $personal }}
 
