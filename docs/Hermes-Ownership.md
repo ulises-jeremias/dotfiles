@@ -44,16 +44,15 @@ The two independent checks handle partial migrations and avoid passing an
 already-forgotten path to `chezmoi forget`. Their end anchors deliberately
 allow the recommended `hornero-hermes.service.d/` drop-in.
 
-Only use automatic adoption after installing a Hornero CLI version whose
-`horneroctl assistant setup --help` lists `--adopt-dotfiles`. That option is
-being implemented in [HorneroOS/hornero#278](https://github.com/HorneroOS/hornero/pull/278);
-the currently published CLI may not provide it. Until the option is available,
-keep existing files backed up and do not run `horneroctl assistant setup` for
-that existing installation: the current CLI will preserve unreceipted files
-and refuse to take ownership. Wait for a Hornero CLI release that supports
-adoption, then use the commands below. Reconcile customized content separately
-before adopting; never discard a customization merely to make setup pass.
-When supported, preview adoption and then explicitly record ownership:
+Only use automatic adoption with a `horneroctl` release whose
+`horneroctl assistant setup --help` lists `--adopt-dotfiles` (shipped in
+`horneroctl 0.3.x`, [HorneroOS/hornero#278](https://github.com/HorneroOS/hornero/pull/278)).
+If a host still runs an older CLI without `--adopt-dotfiles`, keep existing
+files backed up and upgrade `horneroctl-bin` before adopting: older builds
+preserve unreceipted files and refuse to take ownership. Reconcile customized
+content separately before adopting; never discard a customization merely to
+make setup pass. When supported, preview adoption and then explicitly record
+ownership:
 
 ```sh
 horneroctl assistant setup --adopt-dotfiles --dry-run

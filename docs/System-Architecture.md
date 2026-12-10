@@ -1,49 +1,50 @@
-# Workstation architecture
+# Workstation Architecture
 
-The personal workstation source sits alongside HorneroOS; it is not another
-implementation of the desktop product.
+This personal `chezmoi` source layers Ulises Jeremías’s personal workstation
+configuration on top of **[HorneroOS](https://www.horneroos.com)** (`v0.3.0`);
+it is not a second implementation of the desktop OS.
 
 ```text
-HorneroOS/config ── package defaults, theme catalogue, GTK and wallpaper contracts
+HorneroOS/config ── package defaults, Signal & Chromatic themes, Hyprland/Niri factory, wallpapers
          │
-         ├── HorneroOS/shell ── bars, Launcher, Dashboard, Settings and feedback
+         ├── HorneroOS/shell ── Quickshell bars, Launcher, Dashboard, Control Center, OSD
          │
-         └── HorneroOS/hornero ── stable CLI and OS capabilities
+         ├── HorneroOS/greeter ── SDDM & greetd Signal login screens
+         │
+         └── HorneroOS/hornero ── stable horneroctl CLI and OS capabilities
                          │
-                         └── this chezmoi source ── optional apps, user preferences,
-                                                      host choices and personal wallpaper media
+                         ├── ulises-jeremias/dotfiles (this repo)
+                         │     zsh/p10k · tmux · yazi · git · ssh · fnm/uv
+                         │     REAPER & Creative Studio · coding agent CLIs
+                         │     minimal Hyprland *-user.lua & horneroctl profiles
+                         │
+                         └── agent-toolkit native plugins (dots-ai-toolkits-sync)
+                               ulises-jeremias/agent-toolkit (coding hosts)
+                               nanlabs/agent-toolkit (layered on hornero)
 ```
 
-## Product configuration
+## HorneroOS Product Layer
 
-`hornero-config` owns packaged system defaults and appearance pack metadata.
-`horneroctl` reads the installed catalogue and applies supported operations.
-`hornero-shell` installs the named Quickshell runtime and native QML modules;
-`horneroctl shell start` selects that package-owned config. User overrides
-belong in the XDG Hornero paths documented by the
-[HorneroOS appearance guide](https://horneroos.com/docs/desktop/appearance/).
+- `hornero-config` owns packaged system defaults, Hyprland/Niri factory
+  configs, theme pack metadata, Kitty/Alacritty/Ghostty palettes, fontconfig,
+  fastfetch, and product wallpapers under `/usr/share/hornero/wallpapers/`.
+- `hornero-shell` owns the Quickshell runtime, layouts, and native QML modules;
+  runtime settings live in `~/.config/hornero/shell.json` (never templated by
+  `chezmoi`).
+- `horneroctl` (`horneroctl-bin`) exposes stable OS and desktop operations.
 
-Product wallpapers are owned by HorneroOS/config and installed under
-`/usr/share/hornero/wallpapers/`. This repository may provide only optional
-personal wallpaper media under `home/dot_local/share/hornero/wallpapers/`. It does not own theme definitions,
-Shell state, generated palettes, or a competing theme manager.
+## Personal Dotfiles Layer (`ulises-jeremias/dotfiles`)
 
-## Personal workstation configuration
+`chezmoi` templates materialize account-level developer tooling, host-aware
+defaults (`hornero`, `colibri`, `pelicano`), Creative & Music Studio setups,
+and optional coding agent provisioning (`codingAgents`, `nanlabsToolkit`).
+Every script is idempotent, scoped to declared targets, and safe to evaluate
+with both managed and static configs.
 
-Chezmoi templates materialize account-level settings and optional application
-choices. Files should be idempotent and scoped to their declared targets.
-A missing optional application should leave the remaining desktop usable.
-Dedicated Arch bootstrap scripts install required Hornero AUR packages and
-verify the versions needed by the runtime. They do not copy product files
-into the account or provide a second implementation.
+## AI Capabilities Layer (`agent-toolkit`)
 
-## Data flow
-
-```text
-tracked chezmoi source → rendered user config → HorneroOS package/CLI/Shell
-        optional user media ────────────────────────────────┘
-```
-
-Theme metadata has one canonical source in HorneroOS/config. Wallpaper image
-files can be supplied separately. Runtime state and generated caches are
-owned by the product services and remain outside this source tree.
+Coding agent capabilities are distributed as native marketplace plugins via
+`dots-ai-toolkits-sync` (for Claude Code, GitHub Copilot CLI, OpenAI Codex
+CLI, Cursor Agent CLI, and Cursor IDE), while `agent-toolkit install --tools`
+covers non-marketplace clients (`opencode`, `pi`, `muse-code`, `windsurf`)
+without duplicating skills or rules. See [AI Coding Agents](AI-Coding-Agents.md).

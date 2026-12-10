@@ -5,24 +5,27 @@
 <div align="center">
   <h1>🏠 HorneroConfig - Comprehensive Dotfiles Framework</h1>
 
-[Docs](https://ulises-jeremias.github.io/dotfiles) |
-[Changelog](#) |
-[Contributing](https://github.com/ulises-jeremias/dotfiles/blob/main/.github/CONTRIBUTING.md)
+[Docs](https://github.com/ulises-jeremias/dotfiles/tree/main/docs) |
+[HorneroOS Docs](https://www.horneroos.com/docs) |
+[Contributing](https://github.com/ulises-jeremias/dotfiles/blob/main/CONTRIBUTING.md)
 
 </div> <!-- center -->
 
 > [!WARNING]
-> **Historical reference:** this page preserves an earlier workstation setup.
-> Package, installation, and feature details below may no longer describe the
-> current repository or HorneroOS. For current ownership boundaries and setup
-> instructions, start with the [repository README](https://github.com/ulises-jeremias/dotfiles#hornero-workstation-configuration)
-> and the [HorneroOS documentation](https://horneroos.com/docs).
+> **Historical archive:** this wiki preserves an earlier pre-HorneroOS
+> workstation setup. Package, installation, and feature details below no longer
+> describe the current repository or HorneroOS v0.3.0. For the current personal
+> HorneroOS overlay (`hornero`, `colibri`, `pelicano`), start with the
+> [repository README](https://github.com/ulises-jeremias/dotfiles) and
+> [`docs/README.md`](https://github.com/ulises-jeremias/dotfiles/blob/main/docs/README.md);
+> for the operating system itself, see
+> [horneroos.com/docs](https://www.horneroos.com/docs).
 
 <div align="center">
 
-[![Awesome](https://cdn.rawgit.com/sindresorhus/awesome/d7305f38d29fed78fa85652e3a63e154dd8e8829/media/badge.svg)](https://github.com/PandaFoss/Awesome-Arch)
-[![AUR Stable](https://img.shields.io/aur/version/dots-stable?label=AUR+Stable)](https://aur.archlinux.org/packages/dots-stable)
-[![AUR Development](https://img.shields.io/aur/version/dots-git?label=AUR+Development)](https://aur.archlinux.org/packages/dots-git)
+[![HorneroOS](https://img.shields.io/badge/HorneroOS-v0.3.0-ffb0ca)](https://www.horneroos.com)
+[![AUR hornero-config](https://img.shields.io/aur/version/hornero-config?label=hornero-config)](https://aur.archlinux.org/packages/hornero-config)
+[![AUR hornero-shell](https://img.shields.io/aur/version/hornero-shell?label=hornero-shell)](https://aur.archlinux.org/packages/hornero-shell)
 [![License: MIT][licensebadge]][licenseurl]
 
 </div>

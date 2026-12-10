@@ -1,9 +1,10 @@
-## 📚 **HorneroConfig Wiki**
+## 📚 **Historical Dotfiles Wiki**
 
-> **Historical archive:** these pages describe workstation configurations
-> from different stages. They are not the source of truth for current
-> HorneroOS behavior. See the [current repository scope and setup](https://github.com/ulises-jeremias/dotfiles#hornero-workstation-configuration)
-> and [HorneroOS documentation](https://horneroos.com/docs) first.
+> **Historical archive:** these pages preserve pre-HorneroOS workstation setups.
+> They are not the source of truth for current HorneroOS or this repository.
+> Start with the [current repository README](https://github.com/ulises-jeremias/dotfiles),
+> [active docs](https://github.com/ulises-jeremias/dotfiles/blob/main/docs/README.md),
+> and [HorneroOS documentation](https://www.horneroos.com/docs).
 
 ### 🏠 **Getting Started**
 

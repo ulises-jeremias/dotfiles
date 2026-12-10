@@ -1,18 +1,24 @@
-# Performance guidelines
+# Performance Guidelines
 
-Keep workstation configuration inexpensive at login and bounded during builds.
+Keep this personal workstation overlay fast at login and bounded during tool
+setup.
 
-- Prefer packaged Hornero operations over duplicate background daemons.
-- Do not generate wallpaper palettes or make network requests during chezmoi
-  apply. Let the user trigger appearance operations in Hornero Settings.
-- Keep optional services opt-in and avoid polling when a state-change signal
-  or explicit user action is available.
-- Build the optional Quickshell plugin with two jobs by default. The chezmoi
-  build hook applies a systemd resource scope when available and supports an
-  explicit `HORNERO_BUILD_JOBS` override.
-- Put build output under `$XDG_CACHE_HOME/hornero/` and keep generated files
-  out of the source tree.
+- **Zero-output shell startup:** Keep `~/.zshrc` and `~/.zsh/config.d/*.zsh`
+  free of console I/O so Powerlevel10k instant prompt activates cleanly (guarded
+  by `tests/test_zsh_startup_clean.py`).
+- **Prefer packaged HorneroOS services** over duplicate background daemons;
+  HorneroOS packages (`hornero-shell`, `hornero-config`, `horneroctl-bin`) own
+  compositor, shell, power, and theme runtime behavior.
+- **No heavy work inside `chezmoi` templates:** Never generate wallpaper
+  palettes or trigger network requests during template rendering.
+- **Keep optional services opt-in per host:** Event/production machines like
+  `pelicano` default `docker = false` and `codingAgents = false` so nothing
+  unneeded runs in the background.
+- **Bound heavy creative or build jobs explicitly:** Use `systemd-run --user
+  --scope -p MemoryMax=... -p MemorySwapMax=0` for heavy local renders,
+  transcription, or compiler jobs (especially on 15 GiB RAM laptops like
+  `colibri`).
 
-Profile on representative hardware before changing cache or process behavior.
-Use HorneroOS QA evidence for Shell startup and theme application when a
-product regression is suspected.
+When investigating a desktop shell or compositor performance regression, use
+`horneroctl doctor` and [HorneroOS/qa](https://github.com/HorneroOS/qa)
+evidence rather than patching system state from dotfiles.
