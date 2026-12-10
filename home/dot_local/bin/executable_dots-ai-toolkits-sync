@@ -166,7 +166,7 @@ sync_cursor_agent_marketplace() {
     return 0
   fi
 
-  log "Cursor Agent CLI (${cursor_cli}): syncing marketplace ${marketplace}"
+  log "Cursor Agent CLI (${cursor_cli}): registering marketplace ${marketplace} (install plugins via /plugin or Cursor IDE local plugins)"
   run_cmd "$cursor_cli" plugin marketplace add "$git_url" || true
   run_cmd "$cursor_cli" plugin marketplace update "$marketplace" || true
 }
@@ -186,7 +186,7 @@ sync_cursor_local_plugins() {
   local mirror_dir="${mirror_root}/${dir_name}"
   local local_plugins_dir="${HOME}/.cursor/plugins/local"
 
-  log "Cursor IDE: syncing local plugin symlinks for ${dir_name}"
+  log "Cursor IDE: syncing local plugin copies for ${dir_name}"
   run_cmd mkdir -p "$mirror_root" "$local_plugins_dir"
   if [[ -d "${mirror_dir}/.git" ]]; then
     run_cmd git -C "$mirror_dir" pull --ff-only origin main ||
@@ -198,11 +198,15 @@ sync_cursor_local_plugins() {
     }
   fi
 
-  local plugin src
+  # Copy plugin directories inside ~/.cursor/plugins/local/ (Cursor ignores
+  # symlinks whose targets resolve outside the local-plugins directory).
+  local plugin src dst
   for plugin in "${plugins[@]}"; do
     src="${mirror_dir}/plugins/${plugin}"
+    dst="${local_plugins_dir}/${plugin}"
     if ((DRY_RUN)) || [[ -d $src ]]; then
-      run_cmd ln -sfn "$src" "${local_plugins_dir}/${plugin}"
+      run_cmd rm -rf "$dst"
+      run_cmd cp -a "$src" "$dst"
     fi
   done
 }

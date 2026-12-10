@@ -52,7 +52,11 @@
 {{-     $nanlabsToolkit = true -}}
 {{-     if $interactive -}}
 {{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" true -}}
-{{-       $nanlabsToolkit = promptBoolOnce . "nanlabsToolkit" "Install nanlabs/agent-toolkit plugins (NaNLABS work)" true -}}
+{{-       if $codingAgents -}}
+{{-         $nanlabsToolkit = promptBoolOnce . "nanlabsToolkit" "Install nanlabs/agent-toolkit plugins (NaNLABS work)" true -}}
+{{-       else -}}
+{{-         $nanlabsToolkit = false -}}
+{{-       end -}}
 {{-     end -}}
 {{-   else if eq $hostname "colibri" -}}
 {{-     $personal = true -}}
