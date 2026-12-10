@@ -113,13 +113,13 @@ This repository is the **personal workstation layer** for machines running **[Ho
 
 `home/.chezmoi.toml.tmpl` adapts defaults cleanly per host while allowing interactive confirmation on `chezmoi init`:
 
-| Hostname | Role | `personal` | `docker` | `codingAgents` | `nanlabsToolkit` | Notes |
-| --- | --- | :---: | :---: | :---: | :---: | --- |
-| **`hornero`** | Primary desktop workstation (personal + NaNLABS) | `true` | `true` | `true` *(prompt)* | `true` *(prompt)* | Full dev stack, Creative/Music Studio, both `ulises-jeremias` & `nanlabs` agent toolkits |
-| **`colibri`** | Daily laptop workstation | `true` | `true` | `true` *(prompt)* | `false` | Full dev stack, `ulises-jeremias/agent-toolkit` plugins |
-| **`pelicano`** | HorneroOS Studio live production & streaming laptop | `true` | `false` | `false` *(opt-in)* | `false` | Lean event machine ([`docs/pelicano.md`](docs/pelicano.md)) |
-| **Other Arch desktop** | Interactive generic workstation | `false` | *(prompt)* | *(prompt, default `true`)* | `false` | Prompts cleanly on `chezmoi init` |
-| **Codespaces / E2E / CI** | Ephemeral or headless environment | `false` | `false` | `false` | `false` | Non-interactive, zero secrets |
+| Hostname                  | Role                                                | `personal` |  `docker`  |       `codingAgents`       | `nanlabsToolkit`  | Notes                                                                                    |
+|---------------------------|-----------------------------------------------------|:----------:|:----------:|:--------------------------:|:-----------------:|------------------------------------------------------------------------------------------|
+| **`hornero`**             | Primary desktop workstation (personal + NaNLABS)    |   `true`   |   `true`   |     `true` *(prompt)*      | `true` *(prompt)* | Full dev stack, Creative/Music Studio, both `ulises-jeremias` & `nanlabs` agent toolkits |
+| **`colibri`**             | Daily laptop workstation                            |   `true`   |   `true`   |     `true` *(prompt)*      |      `false`      | Full dev stack, `ulises-jeremias/agent-toolkit` plugins                                  |
+| **`pelicano`**            | HorneroOS Studio live production & streaming laptop |   `true`   |  `false`   |     `false` *(opt-in)*     |      `false`      | Lean event machine ([`docs/pelicano.md`](docs/pelicano.md))                              |
+| **Other Arch desktop**    | Interactive generic workstation                     |  `false`   | *(prompt)* | *(prompt, default `true`)* |      `false`      | Prompts cleanly on `chezmoi init`                                                        |
+| **Codespaces / E2E / CI** | Ephemeral or headless environment                   |  `false`   |  `false`   |          `false`           |      `false`      | Non-interactive, zero secrets                                                            |
 
 ---
 

@@ -8,15 +8,15 @@ personal extension seams on top of the installed OS packages.
 
 ## What HorneroOS Packages Own
 
-| Area | Owner | Notes |
-| --- | --- | --- |
-| Themes `hornero-signal-night`, `-day`, `-contrast` + curated theme packs | `HorneroOS/config` | Schema v2 semantic roles + 16-color terminal ramps |
-| Hornero Chromatic (wallpaper or seed palettes, contrast-gated) | `HorneroOS/config`, `HorneroOS/shell`, `horneroctl appearance chromatic` | Theme id `hornero-chromatic`; state under XDG Hornero paths |
-| Layouts, presets, bars, Launcher, Dashboard, Control Center | `HorneroOS/shell` | Switched in Control Center or via `horneroctl shell preset` |
-| Experience modes (Focus, Everyday, Signal, Gaming, Studio) | `HorneroOS/shell`, `horneroctl mode` | `horneroctl mode set signal`; `mode reset --yes` restores factory |
-| PluginKit 3 extensions & desktop deck | `HorneroOS/shell`, `HorneroOS/plugins` | Minisign-verified catalog installed via `horneroctl` or Control Center |
-| Hyprland Lua factory, `fontconfig`, `fastfetch`, Kitty/Alacritty/Ghostty palettes, wallpapers | `HorneroOS/config` | Factory files are never duplicated in `~/.dotfiles` |
-| Typography (IBM Plex Sans, Mono, Sans Condensed) | `ttf-ibm-plex` dependency | Material Symbols and Rubik are retired |
+| Area                                                                                          | Owner                                                                    | Notes                                                                  |
+|-----------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|------------------------------------------------------------------------|
+| Themes `hornero-signal-night`, `-day`, `-contrast` + curated theme packs                      | `HorneroOS/config`                                                       | Schema v2 semantic roles + 16-color terminal ramps                     |
+| Hornero Chromatic (wallpaper or seed palettes, contrast-gated)                                | `HorneroOS/config`, `HorneroOS/shell`, `horneroctl appearance chromatic` | Theme id `hornero-chromatic`; state under XDG Hornero paths            |
+| Layouts, presets, bars, Launcher, Dashboard, Control Center                                   | `HorneroOS/shell`                                                        | Switched in Control Center or via `horneroctl shell preset`            |
+| Experience modes (Focus, Everyday, Signal, Gaming, Studio)                                    | `HorneroOS/shell`, `horneroctl mode`                                     | `horneroctl mode set signal`; `mode reset --yes` restores factory      |
+| PluginKit 3 extensions & desktop deck                                                         | `HorneroOS/shell`, `HorneroOS/plugins`                                   | Minisign-verified catalog installed via `horneroctl` or Control Center |
+| Hyprland Lua factory, `fontconfig`, `fastfetch`, Kitty/Alacritty/Ghostty palettes, wallpapers | `HorneroOS/config`                                                       | Factory files are never duplicated in `~/.dotfiles`                    |
+| Typography (IBM Plex Sans, Mono, Sans Condensed)                                              | `ttf-ibm-plex` dependency                                                | Material Symbols and Rubik are retired                                 |
 
 ## What This Dotfiles Overlay Keeps
 
@@ -36,13 +36,13 @@ personal extension seams on top of the installed OS packages.
 
 Everything visible is a setting in HorneroOS, not a patch in dotfiles:
 
-| Preference | Mechanism |
-| --- | --- |
-| Theme, contrast, wallpaper-derived palette | Control Center Appearance, or `horneroctl appearance theme set <id>` / `horneroctl appearance chromatic apply` |
-| Layout, bar thickness, density, radii, glow, motion | Control Center; persisted in `~/.config/hornero/shell.json` |
-| Experience mode and per-mode overrides | Control Center Experience, or `horneroctl mode set <mode>` |
-| Extra Chromatic app targets | Manifests in `~/.config/hornero/chromatic/templates.d/` |
-| Keybinds, monitors, window rules | `*-user.lua` extension hooks under `~/.config/hypr/hyprland.lua.d/` |
+| Preference                                          | Mechanism                                                                                                      |
+|-----------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| Theme, contrast, wallpaper-derived palette          | Control Center Appearance, or `horneroctl appearance theme set <id>` / `horneroctl appearance chromatic apply` |
+| Layout, bar thickness, density, radii, glow, motion | Control Center; persisted in `~/.config/hornero/shell.json`                                                    |
+| Experience mode and per-mode overrides              | Control Center Experience, or `horneroctl mode set <mode>`                                                     |
+| Extra Chromatic app targets                         | Manifests in `~/.config/hornero/chromatic/templates.d/`                                                        |
+| Keybinds, monitors, window rules                    | `*-user.lua` extension hooks under `~/.config/hypr/hyprland.lua.d/`                                            |
 
 `~/.config/hornero/shell.json` and `~/.local/state/hornero` are live runtime
 state written by Hornero Shell. They are deliberately **not** tracked or
@@ -54,9 +54,11 @@ migrations.
 1. Ensure HorneroOS packages are current (`hornero-shell`, `hornero-config`,
    `hornero-greeter`, `horneroctl-bin`).
 2. Retire any leftover pre-HorneroOS shadow files cleanly:
+
    ```bash
    ./scripts/cleanup-hornero-shadows.sh --dry-run
    ./scripts/cleanup-hornero-shadows.sh --apply
    ```
+
 3. Legacy fonts (`ttf-material-symbols-variable-git`, `ttf-rubik-vf`) are no
    longer required by Hornero Signal and can be removed if still present.

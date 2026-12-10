@@ -8,10 +8,10 @@ This repository provisions personal coding agent CLIs and synchronizes native pl
 
 `home/.chezmoi.toml.tmpl` exposes two boolean feature flags under `[data]`:
 
-| Key | Purpose | `hornero` | `colibri` | `pelicano` | Other Arch desktop | E2E / Ephemeral |
-| --- | --- | :---: | :---: | :---: | :---: | :---: |
-| `codingAgents` | Install coding agent CLIs + `ulises-jeremias/agent-toolkit` plugins | `true` *(prompt)* | `true` *(prompt)* | `false` *(prompt)* | `true` *(prompt)* | `false` |
-| `nanlabsToolkit` | Also install `nanlabs/agent-toolkit` plugins (only offered when `codingAgents = true`) | `true` *(prompt)* | `false` | `false` | `false` | `false` |
+| Key              | Purpose                                                                                |     `hornero`     |     `colibri`     |     `pelicano`     | Other Arch desktop | E2E / Ephemeral |
+|------------------|----------------------------------------------------------------------------------------|:-----------------:|:-----------------:|:------------------:|:------------------:|:---------------:|
+| `codingAgents`   | Install coding agent CLIs + `ulises-jeremias/agent-toolkit` plugins                    | `true` *(prompt)* | `true` *(prompt)* | `false` *(prompt)* | `true` *(prompt)*  |     `false`     |
+| `nanlabsToolkit` | Also install `nanlabs/agent-toolkit` plugins (only offered when `codingAgents = true`) | `true` *(prompt)* |      `false`      |      `false`       |      `false`       |     `false`     |
 
 ### Non-Interactive Overrides
 
@@ -55,14 +55,14 @@ dots-ai-toolkits-sync --no-cursor-local # Skip copying local Cursor IDE plugins
 
 Per `ulises-jeremias/agent-toolkit`'s `docs/MIGRATION.md`, mixing native plugin marketplaces with profile-copy installs on the same client causes duplicate skills and rules. `dots-ai-toolkits-sync` separates them cleanly:
 
-| Client | Delivery Method | Toolkits Synced |
-| --- | --- | --- |
-| **Claude Code (`claude`)** | `claude plugin marketplace add/update` + `claude plugin install --scope user --yes` | `agent-toolkit` (`core`, `agents`, `forge`, `craft`) + on `hornero`: `nanlabs-agent-toolkit` (all 10 `nanlabs-*`) |
-| **GitHub Copilot CLI (`copilot`)** | `copilot plugin marketplace add/update` + `copilot plugin install` | `agent-toolkit` (`<plugin>@agent-toolkit`) + on `hornero`: `nanlabs/agent-toolkit:plugins/<plugin>` |
-| **OpenAI Codex CLI (`codex`)** | `codex plugin marketplace add/upgrade` + `codex plugin add` | `agent-toolkit` + on `hornero`: `nanlabs-agent-toolkit` |
-| **Cursor Agent CLI (`agent` / `cursor-agent`)** | `plugin marketplace add/update` *(install individual plugins via `/plugin`)* | `agent-toolkit` + on `hornero`: `nanlabs-agent-toolkit` |
-| **Cursor IDE (`~/.cursor`)** | Shallow mirror in `~/.local/share/agent-toolkits/` copied into `~/.cursor/plugins/local/<plugin>` | `agent-toolkit` + on `hornero`: `nanlabs-agent-toolkit` |
-| **OpenCode, Pi, Muse Code, Windsurf** | `agent-toolkit install --tools <detected_subset>` | Non-marketplace clients only (never `claude-code` or `cursor`) |
+| Client                                          | Delivery Method                                                                                   | Toolkits Synced                                                                                                   |
+|-------------------------------------------------|---------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| **Claude Code (`claude`)**                      | `claude plugin marketplace add/update` + `claude plugin install --scope user --yes`               | `agent-toolkit` (`core`, `agents`, `forge`, `craft`) + on `hornero`: `nanlabs-agent-toolkit` (all 10 `nanlabs-*`) |
+| **GitHub Copilot CLI (`copilot`)**              | `copilot plugin marketplace add/update` + `copilot plugin install`                                | `agent-toolkit` (`<plugin>@agent-toolkit`) + on `hornero`: `nanlabs/agent-toolkit:plugins/<plugin>`               |
+| **OpenAI Codex CLI (`codex`)**                  | `codex plugin marketplace add/upgrade` + `codex plugin add`                                       | `agent-toolkit` + on `hornero`: `nanlabs-agent-toolkit`                                                           |
+| **Cursor Agent CLI (`agent` / `cursor-agent`)** | `plugin marketplace add/update` *(install individual plugins via `/plugin`)*                      | `agent-toolkit` + on `hornero`: `nanlabs-agent-toolkit`                                                           |
+| **Cursor IDE (`~/.cursor`)**                    | Shallow mirror in `~/.local/share/agent-toolkits/` copied into `~/.cursor/plugins/local/<plugin>` | `agent-toolkit` + on `hornero`: `nanlabs-agent-toolkit`                                                           |
+| **OpenCode, Pi, Muse Code, Windsurf**           | `agent-toolkit install --tools <detected_subset>`                                                 | Non-marketplace clients only (never `claude-code` or `cursor`)                                                    |
 
 ### Selected Plugin Sets
 
