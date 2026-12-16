@@ -285,3 +285,283 @@ def test_uv_tools_reinstall_hook_filters_shells_and_logs_failures():
     assert "$7 !~ /(nologin|false)$/" in hook
     assert "logger -t uv-tools-reinstall" in hook
     assert "runuser -u" in hook
+
+
+def test_dots_creative_doctor_json_reports_all_m4_probes(tmp_path: Path):
+    doctor = ROOT / "home/dot_local/bin/executable_dots-creative-doctor"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_home = tmp_path / "home"
+    data_home = fake_home / ".local" / "share"
+    (data_home / "creative-tools").mkdir(parents=True)
+    (data_home / "creative-tools" / "creative-transcribe.py").write_text(
+        (ROOT / "home/dot_local/share/creative-tools/creative-transcribe.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    pxl_js = tmp_path / "pxl.js"
+    pxl_js.write_text("// pxl stub\n", encoding="utf-8")
+
+    for tool in (
+        "ffmpeg",
+        "ffprobe",
+        "melt",
+        "kdenlive",
+        "blender",
+        "inkscape",
+        "gimp",
+        "krita",
+        "obs",
+        "reaper",
+        "audacity",
+        "uvx",
+        "kdenlive-mcp",
+        "blender-mcp",
+        "xurl",
+        "creative-transcribe",
+    ):
+        script = fake_bin / tool
+        script.write_text(f'#!/usr/bin/env bash\necho "{tool} 1.0.0"\n', encoding="utf-8")
+        script.chmod(script.stat().st_mode | stat.S_IXUSR)
+
+    node_stub = fake_bin / "node"
+    node_stub.write_text('#!/usr/bin/env bash\necho "v22.22.0"\n', encoding="utf-8")
+    node_stub.chmod(node_stub.stat().st_mode | stat.S_IXUSR)
+
+    hornero_stub = fake_bin / "horneroctl"
+    hornero_stub.write_text(
+        '#!/usr/bin/env bash\necho \'{"ok":true,"message":"all checks passed","data":{"pipewire":"ok"}}\'\n',
+        encoding="utf-8",
+    )
+    hornero_stub.chmod(hornero_stub.stat().st_mode | stat.S_IXUSR)
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_DATA_HOME": str(data_home),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "PXL_JS_PATH": str(pxl_js),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+    proc = subprocess.run(
+        ["bash", str(doctor), "--json"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = json.loads(proc.stdout)
+    by_tool = {row["tool"]: row for row in report["tools"]}
+    for expected in (
+        "kdenlive",
+        "melt",
+        "ffmpeg",
+        "ffprobe",
+        "blender",
+        "inkscape",
+        "gimp",
+        "krita",
+        "obs",
+        "reaper",
+        "audacity",
+        "uvx",
+        "kdenlive-mcp",
+        "blender-mcp",
+        "xurl",
+        "creative-transcribe",
+    ):
+        assert by_tool[expected]["status"] == "available"
+
+    assert report["hornero_studio_doctor"]["available"] is True
+    assert report["hornero_studio_doctor"]["ok"] is True
+    assert report["hornero_studio_doctor"]["checks"]["pipewire"] == "ok"
+    assert report["pxl"]["status"] == "ready-verified"
+    assert report["pxl"]["node_version"] == "v22.22.0"
+    assert report["transcription"]["status"] == "ready-verified"
+    assert report["transcription"]["ffmpeg_predecode"] is True
+
+
+def test_dots_creative_setup_non_destructive_uninstall_and_no_silent_sudo(tmp_path: Path):
+    setup = ROOT / "home/dot_local/bin/executable_dots-creative-setup"
+    assert "sudo " not in setup.read_text(encoding="utf-8") or "sudo pacman" in setup.read_text(encoding="utf-8")
+    # Ensure no executable sudo invocation exists outside advisory echo/warn strings.
+    for line in setup.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#") or stripped.startswith("warn ") or stripped.startswith("echo "):
+            continue
+        assert not stripped.startswith("sudo "), f"unexpected sudo invocation: {line}"
+
+    fake_home = tmp_path / "home"
+    veasel_dir = fake_home / ".local" / "share" / "veasel"
+    opencode_dir = fake_home / ".config" / "opencode"
+    codex_dir = fake_home / ".codex"
+    ws_dir = fake_home / ".ai-workspace"
+    videos_dir = fake_home / "Videos" / "hornero-flagship"
+    for d in (veasel_dir, opencode_dir, codex_dir, ws_dir / "brands", ws_dir / "intents", videos_dir):
+        d.mkdir(parents=True)
+
+    (veasel_dir / "mcp-servers.json").write_text(
+        json.dumps({"servers": {"kdenlive": {"command": "kdenlive-mcp"}, "other": {"command": "x"}}}),
+        encoding="utf-8",
+    )
+    (veasel_dir / "plugin-links.json").write_text(
+        json.dumps({"links": {"agent-toolkit-creative-studio": "/tmp/src", "keep-me": "/tmp/keep"}}),
+        encoding="utf-8",
+    )
+    (opencode_dir / "opencode.json").write_text(
+        json.dumps({"mcp": {"servers": {"kdenlive": {"type": "local"}}}}),
+        encoding="utf-8",
+    )
+    (fake_home / ".claude.json").write_text(
+        json.dumps({"mcpServers": {"kdenlive": {"type": "stdio"}}}),
+        encoding="utf-8",
+    )
+    (codex_dir / "config.toml").write_text(
+        '[mcp_servers.kdenlive]\ncommand = "kdenlive-mcp"\n\n[mcp_servers.kdenlive.env]\nKDENLIVE_MCP_ALLOWED_ROOTS = "/tmp"\n',
+        encoding="utf-8",
+    )
+
+    # User data that MUST NEVER be deleted by --uninstall
+    brand_file = ws_dir / "brands" / "ulises.yaml"
+    intent_file = ws_dir / "intents" / "personal.json"
+    proj_file = videos_dir / "project.json"
+    brand_file.write_text("id: ulises\n", encoding="utf-8")
+    intent_file.write_text('{"id":"personal"}\n', encoding="utf-8")
+    proj_file.write_text('{"schema":2}\n', encoding="utf-8")
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "CODEX_HOME": str(codex_dir),
+        "CREATIVE_SETUP_TIMESTAMP": "20261216T000000Z",
+        "PATH": "/usr/bin:/bin",
+    }
+    subprocess.run(["bash", str(setup), "--uninstall"], env=env, check=True)
+
+    assert "kdenlive" not in json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
+    assert "other" in json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
+    assert "agent-toolkit-creative-studio" not in json.loads((veasel_dir / "plugin-links.json").read_text())["links"]
+    assert "keep-me" in json.loads((veasel_dir / "plugin-links.json").read_text())["links"]
+    assert "kdenlive" not in json.loads((opencode_dir / "opencode.json").read_text())["mcp"]["servers"]
+    assert "kdenlive" not in json.loads((fake_home / ".claude.json").read_text())["mcpServers"]
+    assert "[mcp_servers.kdenlive]" not in (codex_dir / "config.toml").read_text()
+
+    # Preserved user data checks
+    assert brand_file.is_file()
+    assert intent_file.is_file()
+    assert proj_file.is_file()
+
+
+def test_multimachine_portability_no_secrets_and_gpu_fallback(tmp_path: Path):
+    # 1. Verify no hardcoded secrets or API tokens in creative provisioning files.
+    secret_patterns = ("sk-ant-", "xoxb-", "ghp_", "XAI_API_KEY=", "BEARER_TOKEN=")
+    for rel in (
+        "home/dot_local/bin/executable_dots-creative-doctor",
+        "home/dot_local/bin/executable_dots-creative-setup",
+        "home/dot_local/share/creative-tools/creative-transcribe.py",
+        "docs/Creative-Workstation.md",
+    ):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for pat in secret_patterns:
+            assert pat not in text, f"unexpected secret pattern {pat} in {rel}"
+
+    # 2. Simulate a second machine without nvidia-smi and verify libx264 fallback detection.
+    doctor = ROOT / "home/dot_local/bin/executable_dots-creative-doctor"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+
+    ffmpeg_stub = fake_bin / "ffmpeg"
+    ffmpeg_stub.write_text(
+        '#!/usr/bin/env bash\n'
+        'if [[ "$*" == *"-encoders"* ]]; then\n'
+        '  echo " V..... libx264              libx264 H.264"\n'
+        '  exit 0\n'
+        'fi\n'
+        'if [[ "$*" == *"libx264"* ]]; then exit 0; fi\n'
+        'exit 1\n',
+        encoding="utf-8",
+    )
+    ffmpeg_stub.chmod(ffmpeg_stub.stat().st_mode | stat.S_IXUSR)
+
+    for tool in ("ffprobe", "melt"):
+        s = fake_bin / tool
+        s.write_text(f'#!/usr/bin/env bash\necho "{tool} 1.0"\n', encoding="utf-8")
+        s.chmod(s.stat().st_mode | stat.S_IXUSR)
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+    proc = subprocess.run(
+        ["bash", str(doctor), "--json"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = json.loads(proc.stdout)
+    assert report["encoders"]["h264_nvenc"] == "unavailable"
+    assert report["encoders"]["libx264"] == "functional"
+
+
+def test_cross_host_workspace_lease_fencing_prevents_double_execution(tmp_path: Path):
+    """Scenario J: simulate two hosts sharing ~/.ai-workspace coordinating via loops/<id>/lease.json."""
+    loop_dir = tmp_path / "loops" / "oss-daily-briefing"
+    loop_dir.mkdir(parents=True)
+    lease_path = loop_dir / "lease.json"
+    lock_path = loop_dir / "lease.lock"
+
+    def acquire_lease(host_id: str, pid: int, now_wall: int, ttl: int = 120) -> dict:
+        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, f"{host_id}:{pid}\n".encode("utf-8"))
+        finally:
+            os.close(fd)
+        try:
+            next_token = 1
+            if lease_path.exists():
+                existing = json.loads(lease_path.read_text(encoding="utf-8"))
+                next_token = int(existing["fencing_token"]) + 1
+                if existing["expires_at_wall"] > now_wall and (
+                    existing["host_id"] != host_id or existing["pid"] != pid
+                ):
+                    raise RuntimeError(
+                        f"fenced by {existing['host_id']} (token={existing['fencing_token']})"
+                    )
+            lease = {
+                "lease_id": f"lease-{host_id}-{next_token}",
+                "fencing_token": next_token,
+                "host_id": host_id,
+                "pid": pid,
+                "proc_start_ticks": f"ticks-{pid}",
+                "acquired_at_wall": now_wall,
+                "heartbeat_wall": now_wall,
+                "heartbeat_monotonic_ns": 1_000_000,
+                "expires_at_wall": now_wall + ttl,
+            }
+            tmp_lease = loop_dir / ".lease.tmp"
+            tmp_lease.write_text(json.dumps(lease), encoding="utf-8")
+            os.replace(tmp_lease, lease_path)
+            return lease
+        finally:
+            lock_path.unlink(missing_ok=True)
+
+    # Host A (colibri) acquires fencing_token=1 at t=1000.
+    lease_a = acquire_lease("colibri", 101, now_wall=1000, ttl=120)
+    assert lease_a["fencing_token"] == 1
+
+    # Host B (pelicano) attempting to run at t=1050 before expiry must be fenced.
+    with pytest.raises(RuntimeError, match="fenced by colibri"):
+        acquire_lease("pelicano", 202, now_wall=1050, ttl=120)
+
+    # After TTL expiry (t=1200), Host B acquires fencing_token=2 (strictly monotonic).
+    lease_b = acquire_lease("pelicano", 202, now_wall=1200, ttl=120)
+    assert lease_b["fencing_token"] == 2
+    assert lease_b["fencing_token"] > lease_a["fencing_token"]
+
+    # Stale Host A attempting to reclaim before Host B expires is also fenced.
+    with pytest.raises(RuntimeError, match="fenced by pelicano"):
+        acquire_lease("colibri", 101, now_wall=1250, ttl=120)

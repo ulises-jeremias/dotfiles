@@ -48,6 +48,38 @@ def decode_audio_ffmpeg(input_path: str) -> np.ndarray:
     return audio
 
 
+def predecode_wav_16k(input_path: str, wav_path: str) -> None:
+    """Pre-decode media audio to a 16 kHz mono 16-bit PCM WAV file via ffmpeg."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg not found in PATH — required to decode media")
+    cmd = [
+        ffmpeg,
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        input_path,
+        "-acodec",
+        "pcm_s16le",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        wav_path,
+    ]
+    proc = subprocess.run(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
+    )
+    if proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(
+            f"ffmpeg failed to pre-decode WAV for {input_path}: {err or f'exit {proc.returncode}'}"
+        )
+
+
 def run_transcribe(audio: np.ndarray, args: argparse.Namespace):
     """Run WhisperModel transcription, falling back to CPU when device=auto lacks CUDA libs."""
 
@@ -97,6 +129,11 @@ def main() -> int:
         "-o", "--output", default="-", help="Output file path or - for stdout"
     )
     parser.add_argument(
+        "--decode-wav",
+        default=None,
+        help="Pre-decode input media to 16 kHz mono WAV at this path and exit without running Whisper",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"creative-transcribe (faster-whisper {__version__})",
@@ -105,6 +142,13 @@ def main() -> int:
     if not args.input:
         parser.print_help()
         return 2
+    if args.decode_wav:
+        try:
+            predecode_wav_16k(args.input, args.decode_wav)
+        except (RuntimeError, OSError) as exc:
+            sys.stderr.write(f"creative-transcribe: {exc}\n")
+            return 1
+        return 0
     try:
         audio = decode_audio_ffmpeg(args.input)
         segs, info = run_transcribe(audio, args)
