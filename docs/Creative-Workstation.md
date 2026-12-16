@@ -25,23 +25,31 @@ Creative Studio skills, MCP registry entries, and workflows.
    - `faster-whisper==1.2.1` (isolated `uv` venv + `~/.local/bin/creative-transcribe`
      executing `~/.local/share/creative-tools/creative-transcribe.py`)
 
-## Setup & multi-harness wiring (`dots-creative-setup`)
+## Setup, repair, & non-destructive uninstall (`dots-creative-setup`)
 
 Run `dots-creative-setup` anytime to idempotently ensure Python tools, update
 the Creative Studio plugin checkout, link it into Veasel, and wire `kdenlive`
-MCP across detected harnesses:
+MCP across detected harnesses (never runs silent `sudo`):
 
 ```bash
 dots-creative-setup --dry-run                 # preview without touching files
 dots-creative-setup --verify                  # apply + run dots-creative-doctor --verify
+dots-creative-setup --repair                  # re-verify/repair wrapper, links, and MCP wiring
+dots-creative-setup --uninstall               # remove studio MCP wiring & plugin links (preserves ~/.ai-workspace, ~/Videos, project.json, brands/, intents/)
 dots-creative-setup --allowed-roots ~/Videos  # restrict KDENLIVE_MCP_ALLOWED_ROOTS
 dots-creative-setup --rollback                # restore latest .bak-<timestamp> backups
 ```
 
 ## Diagnose & verify (`dots-creative-doctor`)
 
+Checks `kdenlive`, `melt`, `ffmpeg`, `ffprobe`, `blender`, `inkscape`, `gimp`,
+`krita`, `obs`, `reaper`, `audacity`, `uvx`, `kdenlive-mcp`, `blender-mcp`,
+`horneroctl studio doctor --json`, vendored `pxl` via `agent-toolkit` (with
+Node >= 22.18), optional `xurl`, and `creative-transcribe` (`faster-whisper` +
+`ffmpeg` 16 kHz WAV pre-decode helper):
+
 ```bash
-dots-creative-doctor          # human report (tools, packages, encoders, MCP wiring)
+dots-creative-doctor          # human report (tools, packages, encoders, MCP wiring, horneroctl, pxl)
 dots-creative-doctor --json   # machine-readable report
 dots-creative-doctor --verify # verifies live kdenlive-mcp handshake + video encoder
 kdenlive-mcp diagnose         # deep check from the MCP server itself

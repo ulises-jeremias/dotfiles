@@ -285,3 +285,167 @@ def test_uv_tools_reinstall_hook_filters_shells_and_logs_failures():
     assert "$7 !~ /(nologin|false)$/" in hook
     assert "logger -t uv-tools-reinstall" in hook
     assert "runuser -u" in hook
+
+
+def test_dots_creative_doctor_json_reports_all_m4_probes(tmp_path: Path):
+    doctor = ROOT / "home/dot_local/bin/executable_dots-creative-doctor"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_home = tmp_path / "home"
+    data_home = fake_home / ".local" / "share"
+    (data_home / "creative-tools").mkdir(parents=True)
+    (data_home / "creative-tools" / "creative-transcribe.py").write_text(
+        (ROOT / "home/dot_local/share/creative-tools/creative-transcribe.py").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    pxl_js = tmp_path / "pxl.js"
+    pxl_js.write_text("// pxl stub\n", encoding="utf-8")
+
+    for tool in (
+        "ffmpeg",
+        "ffprobe",
+        "melt",
+        "kdenlive",
+        "blender",
+        "inkscape",
+        "gimp",
+        "krita",
+        "obs",
+        "reaper",
+        "audacity",
+        "uvx",
+        "kdenlive-mcp",
+        "blender-mcp",
+        "xurl",
+        "creative-transcribe",
+    ):
+        script = fake_bin / tool
+        script.write_text(f'#!/usr/bin/env bash\necho "{tool} 1.0.0"\n', encoding="utf-8")
+        script.chmod(script.stat().st_mode | stat.S_IXUSR)
+
+    node_stub = fake_bin / "node"
+    node_stub.write_text('#!/usr/bin/env bash\necho "v22.22.0"\n', encoding="utf-8")
+    node_stub.chmod(node_stub.stat().st_mode | stat.S_IXUSR)
+
+    hornero_stub = fake_bin / "horneroctl"
+    hornero_stub.write_text(
+        '#!/usr/bin/env bash\necho \'{"ok":true,"message":"all checks passed","data":{"pipewire":"ok"}}\'\n',
+        encoding="utf-8",
+    )
+    hornero_stub.chmod(hornero_stub.stat().st_mode | stat.S_IXUSR)
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_DATA_HOME": str(data_home),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "PXL_JS_PATH": str(pxl_js),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+    proc = subprocess.run(
+        ["bash", str(doctor), "--json"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = json.loads(proc.stdout)
+    by_tool = {row["tool"]: row for row in report["tools"]}
+    for expected in (
+        "kdenlive",
+        "melt",
+        "ffmpeg",
+        "ffprobe",
+        "blender",
+        "inkscape",
+        "gimp",
+        "krita",
+        "obs",
+        "reaper",
+        "audacity",
+        "uvx",
+        "kdenlive-mcp",
+        "blender-mcp",
+        "xurl",
+        "creative-transcribe",
+    ):
+        assert by_tool[expected]["status"] == "available"
+
+    assert report["hornero_studio_doctor"]["available"] is True
+    assert report["hornero_studio_doctor"]["ok"] is True
+    assert report["hornero_studio_doctor"]["checks"]["pipewire"] == "ok"
+    assert report["pxl"]["status"] == "ready-verified"
+    assert report["pxl"]["node_version"] == "v22.22.0"
+    assert report["transcription"]["status"] == "ready-verified"
+    assert report["transcription"]["ffmpeg_predecode"] is True
+
+
+def test_dots_creative_setup_non_destructive_uninstall_and_no_silent_sudo(tmp_path: Path):
+    setup = ROOT / "home/dot_local/bin/executable_dots-creative-setup"
+    assert "sudo " not in setup.read_text(encoding="utf-8") or "sudo pacman" in setup.read_text(encoding="utf-8")
+    # Ensure no executable sudo invocation exists outside advisory echo/warn strings.
+    for line in setup.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#") or stripped.startswith("warn ") or stripped.startswith("echo "):
+            continue
+        assert not stripped.startswith("sudo "), f"unexpected sudo invocation: {line}"
+
+    fake_home = tmp_path / "home"
+    veasel_dir = fake_home / ".local" / "share" / "veasel"
+    opencode_dir = fake_home / ".config" / "opencode"
+    codex_dir = fake_home / ".codex"
+    ws_dir = fake_home / ".ai-workspace"
+    videos_dir = fake_home / "Videos" / "hornero-flagship"
+    for d in (veasel_dir, opencode_dir, codex_dir, ws_dir / "brands", ws_dir / "intents", videos_dir):
+        d.mkdir(parents=True)
+
+    (veasel_dir / "mcp-servers.json").write_text(
+        json.dumps({"servers": {"kdenlive": {"command": "kdenlive-mcp"}, "other": {"command": "x"}}}),
+        encoding="utf-8",
+    )
+    (veasel_dir / "plugin-links.json").write_text(
+        json.dumps({"links": {"agent-toolkit-creative-studio": "/tmp/src", "keep-me": "/tmp/keep"}}),
+        encoding="utf-8",
+    )
+    (opencode_dir / "opencode.json").write_text(
+        json.dumps({"mcp": {"servers": {"kdenlive": {"type": "local"}}}}),
+        encoding="utf-8",
+    )
+    (fake_home / ".claude.json").write_text(
+        json.dumps({"mcpServers": {"kdenlive": {"type": "stdio"}}}),
+        encoding="utf-8",
+    )
+    (codex_dir / "config.toml").write_text(
+        '[mcp_servers.kdenlive]\ncommand = "kdenlive-mcp"\n\n[mcp_servers.kdenlive.env]\nKDENLIVE_MCP_ALLOWED_ROOTS = "/tmp"\n',
+        encoding="utf-8",
+    )
+
+    # User data that MUST NEVER be deleted by --uninstall
+    brand_file = ws_dir / "brands" / "ulises.yaml"
+    intent_file = ws_dir / "intents" / "personal.json"
+    proj_file = videos_dir / "project.json"
+    brand_file.write_text("id: ulises\n", encoding="utf-8")
+    intent_file.write_text('{"id":"personal"}\n', encoding="utf-8")
+    proj_file.write_text('{"schema":2}\n', encoding="utf-8")
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "CODEX_HOME": str(codex_dir),
+        "CREATIVE_SETUP_TIMESTAMP": "20261216T000000Z",
+        "PATH": "/usr/bin:/bin",
+    }
+    subprocess.run(["bash", str(setup), "--uninstall"], env=env, check=True)
+
+    assert "kdenlive" not in json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
+    assert "other" in json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
+    assert "agent-toolkit-creative-studio" not in json.loads((veasel_dir / "plugin-links.json").read_text())["links"]
+    assert "keep-me" in json.loads((veasel_dir / "plugin-links.json").read_text())["links"]
+    assert "kdenlive" not in json.loads((opencode_dir / "opencode.json").read_text())["mcp"]["servers"]
+    assert "kdenlive" not in json.loads((fake_home / ".claude.json").read_text())["mcpServers"]
+    assert "[mcp_servers.kdenlive]" not in (codex_dir / "config.toml").read_text()
+
+    # Preserved user data checks
+    assert brand_file.is_file()
+    assert intent_file.is_file()
+    assert proj_file.is_file()

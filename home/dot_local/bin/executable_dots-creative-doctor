@@ -3,12 +3,14 @@ set -eo pipefail
 
 ## dots-creative-doctor
 ##
-## Read-only diagnostics for the creative workstation: creative
+## Read-only diagnostics for the creative & social workstation: creative
 ## applications, Arch/HorneroOS creative packages, Python creative CLI/MCP
-## tools, Kdenlive MCP readiness, plugin/harness wiring, GPU/NVENC vs
+## tools, Kdenlive & Blender MCP readiness, HorneroOS studio doctor delegation,
+## vendored pxl + Node >= 22.18 readiness, faster-whisper + ffmpeg 16 kHz
+## pre-decode helper, optional xurl CLI, plugin/harness wiring, GPU/NVENC vs
 ## libx264 encode fallback, PipeWire audio stack, Wayland capture portal,
 ## and free resources. Reports real status only (ADR-046 states); never
-## installs, downloads models, or enables recording/microphone access.
+## installs, downloads models, runs sudo, or enables recording/microphone.
 ##
 ## Usage:
 ##     dots-creative-doctor [--json] [--verify]
@@ -24,7 +26,7 @@ for arg in "$@"; do
     --json) JSON=1 ;;
     --verify) VERIFY=1 ;;
     -h | --help)
-      sed -n '4,20p' "$0" | sed 's/^## \{0,1\}//'
+      sed -n '4,21p' "$0" | sed 's/^## \{0,1\}//'
       exit 0
       ;;
     *)
@@ -41,12 +43,20 @@ has_cmd() { command -v "$1" >/dev/null 2>&1; }
 declare -a ROWS=()
 CORE_MISSING=0
 
-# probe <tool> <version-arg> <core:0|1> <group:core|app|python>
+# probe <tool> <version-arg> <core:0|1> <group:core|app|python|social>
 probe() {
   local tool="$1" varg="$2" core="$3" group="$4" status version path
   if has_cmd "$tool"; then
     path="$(command -v "$tool")"
-    version="$("$tool" "$varg" 2>/dev/null | head -n 1 | tr -d '\r' | tr '|' '/' || true)"
+    if has_cmd timeout; then
+      version="$(env DISPLAY='' WAYLAND_DISPLAY='' timeout 3 "$tool" "$varg" </dev/null 2>/dev/null | head -n 1 | tr -d '\r' | tr '|' '/' || true)"
+    else
+      version="$(env DISPLAY='' WAYLAND_DISPLAY='' "$tool" "$varg" </dev/null 2>/dev/null | head -n 1 | tr -d '\r' | tr '|' '/' || true)"
+    fi
+    if [[ -z $version ]] && has_cmd pacman; then
+      version="$(pacman -Q "$tool" 2>/dev/null || true)"
+    fi
+    [[ -z $version ]] && version="installed"
     status="available"
   else
     path="" version=""
@@ -67,6 +77,7 @@ probe krita --version 0 app
 probe inkscape --version 0 app
 probe obs --version 0 app
 probe reaper -h 0 app
+probe audacity --version 0 app
 probe sox --version 0 app
 probe espeak-ng --version 0 app
 probe wf-recorder --version 0 app
@@ -75,12 +86,20 @@ probe slurp -h 0 app
 probe magick --version 0 app
 probe fluidsynth --version 0 app
 
+probe uvx --version 0 python
 probe kdenlive-mcp --version 0 python
+probe blender-mcp --help 0 python
+probe gimp-mcp-server --help 0 python
+probe inkscape-mcp --help 0 python
+probe obs-studio-mcp --help 0 python
+probe reaper-mcp --help 0 python
 probe edge-tts --version 0 python
 probe scenedetect version 0 python
 probe yt-dlp --version 0 python
 probe creative-transcribe --version 0 python
 probe piper --help 0 python
+
+probe xurl --version 0 social
 
 # Probe hardware (h264_nvenc) vs software (libx264) fallback truthfully.
 NVENC_STATUS="not_checked"
@@ -110,7 +129,7 @@ fi
 # Check Arch/HorneroOS packages when pacman is present.
 declare -a PKG_ROWS=()
 if has_cmd pacman; then
-  for pkg in kdenlive mlt ffmpeg blender gimp krita inkscape obs-studio reaper sox espeak-ng wf-recorder grim slurp imagemagick fluidsynth; do
+  for pkg in kdenlive mlt ffmpeg blender gimp krita inkscape obs-studio reaper audacity sox espeak-ng wf-recorder grim slurp imagemagick fluidsynth; do
     if pkg_ver="$(pacman -Q "$pkg" 2>/dev/null)"; then
       PKG_ROWS+=("$pkg|installed|${pkg_ver#* }")
     else
@@ -119,7 +138,7 @@ if has_cmd pacman; then
   done
 fi
 
-# Check plugin checkout & Veasel/harness MCP wiring.
+# Check plugin checkout & Veasel/harness MCP wiring + vendored pxl + transcription helper + Hornero delegation.
 DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
 VEASEL_DATA="${VEASEL_DATA_DIR:-${DATA_HOME}/veasel}"
@@ -190,6 +209,149 @@ if has_cmd python3; then
   done < <(check_harness_wiring)
 fi
 
+# Probe vendored pxl (skills/design/pxl-pixel-art/bin/pxl.js + Node >= 22.18) without requiring `which pxl`.
+PXL_JSON='{"status":"unsupported","script_path":"","node_path":"","node_version":"","detail":"python3 unavailable"}'
+if has_cmd python3; then
+  PXL_JSON="$(python3 - "$DATA_HOME" "$HOME" "$PLUGIN_SRC" "${PXL_JS_PATH:-}" <<'PY'
+import glob, json, os, shutil, subprocess, sys
+from pathlib import Path
+
+data_home, home, plugin_src, override = sys.argv[1:]
+
+candidates = []
+if override:
+  candidates.append(override)
+candidates.extend([
+  f"{data_home}/agent-toolkits/agent-toolkit/skills/design/pxl-pixel-art/bin/pxl.js",
+  f"{plugin_src}/skills/design/pxl-pixel-art/bin/pxl.js",
+  f"{home}/.ai-workspace/repos/github.com/ulises-jeremias/agent-toolkit/skills/design/pxl-pixel-art/bin/pxl.js",
+])
+candidates.extend(sorted(glob.glob(f"{data_home}/uv/tools/agent-toolkit-cli/lib/python*/site-packages/agent_toolkit/data/skills/design/pxl-pixel-art/bin/pxl.js")))
+candidates.extend(sorted(glob.glob(f"{home}/.ai-workspace/worktrees/*/skills/design/pxl-pixel-art/bin/pxl.js")))
+
+script_path = next((p for p in candidates if p and os.path.isfile(p)), "")
+
+def parse_semver(raw: str):
+  s = raw.strip().lstrip("v")
+  parts = s.split(".")
+  if len(parts) < 2:
+    return None
+  try:
+    maj = int(parts[0])
+    mino = int(parts[1])
+    patch = int(parts[2].split("-")[0]) if len(parts) >= 3 else 0
+    return (maj, mino, patch)
+  except ValueError:
+    return None
+
+node_candidates = []
+which_node = shutil.which("node")
+if which_node:
+  node_candidates.append(which_node)
+node_candidates.extend(sorted(glob.glob(f"{data_home}/fnm/node-versions/*/installation/bin/node"), reverse=True))
+
+best_node = ""
+best_ver_str = ""
+best_ver_tup = None
+for cand in node_candidates:
+  if not os.access(cand, os.X_OK):
+    continue
+  try:
+    out = subprocess.run([cand, "--version"], capture_output=True, text=True, timeout=3, check=False).stdout.strip()
+  except Exception:
+    continue
+  tup = parse_semver(out)
+  if tup is not None and (best_ver_tup is None or tup > best_ver_tup):
+    best_ver_tup = tup
+    best_ver_str = out
+    best_node = cand
+
+node_ok = best_ver_tup is not None and (best_ver_tup[0] > 22 or (best_ver_tup[0] == 22 and best_ver_tup[1] >= 18))
+
+if script_path and node_ok:
+  status = "ready-verified"
+  detail = f"vendored pxl.js found with Node {best_ver_str} (>= 22.18)"
+elif script_path:
+  status = "installed-not-configured"
+  detail = f"vendored pxl.js found but Node >= 22.18 missing (found: {best_ver_str or 'none'})"
+else:
+  status = "unsupported"
+  detail = "vendored pxl.js not found under agent-toolkit data or plugin checkout"
+
+print(json.dumps({
+  "status": status,
+  "script_path": script_path,
+  "node_path": best_node,
+  "node_version": best_ver_str,
+  "detail": detail,
+}))
+PY
+)"
+fi
+
+# Probe faster-whisper + ffmpeg 16 kHz WAV pre-decode helper (never downloads speech models).
+TRANSCRIBE_JSON='{"tool":"creative-transcribe","status":"unsupported","ffmpeg_predecode":false,"script_path":"","wrapper_path":""}'
+if has_cmd python3; then
+  TRANSCRIBE_JSON="$(python3 - "$DATA_HOME" "$HOME" <<'PY'
+import json, os, shutil, sys
+from pathlib import Path
+
+data_home, home = sys.argv[1:]
+wrapper = shutil.which("creative-transcribe") or ""
+script = Path(data_home) / "creative-tools" / "creative-transcribe.py"
+ffmpeg_ok = bool(shutil.which("ffmpeg"))
+predecode_ok = False
+if script.is_file():
+  txt = script.read_text(encoding="utf-8", errors="ignore")
+  predecode_ok = ("decode_audio_ffmpeg" in txt or "pcm_s16le" in txt) and "16000" in txt
+
+if wrapper and script.is_file() and ffmpeg_ok and predecode_ok:
+  status = "ready-verified"
+elif wrapper or script.is_file():
+  status = "installed-not-configured"
+else:
+  status = "unsupported"
+
+print(json.dumps({
+  "tool": "creative-transcribe",
+  "status": status,
+  "ffmpeg_predecode": predecode_ok and ffmpeg_ok,
+  "script_path": str(script) if script.is_file() else "",
+  "wrapper_path": wrapper,
+}))
+PY
+)"
+fi
+
+# Delegate OS/hardware/PipeWire checks to `horneroctl studio doctor --json` when installed.
+HORNERO_JSON='{"available":false,"ok":false,"checks":{},"message":"horneroctl not installed on this host"}'
+if has_cmd horneroctl && has_cmd python3; then
+  HORNERO_JSON="$(python3 - <<'PY'
+import json, subprocess
+
+try:
+  proc = subprocess.run(["horneroctl", "studio", "doctor", "--json"], capture_output=True, text=True, timeout=5, check=False)
+  parsed = json.loads(proc.stdout)
+  data = parsed.get("data", {})
+  if not isinstance(data, dict):
+    data = {}
+  print(json.dumps({
+    "available": True,
+    "ok": bool(parsed.get("ok", proc.returncode == 0)),
+    "checks": {str(k): str(v) for k, v in data.items()},
+    "message": str(parsed.get("message", "")),
+  }))
+except Exception as exc:
+  print(json.dumps({
+    "available": True,
+    "ok": False,
+    "checks": {},
+    "message": f"horneroctl studio doctor probe failed: {exc}",
+  }))
+PY
+)"
+fi
+
 VERIFY_FAILED=0
 MCP_HANDSHAKE_STATUS="skipped"
 MCP_TOOLS_COUNT="0"
@@ -250,10 +412,19 @@ PY
   fi
 fi
 
+OVERALL_STATE="ready-verified"
+if [[ $CORE_MISSING == 1 ]]; then
+  OVERALL_STATE="unsupported"
+elif [[ $PLUGIN_CHECKOUT_STATUS != "present" ]]; then
+  OVERALL_STATE="installed-not-configured"
+elif [[ $VERIFY == 1 && $VERIFY_FAILED == 1 ]]; then
+  OVERALL_STATE="configured-unavailable"
+fi
+
 json_escape() { printf '%s' "$1" | tr -d '\000-\010\013\014\016-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g; s/\t/\\t/g; s/\r/\\r/g'; }
 
 if [[ $JSON == 1 ]]; then
-  printf '{"tools":['
+  printf '{"overall_state":"%s","tools":[' "$OVERALL_STATE"
   first=1
   for row in "${ROWS[@]}"; do
     IFS='|' read -r tool status version path group <<<"$row"
@@ -284,13 +455,17 @@ if [[ $JSON == 1 ]]; then
     printf '{"target":"%s","status":"%s","path":"%s"}' \
       "$(json_escape "$wkey")" "$(json_escape "$wstatus")" "$(json_escape "$wpath")"
   done
-  printf '],"verify":{"requested":%s,"mcp_handshake":"%s","mcp_tools_count":%s,"passed":%s}' \
+  printf '],"pxl":%s,"transcription":%s,"hornero_studio_doctor":%s' \
+    "$PXL_JSON" "$TRANSCRIBE_JSON" "$HORNERO_JSON"
+  printf ',"verify":{"requested":%s,"mcp_handshake":"%s","mcp_tools_count":%s,"passed":%s}' \
     "$([[ $VERIFY == 1 ]] && echo true || echo false)" \
     "$(json_escape "$MCP_HANDSHAKE_STATUS")" \
     "${MCP_TOOLS_COUNT:-0}" \
     "$([[ $VERIFY == 1 && $VERIFY_FAILED == 0 && $CORE_MISSING == 0 ]] && echo true || echo false)"
   printf ',"core_missing":%s}\n' "$([[ $CORE_MISSING == 1 ]] && echo true || echo false)"
 else
+  echo "overall_state: ${OVERALL_STATE}"
+  echo
   printf '%-20s %-13s %s\n' TOOL STATUS VERSION/PATH
   for row in "${ROWS[@]}"; do
     IFS='|' read -r tool status version path group <<<"$row"
@@ -314,12 +489,17 @@ else
     kdenlive-mcp diagnose || true
     echo
   fi
-  echo "── Creative Studio plugin & MCP wiring ──"
+  echo "── Creative Studio plugin, pxl, transcription & MCP wiring ──"
   echo "  plugin_checkout: ${PLUGIN_CHECKOUT_STATUS} [${PLUGIN_PKG}]"
+  echo "  pxl (vendored):  ${PXL_JSON}"
+  echo "  transcription:   ${TRANSCRIBE_JSON}"
   for row in "${WIRING_ROWS[@]}"; do
     IFS='|' read -r wkey wstatus wpath <<<"$row"
     printf '  %-20s %-13s [%s]\n' "$wkey" "$wstatus" "$wpath"
   done
+  echo
+  echo "── HorneroOS studio doctor delegation ──"
+  echo "  ${HORNERO_JSON}"
   echo
   echo "── resources & video encode probes ──"
   echo "cpu: $(nproc 2>/dev/null || echo unknown) cores"
@@ -341,7 +521,7 @@ else
     has_cmd "$tool" && echo "$tool: present" || echo "$tool: missing"
   done
   if has_cmd busctl; then
-    if busctl --user list 2>/dev/null | grep -q "org.freedesktop.portal.Desktop"; then
+    if grep -q "org.freedesktop.portal.Desktop" < <(busctl --user list 2>/dev/null || true); then
       echo "xdg-desktop-portal: present (Wayland capture goes through it)"
     else
       echo "xdg-desktop-portal: not seen on the session bus"

@@ -16,6 +16,10 @@ set -euo pipefail
 ## Options:
 ##   -n, --dry-run             Show planned actions without modifying anything
 ##   --verify                  Run dots-creative-doctor --verify after setup
+##   --repair                  Re-verify and repair wrapper, plugin links, and MCP wiring
+##   --uninstall               Non-destructively remove studio MCP wiring & plugin links
+##                             (NEVER deletes ~/.ai-workspace, ~/Videos, project.json,
+##                              brands/, intents/, or native creative project files)
 ##   --rollback [TIMESTAMP]    Restore latest .bak-<timestamp> (or exact TIMESTAMP)
 ##   --allowed-roots <PATHS>   Colon-separated KDENLIVE_MCP_ALLOWED_ROOTS
 ##   --project-mcp <DIR>       Also wire <DIR>/.mcp.json safely
@@ -46,6 +50,8 @@ has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
 DRY_RUN=0
 VERIFY=0
+REPAIR=0
+UNINSTALL=0
 ROLLBACK=0
 ROLLBACK_TS=""
 SKIP_TOOLS=0
@@ -62,6 +68,14 @@ while (($# > 0)); do
       ;;
     --verify)
       VERIFY=1
+      shift
+      ;;
+    --repair)
+      REPAIR=1
+      shift
+      ;;
+    --uninstall | --disable)
+      UNINSTALL=1
       shift
       ;;
     --rollback)
@@ -115,7 +129,7 @@ while (($# > 0)); do
       shift
       ;;
     -h | --help)
-      sed -n '4,26p' "$0" | sed 's/^## \{0,1\}//'
+      sed -n '4,30p' "$0" | sed 's/^## \{0,1\}//'
       exit 0
       ;;
     *)
@@ -186,6 +200,122 @@ if [[ $ROLLBACK == 1 ]]; then
   exit 0
 fi
 
+# ── Non-destructive uninstall mode ────────────────────────────────────────────
+
+if [[ $UNINSTALL == 1 ]]; then
+  log "Uninstalling studio MCP wiring and plugin links (non-destructive)..."
+  python3 - \
+    "$DRY_RUN" \
+    "$TIMESTAMP" \
+    "$VEASEL_DATA" \
+    "$CONFIG_HOME" \
+    "$HOME" \
+    "$CODEX_DIR" \
+    "$PROJECT_MCP_DIR" <<'PY'
+import json, os, re, shutil, sys, tempfile, tomllib
+from pathlib import Path
+
+dry_run_s, ts, veasel_dir_s, config_home_s, home_s, codex_dir_s, project_mcp_s = sys.argv[1:]
+dry_run = dry_run_s == "1"
+veasel_dir = Path(veasel_dir_s)
+config_home = Path(config_home_s)
+home_dir = Path(home_s)
+codex_dir = Path(codex_dir_s)
+
+def atomic_write_with_backup(path: Path, new_text: str) -> str:
+  old_text = path.read_text(encoding="utf-8") if path.exists() else None
+  if old_text == new_text:
+    return "unchanged"
+  if dry_run:
+    return "dry-run-remove"
+  mode = path.stat().st_mode & 0o777
+  shutil.copy2(path, Path(f"{path}.bak-{ts}"))
+  fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+  with os.fdopen(fd, "w", encoding="utf-8") as fh:
+    fh.write(new_text)
+  os.chmod(tmp, mode)
+  os.replace(tmp, path)
+  return f"removed (backup: {path}.bak-{ts})"
+
+def remove_json_keys(path: Path, parent_keys: list[str], remove_names: list[str]) -> str:
+  if not path.exists():
+    return "missing"
+  raw = path.read_text(encoding="utf-8").strip()
+  if not raw:
+    return "unchanged"
+  data = json.loads(raw)
+  cur = data
+  for k in parent_keys:
+    if not isinstance(cur, dict) or k not in cur:
+      return "unchanged"
+    cur = cur[k]
+  if not isinstance(cur, dict):
+    return "unchanged"
+  removed = False
+  for name in remove_names:
+    if name in cur:
+      del cur[name]
+      removed = True
+  if not removed:
+    return "unchanged"
+  new_text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+  return atomic_write_with_backup(path, new_text)
+
+def remove_codex_kdenlive(path: Path) -> str:
+  if not path.exists():
+    return "missing"
+  existing = path.read_text(encoding="utf-8")
+  if not existing.strip():
+    return "unchanged"
+  parsed = tomllib.loads(existing)
+  if "kdenlive" not in parsed.get("mcp_servers", {}):
+    return "unchanged"
+  kept = []
+  skip = False
+  header_re = re.compile(r"^\s*\[([^\[\]]+)\]\s*(?:#.*)?$")
+  for line in existing.splitlines(keepends=True):
+    m = header_re.match(line)
+    if m:
+      sec = m.group(1).strip()
+      if sec == "mcp_servers.kdenlive" or sec.startswith("mcp_servers.kdenlive."):
+        skip = True
+        continue
+      skip = False
+    if not skip:
+      kept.append(line)
+  new_text = "".join(kept).rstrip() + "\n" if kept else ""
+  if new_text:
+    tomllib.loads(new_text)
+  return atomic_write_with_backup(path, new_text)
+
+results = [
+  ("veasel_plugin_links", remove_json_keys(veasel_dir / "plugin-links.json", ["links"], ["agent-toolkit-creative-studio", "agent-toolkit-social-studio"]), str(veasel_dir / "plugin-links.json")),
+  ("veasel_mcp", remove_json_keys(veasel_dir / "mcp-servers.json", ["servers"], ["kdenlive"]), str(veasel_dir / "mcp-servers.json")),
+  ("opencode_mcp", remove_json_keys(config_home / "opencode" / "opencode.json", ["mcp", "servers"], ["kdenlive"]), str(config_home / "opencode" / "opencode.json")),
+  ("claude_mcp", remove_json_keys(home_dir / ".claude.json", ["mcpServers"], ["kdenlive"]), str(home_dir / ".claude.json")),
+  ("codex_mcp", remove_codex_kdenlive(codex_dir / "config.toml"), str(codex_dir / "config.toml")),
+]
+if project_mcp_s:
+  results.append(("project_mcp", remove_json_keys(Path(project_mcp_s) / ".mcp.json", ["mcpServers"], ["kdenlive"]), str(Path(project_mcp_s) / ".mcp.json")))
+
+for label, status, p in results:
+  print(f"{label}: {p} -> {status}")
+PY
+  ok "Preserved user data (never deleted): ~/.ai-workspace, ~/Videos, project.json, brands/, intents/, native creative projects"
+  exit 0
+fi
+
+# ── Explicit package guidance (zero silent sudo) ──────────────────────────────
+
+missing_sys_pkgs=()
+for cmd in ffmpeg ffprobe melt; do
+  has_cmd "$cmd" || missing_sys_pkgs+=("$cmd")
+done
+if ((${#missing_sys_pkgs[@]} > 0)); then
+  warn "Missing core media commands (${missing_sys_pkgs[*]}). Install explicitly without silent sudo:"
+  warn "  sudo pacman -S --needed ffmpeg mlt kdenlive blender inkscape gimp krita obs-studio reaper audacity"
+fi
+
 # ── Python creative tools ─────────────────────────────────────────────────────
 
 KDENLIVE_MCP_SPEC="mcp-kdenlive==0.3.0"
@@ -248,10 +378,12 @@ install_faster_whisper_wrapper() {
   if uv python find 3.12 >/dev/null 2>&1; then
     venv_args+=(--python 3.12)
   fi
-  if [[ ! -x "${venv_dir}/bin/python" ]]; then
-    uv venv "${venv_args[@]}" "$venv_dir"
+  if [[ ! -x "${venv_dir}/bin/python" || $REPAIR == 1 ]]; then
+    if [[ ! -x "${venv_dir}/bin/python" ]]; then
+      uv venv "${venv_args[@]}" "$venv_dir"
+    fi
   fi
-  if ! "${venv_dir}/bin/python" -c "import faster_whisper, numpy" >/dev/null 2>&1; then
+  if ! "${venv_dir}/bin/python" -c "import faster_whisper, numpy" >/dev/null 2>&1 || [[ $REPAIR == 1 ]]; then
     uv pip install --python "${venv_dir}/bin/python" "$FASTER_WHISPER_SPEC"
   fi
   if [[ ! -e $wrapper ]] || grep -q "managed-by: creative-studio-provisioning" "$wrapper" 2>/dev/null; then
