@@ -64,3 +64,18 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 \
   horneroctl studio jobs submit --adapter melt-render \
   --input edit.kdenlive --output final.mp4 --execute --yes
 ```
+
+## Multi-machine portability & cross-host safety (Scenario J)
+
+- **Host-adaptive provisioning:** `chezmoi` templates gate creative tooling on
+  `osid == "linux-arch"`, `personal == true`, `not .ephemeral`, and `not .headless`,
+  while `dots-creative-doctor` probes `h264_nvenc` vs `libx264` dynamically per host
+  with zero hardcoded GPU assumptions and zero secrets stored in git.
+- **User state preservation:** Installing, upgrading, `--repair`, and `--uninstall`
+  never overwrite or delete `~/.ai-workspace` (`people/`, `projects/`, `brands/`,
+  `intents/`, `studios/`, `projects.yaml`) or `~/Videos`.
+- **SQLite locality & cross-host lease fencing:** Veasel's runtime SQLite database
+  (`XDG_DATA_HOME/veasel/`) remains strictly host-local so syncing `~/.ai-workspace`
+  never corrupts WAL files. Continuous loop execution across hosts sharing
+  `~/.ai-workspace` coordinates via atomic `loops/<id>/lease.json` with `O_CREAT|O_EXCL`
+  lock files and monotonically increasing `fencing_token` values.

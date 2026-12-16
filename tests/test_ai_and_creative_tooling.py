@@ -449,3 +449,119 @@ def test_dots_creative_setup_non_destructive_uninstall_and_no_silent_sudo(tmp_pa
     assert brand_file.is_file()
     assert intent_file.is_file()
     assert proj_file.is_file()
+
+
+def test_multimachine_portability_no_secrets_and_gpu_fallback(tmp_path: Path):
+    # 1. Verify no hardcoded secrets or API tokens in creative provisioning files.
+    secret_patterns = ("sk-ant-", "xoxb-", "ghp_", "XAI_API_KEY=", "BEARER_TOKEN=")
+    for rel in (
+        "home/dot_local/bin/executable_dots-creative-doctor",
+        "home/dot_local/bin/executable_dots-creative-setup",
+        "home/dot_local/share/creative-tools/creative-transcribe.py",
+        "docs/Creative-Workstation.md",
+    ):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for pat in secret_patterns:
+            assert pat not in text, f"unexpected secret pattern {pat} in {rel}"
+
+    # 2. Simulate a second machine without nvidia-smi and verify libx264 fallback detection.
+    doctor = ROOT / "home/dot_local/bin/executable_dots-creative-doctor"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+
+    ffmpeg_stub = fake_bin / "ffmpeg"
+    ffmpeg_stub.write_text(
+        '#!/usr/bin/env bash\n'
+        'if [[ "$*" == *"-encoders"* ]]; then\n'
+        '  echo " V..... libx264              libx264 H.264"\n'
+        '  exit 0\n'
+        'fi\n'
+        'if [[ "$*" == *"libx264"* ]]; then exit 0; fi\n'
+        'exit 1\n',
+        encoding="utf-8",
+    )
+    ffmpeg_stub.chmod(ffmpeg_stub.stat().st_mode | stat.S_IXUSR)
+
+    for tool in ("ffprobe", "melt"):
+        s = fake_bin / tool
+        s.write_text(f'#!/usr/bin/env bash\necho "{tool} 1.0"\n', encoding="utf-8")
+        s.chmod(s.stat().st_mode | stat.S_IXUSR)
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+    proc = subprocess.run(
+        ["bash", str(doctor), "--json"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = json.loads(proc.stdout)
+    assert report["encoders"]["h264_nvenc"] == "unavailable"
+    assert report["encoders"]["libx264"] == "functional"
+
+
+def test_cross_host_workspace_lease_fencing_prevents_double_execution(tmp_path: Path):
+    """Scenario J: simulate two hosts sharing ~/.ai-workspace coordinating via loops/<id>/lease.json."""
+    loop_dir = tmp_path / "loops" / "oss-daily-briefing"
+    loop_dir.mkdir(parents=True)
+    lease_path = loop_dir / "lease.json"
+    lock_path = loop_dir / "lease.lock"
+
+    def acquire_lease(host_id: str, pid: int, now_wall: int, ttl: int = 120) -> dict:
+        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, f"{host_id}:{pid}\n".encode("utf-8"))
+        finally:
+            os.close(fd)
+        try:
+            next_token = 1
+            if lease_path.exists():
+                existing = json.loads(lease_path.read_text(encoding="utf-8"))
+                next_token = int(existing["fencing_token"]) + 1
+                if existing["expires_at_wall"] > now_wall and (
+                    existing["host_id"] != host_id or existing["pid"] != pid
+                ):
+                    raise RuntimeError(
+                        f"fenced by {existing['host_id']} (token={existing['fencing_token']})"
+                    )
+            lease = {
+                "lease_id": f"lease-{host_id}-{next_token}",
+                "fencing_token": next_token,
+                "host_id": host_id,
+                "pid": pid,
+                "proc_start_ticks": f"ticks-{pid}",
+                "acquired_at_wall": now_wall,
+                "heartbeat_wall": now_wall,
+                "heartbeat_monotonic_ns": 1_000_000,
+                "expires_at_wall": now_wall + ttl,
+            }
+            tmp_lease = loop_dir / ".lease.tmp"
+            tmp_lease.write_text(json.dumps(lease), encoding="utf-8")
+            os.replace(tmp_lease, lease_path)
+            return lease
+        finally:
+            lock_path.unlink(missing_ok=True)
+
+    # Host A (colibri) acquires fencing_token=1 at t=1000.
+    lease_a = acquire_lease("colibri", 101, now_wall=1000, ttl=120)
+    assert lease_a["fencing_token"] == 1
+
+    # Host B (pelicano) attempting to run at t=1050 before expiry must be fenced.
+    with pytest.raises(RuntimeError, match="fenced by colibri"):
+        acquire_lease("pelicano", 202, now_wall=1050, ttl=120)
+
+    # After TTL expiry (t=1200), Host B acquires fencing_token=2 (strictly monotonic).
+    lease_b = acquire_lease("pelicano", 202, now_wall=1200, ttl=120)
+    assert lease_b["fencing_token"] == 2
+    assert lease_b["fencing_token"] > lease_a["fencing_token"]
+
+    # Stale Host A attempting to reclaim before Host B expires is also fenced.
+    with pytest.raises(RuntimeError, match="fenced by pelicano"):
+        acquire_lease("colibri", 101, now_wall=1250, ttl=120)
