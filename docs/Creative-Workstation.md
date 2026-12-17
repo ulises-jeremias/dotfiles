@@ -72,10 +72,9 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=0 \
   while `dots-creative-doctor` probes `h264_nvenc` vs `libx264` dynamically per host
   with zero hardcoded GPU assumptions and zero secrets stored in git.
 - **User state preservation:** Installing, upgrading, `--repair`, and `--uninstall`
-  never overwrite or delete `~/.ai-workspace` (`people/`, `projects/`, `brands/`,
-  `intents/`, `studios/`, `projects.yaml`) or `~/Videos`.
-- **SQLite locality & cross-host lease fencing:** Veasel's runtime SQLite database
-  (`XDG_DATA_HOME/veasel/`) remains strictly host-local so syncing `~/.ai-workspace`
-  never corrupts WAL files. Continuous loop execution across hosts sharing
-  `~/.ai-workspace` coordinates via atomic `loops/<id>/lease.json` with `O_CREAT|O_EXCL`
-  lock files and monotonically increasing `fencing_token` values.
+  never overwrite or delete Veasel's SQLite state (`~/.local/share/veasel/veasel.sqlite3`),
+  encapsulated repositories (`~/.local/share/veasel/repos/`), declarative manifests
+  (`~/.config/veasel/veasel.manifest.json`), or `~/Videos`.
+- **SQLite locality:** Veasel's runtime SQLite database (`XDG_DATA_HOME/veasel/`)
+  remains strictly host-local so WAL files are never corrupted across machines;
+  cross-machine portability uses `veasel manifest export` / `veasel manifest apply`.
