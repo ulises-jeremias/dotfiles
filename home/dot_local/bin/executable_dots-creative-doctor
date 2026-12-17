@@ -222,12 +222,11 @@ candidates = []
 if override:
   candidates.append(override)
 candidates.extend([
+  f"{data_home}/veasel/repos/github.com/ulises-jeremias/agent-toolkit/skills/design/pxl-pixel-art/bin/pxl.js",
   f"{data_home}/agent-toolkits/agent-toolkit/skills/design/pxl-pixel-art/bin/pxl.js",
   f"{plugin_src}/skills/design/pxl-pixel-art/bin/pxl.js",
-  f"{home}/.ai-workspace/repos/github.com/ulises-jeremias/agent-toolkit/skills/design/pxl-pixel-art/bin/pxl.js",
 ])
 candidates.extend(sorted(glob.glob(f"{data_home}/uv/tools/agent-toolkit-cli/lib/python*/site-packages/agent_toolkit/data/skills/design/pxl-pixel-art/bin/pxl.js")))
-candidates.extend(sorted(glob.glob(f"{home}/.ai-workspace/worktrees/*/skills/design/pxl-pixel-art/bin/pxl.js")))
 
 script_path = next((p for p in candidates if p and os.path.isfile(p)), "")
 
