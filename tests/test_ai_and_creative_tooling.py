@@ -102,6 +102,8 @@ def test_ai_tools_script_respects_coding_agents_and_hornero_nanlabs_guards():
     assert "agent-toolkit-bin" in personal_colibri
     assert "claude-code" in personal_colibri
     assert "opencode" in personal_colibri
+    assert "veasel-code-bin" in personal_colibri
+    assert "veasel-desktop-bin" in personal_colibri
     assert "herdr.dev/install.sh" in personal_colibri
     assert "dots-ai-toolkits-sync" in personal_colibri
     assert "--with-nanlabs" not in personal_colibri
@@ -165,6 +167,21 @@ def test_ai_tools_script_respects_coding_agents_and_hornero_nanlabs_guards():
     )
     assert headless.strip() == ""
 
+    headless_opted_in = _render_template(
+        rel,
+        {
+            "osid": "linux-arch",
+            "hostname": "runner-box",
+            "personal": False,
+            "codingAgents": True,
+            "nanlabsToolkit": False,
+            "ephemeral": False,
+            "headless": True,
+        },
+    )
+    assert "veasel-code-bin" in headless_opted_in
+    assert "veasel-desktop-bin" not in headless_opted_in
+
 
 def _install_fake_cli(bin_dir: Path, name: str, log_file: Path) -> None:
     script = bin_dir / name
@@ -201,6 +218,7 @@ def test_dots_ai_toolkits_sync_default_and_with_nanlabs(tmp_path: Path):
         assert f"copilot plugin install {plugin}@agent-toolkit" in calls
         assert f"codex plugin add {plugin}@agent-toolkit" in calls
     assert not any("agent-toolkit-complete" in line for line in calls)
+    assert not any("agent-toolkit-social-studio" in line for line in calls)
     assert not any("nanlabs" in line for line in calls)
     # Non-plugin profile install must never duplicate claude-code or cursor
     at_calls = [c for c in calls if c.startswith("agent-toolkit install ")]
@@ -228,6 +246,7 @@ def test_dots_ai_toolkits_sync_default_and_with_nanlabs(tmp_path: Path):
         assert f"copilot plugin install nanlabs/agent-toolkit:plugins/{plugin}" in hornero_calls
         assert f"codex plugin add {plugin}@nanlabs-agent-toolkit" in hornero_calls
     assert "agent plugin marketplace add https://github.com/nanlabs/agent-toolkit.git" in hornero_calls
+    assert not any("agent-toolkit-social-studio" in line for line in hornero_calls)
 
     # 3. --dry-run must not invoke any client binary
     log_file.unlink()
@@ -241,6 +260,174 @@ def test_dots_ai_toolkits_sync_default_and_with_nanlabs(tmp_path: Path):
     assert not log_file.exists()
     assert "[dry-run]" in dry.stdout
     assert "nanlabs-core@nanlabs-agent-toolkit" in dry.stdout
+    assert "agent-toolkit-social-studio" not in [
+        line for line in dry.stdout.splitlines() if "claude " in line or "copilot " in line or "codex " in line
+    ]
+
+
+def test_dots_ai_toolkits_sync_links_veasel_plugins(tmp_path: Path):
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    log_file = tmp_path / "calls.log"
+
+    for cli in ("veasel", "git", "claude", "copilot", "codex", "agent", "cursor-agent", "agent-toolkit", "opencode", "pi", "muse"):
+        _install_fake_cli(fake_bin, cli, log_file)
+
+    ulises_plugins = (
+        "agent-toolkit-core",
+        "agent-toolkit-agents",
+        "agent-toolkit-forge",
+        "agent-toolkit-craft",
+    )
+    nanlabs_plugins = (
+        "nanlabs-core",
+        "nanlabs-data",
+        "nanlabs-delivery",
+        "nanlabs-design",
+        "nanlabs-forge",
+        "nanlabs-integrations",
+        "nanlabs-ops",
+        "nanlabs-tooling",
+        "nanlabs-workflow",
+        "nanlabs-agents",
+    )
+
+    mirror_dir = fake_home / ".local" / "share" / "agent-toolkits" / "agent-toolkit"
+    (mirror_dir / ".git").mkdir(parents=True)
+    for plugin in (*ulises_plugins, "agent-toolkit-social-studio"):
+        (mirror_dir / "plugins" / plugin).mkdir(parents=True)
+
+    nanlabs_mirror_dir = fake_home / ".local" / "share" / "agent-toolkits" / "nanlabs-agent-toolkit"
+    (nanlabs_mirror_dir / ".git").mkdir(parents=True)
+    for plugin in nanlabs_plugins:
+        (nanlabs_mirror_dir / "plugins" / plugin).mkdir(parents=True)
+
+    env = {
+        "HOME": str(fake_home),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+
+    # 1. Default run links ulises plugins globally and social-studio with --social-only
+    subprocess.run(["bash", str(SYNC_SCRIPT), "--no-cursor-local"], env=env, check=True)
+    calls = log_file.read_text(encoding="utf-8").splitlines()
+
+    for plugin in ulises_plugins:
+        assert f"veasel plugins links add --replace --scope global {mirror_dir}/plugins/{plugin}" in calls
+    assert f"veasel plugins links add --replace --social-only {mirror_dir}/plugins/agent-toolkit-social-studio" in calls
+    assert not any("nanlabs" in line for line in calls)
+
+    # 2. --with-nanlabs links all 10 nanlabs plugins (including nanlabs-forge) to client-engineering group
+    log_file.unlink()
+    subprocess.run(["bash", str(SYNC_SCRIPT), "--with-nanlabs", "--no-cursor-local"], env=env, check=True)
+    with_nanlabs_calls = log_file.read_text(encoding="utf-8").splitlines()
+
+    for plugin in nanlabs_plugins:
+        assert (
+            f"veasel plugins links add --replace --group client-engineering {nanlabs_mirror_dir}/plugins/{plugin}"
+            in with_nanlabs_calls
+        )
+
+    # 3. Veasel --dry-run prints scoped link commands without invoking veasel
+    log_file.unlink()
+    dry = subprocess.run(
+        ["bash", str(SYNC_SCRIPT), "--with-nanlabs", "--dry-run"],
+        env=env,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert not log_file.exists()
+    assert "[dry-run]" in dry.stdout
+    assert f"veasel plugins links add --replace --scope global {mirror_dir}/plugins/agent-toolkit-core" in dry.stdout
+    assert f"veasel plugins links add --replace --social-only {mirror_dir}/plugins/agent-toolkit-social-studio" in dry.stdout
+    assert (
+        f"veasel plugins links add --replace --group client-engineering {nanlabs_mirror_dir}/plugins/nanlabs-forge"
+        in dry.stdout
+    )
+
+    # 4. Failed veasel link registration warns per failed item and exits non-zero
+    veasel_stub = fake_bin / "veasel"
+    veasel_stub.write_text(
+        "#!/usr/bin/env bash\n"
+        f'printf "veasel %s\\n" "$*" >> "{log_file}"\n'
+        'if [[ "$*" == *"agent-toolkit-forge"* ]]; then exit 1; fi\n',
+        encoding="utf-8",
+    )
+    veasel_stub.chmod(veasel_stub.stat().st_mode | stat.S_IXUSR)
+
+    log_file.unlink(missing_ok=True)
+    failed_proc = subprocess.run(
+        ["bash", str(SYNC_SCRIPT), "--no-cursor-local"],
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    assert failed_proc.returncode != 0
+    assert f"WARN: veasel plugins links add failed for {mirror_dir}/plugins/agent-toolkit-forge" in failed_proc.stderr
+    failed_calls = log_file.read_text(encoding="utf-8").splitlines()
+    assert f"veasel plugins links add --replace --scope global {mirror_dir}/plugins/agent-toolkit-craft" in failed_calls
+    assert f"veasel plugins links add --replace --social-only {mirror_dir}/plugins/agent-toolkit-social-studio" in failed_calls
+
+
+def test_creative_tools_use_unified_agent_toolkit_checkout_path(tmp_path: Path):
+    setup = ROOT / "home/dot_local/bin/executable_dots-creative-setup"
+    doctor = ROOT / "home/dot_local/bin/executable_dots-creative-doctor"
+
+    for script in (setup, doctor):
+        assert "agent-toolkit-creative-studio-src" not in script.read_text(encoding="utf-8")
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    for tool in ("ffmpeg", "ffprobe", "melt"):
+        stub = fake_bin / tool
+        stub.write_text(f'#!/usr/bin/env bash\necho "{tool} 1.0"\n', encoding="utf-8")
+        stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+
+    fake_home = tmp_path / "home"
+    data_home = fake_home / ".local" / "share"
+    unified_checkout = data_home / "agent-toolkits" / "agent-toolkit"
+    creative_pkg = unified_checkout / "plugins" / "agent-toolkit-creative-studio"
+    creative_pkg.mkdir(parents=True)
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_DATA_HOME": str(data_home),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+
+    doctor_proc = subprocess.run(
+        ["bash", str(doctor), "--json"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    report = json.loads(doctor_proc.stdout)
+    assert report["plugin_checkout"]["status"] == "present"
+    assert report["plugin_checkout"]["path"] == str(creative_pkg)
+
+    setup_proc = subprocess.run(
+        ["bash", str(setup), "--dry-run", "--skip-tools", "--skip-mcp"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert str(unified_checkout) in setup_proc.stdout
+
+
+def test_zsh_aliases_uses_runtime_veasel_guards():
+    rel = "home/dot_zsh_aliases.tmpl"
+    raw = (ROOT / rel).read_text(encoding="utf-8")
+    assert 'lookPath "veasel-' not in raw
+
+    rendered = _render_template(rel, {}, env_extra={"PATH": "/usr/bin:/bin"})
+    assert "if command -v veasel-tui >/dev/null 2>&1; then alias vt='veasel-tui'; fi" in rendered
+    assert "if command -v veasel-desktop >/dev/null 2>&1; then alias vd='veasel-desktop'; fi" in rendered
 
 
 def test_creative_tools_and_scripts_present_and_clean():

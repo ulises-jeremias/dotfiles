@@ -61,3 +61,7 @@ ycd() {
   fi
 }
 {{- end }}
+
+# ── Veasel ───────────────────────────────────────────────────────────────────
+if command -v veasel-tui >/dev/null 2>&1; then alias vt='veasel-tui'; fi
+if command -v veasel-desktop >/dev/null 2>&1; then alias vd='veasel-desktop'; fi
