@@ -26,6 +26,10 @@ aur_packages=(
   "opencode"
   "pi-coding-agent"
   "rtk-bin"
+  "veasel-code-bin"
+{{- if not (and (hasKey . "headless") .headless) }}
+  "veasel-desktop-bin"
+{{- end }}
 )
 
 if command -v yay >/dev/null 2>&1; then

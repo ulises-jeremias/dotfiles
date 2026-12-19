@@ -61,3 +61,11 @@ ycd() {
   fi
 }
 {{- end }}
+
+# ── Veasel ───────────────────────────────────────────────────────────────────
+{{- if lookPath "veasel-tui" }}
+alias vt='veasel-tui'
+{{- end }}
+{{- if lookPath "veasel-desktop" }}
+alias vd='veasel-desktop'
+{{- end }}

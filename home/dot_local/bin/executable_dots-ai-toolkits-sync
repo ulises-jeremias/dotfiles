@@ -171,6 +171,28 @@ sync_cursor_agent_marketplace() {
   run_cmd "$cursor_cli" plugin marketplace update "$marketplace" || true
 }
 
+ensure_toolkit_mirror() {
+  local git_url="$1"
+  local dir_name="$2"
+
+  command -v git >/dev/null 2>&1 || return 1
+
+  local data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  local mirror_root="${data_home}/agent-toolkits"
+  local mirror_dir="${mirror_root}/${dir_name}"
+
+  run_cmd mkdir -p "$mirror_root"
+  if [[ -d "${mirror_dir}/.git" ]]; then
+    run_cmd git -C "$mirror_dir" pull --ff-only origin main ||
+      warn "git pull failed for ${mirror_dir}"
+  else
+    run_cmd git clone --depth 1 "$git_url" "$mirror_dir" || {
+      warn "git clone failed for ${git_url}"
+      return 1
+    }
+  fi
+}
+
 sync_cursor_local_plugins() {
   local git_url="$1"
   local dir_name="$2"
@@ -179,24 +201,14 @@ sync_cursor_local_plugins() {
 
   ((SYNC_CURSOR_LOCAL)) || return 0
   [[ -d "${HOME}/.cursor" ]] || return 0
-  command -v git >/dev/null 2>&1 || return 0
 
   local data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
-  local mirror_root="${data_home}/agent-toolkits"
-  local mirror_dir="${mirror_root}/${dir_name}"
+  local mirror_dir="${data_home}/agent-toolkits/${dir_name}"
   local local_plugins_dir="${HOME}/.cursor/plugins/local"
 
   log "Cursor IDE: syncing local plugin copies for ${dir_name}"
-  run_cmd mkdir -p "$mirror_root" "$local_plugins_dir"
-  if [[ -d "${mirror_dir}/.git" ]]; then
-    run_cmd git -C "$mirror_dir" pull --ff-only origin main ||
-      warn "git pull failed for ${mirror_dir}"
-  else
-    run_cmd git clone --depth 1 "$git_url" "$mirror_dir" || {
-      warn "git clone failed for ${git_url}"
-      return 0
-    }
-  fi
+  ensure_toolkit_mirror "$git_url" "$dir_name" || return 0
+  run_cmd mkdir -p "$local_plugins_dir"
 
   # Copy plugin directories inside ~/.cursor/plugins/local/ (Cursor ignores
   # symlinks whose targets resolve outside the local-plugins directory).
@@ -207,6 +219,30 @@ sync_cursor_local_plugins() {
     if ((DRY_RUN)) || [[ -d $src ]]; then
       run_cmd rm -rf "$dst"
       run_cmd cp -a "$src" "$dst"
+    fi
+  done
+}
+
+sync_veasel_plugins() {
+  local git_url="$1"
+  local dir_name="$2"
+  shift 2
+  local -a plugins=("$@")
+
+  command -v veasel >/dev/null 2>&1 || return 0
+
+  local data_home="${XDG_DATA_HOME:-${HOME}/.local/share}"
+  local mirror_dir="${data_home}/agent-toolkits/${dir_name}"
+
+  log "Veasel: linking plugins for ${dir_name}"
+  ensure_toolkit_mirror "$git_url" "$dir_name" || return 0
+
+  local plugin src
+  for plugin in "${plugins[@]}"; do
+    src="${mirror_dir}/plugins/${plugin}"
+    if ((DRY_RUN)) || [[ -d $src ]]; then
+      run_cmd veasel plugins links add --replace "$src" ||
+        warn "veasel plugins links add failed for ${src}"
     fi
   done
 }
@@ -257,6 +293,7 @@ sync_toolkit() {
   sync_codex_marketplace "$repo" "$marketplace" "${plugins[@]}"
   sync_cursor_agent_marketplace "$git_url" "$marketplace"
   sync_cursor_local_plugins "$git_url" "$marketplace" "${plugins[@]}"
+  sync_veasel_plugins "$git_url" "$marketplace" "${plugins[@]}"
 }
 
 sync_toolkit \

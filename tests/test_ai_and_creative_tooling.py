@@ -102,6 +102,8 @@ def test_ai_tools_script_respects_coding_agents_and_hornero_nanlabs_guards():
     assert "agent-toolkit-bin" in personal_colibri
     assert "claude-code" in personal_colibri
     assert "opencode" in personal_colibri
+    assert "veasel-code-bin" in personal_colibri
+    assert "veasel-desktop-bin" in personal_colibri
     assert "herdr.dev/install.sh" in personal_colibri
     assert "dots-ai-toolkits-sync" in personal_colibri
     assert "--with-nanlabs" not in personal_colibri
@@ -164,6 +166,21 @@ def test_ai_tools_script_respects_coding_agents_and_hornero_nanlabs_guards():
         {"osid": "linux-arch", "hostname": "colibri", "personal": True, "ephemeral": False, "headless": True},
     )
     assert headless.strip() == ""
+
+    headless_opted_in = _render_template(
+        rel,
+        {
+            "osid": "linux-arch",
+            "hostname": "runner-box",
+            "personal": False,
+            "codingAgents": True,
+            "nanlabsToolkit": False,
+            "ephemeral": False,
+            "headless": True,
+        },
+    )
+    assert "veasel-code-bin" in headless_opted_in
+    assert "veasel-desktop-bin" not in headless_opted_in
 
 
 def _install_fake_cli(bin_dir: Path, name: str, log_file: Path) -> None:
@@ -228,6 +245,32 @@ def test_dots_ai_toolkits_sync_default_and_with_nanlabs(tmp_path: Path):
         assert f"copilot plugin install nanlabs/agent-toolkit:plugins/{plugin}" in hornero_calls
         assert f"codex plugin add {plugin}@nanlabs-agent-toolkit" in hornero_calls
     assert "agent plugin marketplace add https://github.com/nanlabs/agent-toolkit.git" in hornero_calls
+
+
+def test_dots_ai_toolkits_sync_links_veasel_plugins(tmp_path: Path):
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_home = tmp_path / "home"
+    fake_home.mkdir()
+    log_file = tmp_path / "calls.log"
+
+    _install_fake_cli(fake_bin, "veasel", log_file)
+    _install_fake_cli(fake_bin, "git", log_file)
+
+    mirror_dir = fake_home / ".local" / "share" / "agent-toolkits" / "agent-toolkit"
+    (mirror_dir / ".git").mkdir(parents=True)
+    for plugin in ("agent-toolkit-core", "agent-toolkit-agents", "agent-toolkit-forge", "agent-toolkit-craft"):
+        (mirror_dir / "plugins" / plugin).mkdir(parents=True)
+
+    env = {
+        "HOME": str(fake_home),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+    subprocess.run(["bash", str(SYNC_SCRIPT), "--no-cursor-local"], env=env, check=True)
+    calls = log_file.read_text(encoding="utf-8").splitlines()
+
+    for plugin in ("agent-toolkit-core", "agent-toolkit-agents", "agent-toolkit-forge", "agent-toolkit-craft"):
+        assert f"veasel plugins links add --replace {mirror_dir}/plugins/{plugin}" in calls
 
     # 3. --dry-run must not invoke any client binary
     log_file.unlink()
