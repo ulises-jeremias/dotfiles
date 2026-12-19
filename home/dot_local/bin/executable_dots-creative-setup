@@ -145,7 +145,7 @@ DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
 VEASEL_DATA="${VEASEL_DATA_DIR:-${DATA_HOME}/veasel}"
 CODEX_DIR="${CODEX_HOME:-${HOME}/.codex}"
-PLUGIN_SRC="${CREATIVE_STUDIO_PLUGIN_SRC:-${DATA_HOME}/agent-toolkit-creative-studio-src}"
+PLUGIN_SRC="${CREATIVE_STUDIO_PLUGIN_SRC:-${DATA_HOME}/agent-toolkits/agent-toolkit}"
 PLUGIN_REPO="${CREATIVE_STUDIO_PLUGIN_REPO:-https://github.com/ulises-jeremias/agent-toolkit.git}"
 PLUGIN_PKG="${PLUGIN_SRC}/plugins/agent-toolkit-creative-studio"
 TIMESTAMP="${CREATIVE_SETUP_TIMESTAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
@@ -167,7 +167,17 @@ rollback_file() {
       backup="${target}.bak-${ROLLBACK_TS}"
     fi
   else
-    backup="$(ls -1t "${target}".bak-* 2>/dev/null | head -n1 || true)"
+    local dir base cand mtime newest="" newest_mtime=0
+    dir="$(dirname "$target")"
+    base="$(basename "$target")"
+    while IFS= read -r -d '' cand; do
+      mtime="$(stat -c '%Y' "$cand" 2>/dev/null || echo 0)"
+      if ((mtime > newest_mtime)) || { ((mtime == newest_mtime)) && [[ $cand > $newest ]]; }; then
+        newest_mtime="$mtime"
+        newest="$cand"
+      fi
+    done < <(find "$dir" -maxdepth 1 -name "${base}.bak-*" -print0 2>/dev/null || true)
+    backup="$newest"
   fi
 
   if [[ -z $backup || ! -f $backup ]]; then
@@ -349,7 +359,7 @@ install_py_tool() {
       warn "uv tool install failed for ${spec}"
     fi
   elif has_cmd pipx; then
-    if pipx list --short 2>/dev/null | grep -qxF "${spec%%==*}"; then
+    if grep -qxF "${spec%%==*}" < <(pipx list --short 2>/dev/null); then
       pipx upgrade "${spec%%==*}" || warn "pipx upgrade failed for ${spec}"
     else
       pipx install "$spec" || warn "pipx install failed for ${spec}"

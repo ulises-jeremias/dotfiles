@@ -143,7 +143,7 @@ DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
 VEASEL_DATA="${VEASEL_DATA_DIR:-${DATA_HOME}/veasel}"
 CODEX_DIR="${CODEX_HOME:-${HOME}/.codex}"
-PLUGIN_SRC="${CREATIVE_STUDIO_PLUGIN_SRC:-${DATA_HOME}/agent-toolkit-creative-studio-src}"
+PLUGIN_SRC="${CREATIVE_STUDIO_PLUGIN_SRC:-${DATA_HOME}/agent-toolkits/agent-toolkit}"
 PLUGIN_PKG="${PLUGIN_SRC}/plugins/agent-toolkit-creative-studio"
 
 PLUGIN_CHECKOUT_STATUS="missing"
