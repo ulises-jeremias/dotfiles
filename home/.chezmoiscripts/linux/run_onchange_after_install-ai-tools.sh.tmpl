@@ -13,6 +13,8 @@
 {{ if and (eq .osid "linux-arch") $installCodingAgents (not .ephemeral) -}}
 #!/usr/bin/env bash
 # dots-ai-toolkits-sync sha256: {{ include "dot_local/bin/executable_dots-ai-toolkits-sync" | sha256sum }}
+# dots-veasel-sync sha256: {{ include "dot_local/bin/executable_dots-veasel-sync" | sha256sum }}
+# veasel.manifest.json.tmpl sha256: {{ include "dot_config/veasel/veasel.manifest.json.tmpl" | sha256sum }}
 
 set -eufo pipefail
 
@@ -65,5 +67,12 @@ if [[ -x "${HOME}/.local/bin/dots-ai-toolkits-sync" ]]; then
   "${HOME}/.local/bin/dots-ai-toolkits-sync" "${sync_args[@]}" || true
 elif command -v agent-toolkit >/dev/null 2>&1; then
   agent-toolkit install --tools opencode,pi,muse-code,windsurf || true
+fi
+
+if [[ -x "${HOME}/.local/bin/dots-veasel-sync" ]]; then
+  if ! command -v veasel >/dev/null 2>&1; then
+    echo "WARN: veasel is not installed yet; syncing non-secret Veasel defaults only" >&2
+  fi
+  "${HOME}/.local/bin/dots-veasel-sync" || echo "WARN: dots-veasel-sync failed" >&2
 fi
 {{ end -}}
