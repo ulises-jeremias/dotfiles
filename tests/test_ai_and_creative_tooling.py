@@ -817,7 +817,17 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     )
     assert "nanlabs" not in {p["id"] for p in legacy_colibri["projects"]}
 
-    # 4. tui-theme and ai-tools wiring
+    # 4. Special characters in homeDir are JSON-encoded safely via toJson
+    special_home = r'/home/a"b\c'
+    special_data = json.loads(
+        _render_template(rel, {"chezmoi": {"homeDir": special_home}, "nanlabsToolkit": True})
+    )
+    assert (
+        special_data["projects"][0]["target"]
+        == f"{special_home}/.local/share/veasel/repos/github.com/ulises-jeremias/agent-toolkit"
+    )
+
+    # 5. tui-theme and ai-tools wiring
     assert (ROOT / "home/dot_config/veasel/tui-theme").read_text(encoding="utf-8") == "dark\n"
     ai_tools_rendered = _render_template(
         "home/.chezmoiscripts/linux/run_onchange_after_install-ai-tools.sh.tmpl",
@@ -848,7 +858,8 @@ def test_dots_veasel_sync_shellcheck_help_dry_run_and_apply(tmp_path: Path):
     fake_home = tmp_path / "home"
     fake_bin = tmp_path / "bin"
     config_veasel = fake_home / ".config" / "veasel"
-    data_veasel = fake_home / ".local" / "share" / "veasel"
+    xdg_data = tmp_path / "xdg-data"
+    data_veasel = xdg_data / "veasel"
     config_veasel.mkdir(parents=True)
     fake_bin.mkdir()
 
@@ -875,36 +886,12 @@ def test_dots_veasel_sync_shellcheck_help_dry_run_and_apply(tmp_path: Path):
     manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
 
     call_log = tmp_path / "veasel_calls.log"
-    veasel_stub = fake_bin / "veasel"
-    veasel_stub.write_text(
-        f"""#!/usr/bin/env python3
-import http.server
-import os
-import sys
-
-log_path = {str(call_log)!r}
-with open(log_path, "a", encoding="utf-8") as fh:
-    fh.write(" ".join(sys.argv[1:]) + f" VEASEL_PORT={{os.environ.get('VEASEL_PORT', '')}}\\n")
-
-if len(sys.argv) >= 2 and sys.argv[1] == "serve":
-    port = int(sys.argv[sys.argv.index("--port") + 1])
-    class Handler(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):
-            self.send_response(200)
-            self.end_headers()
-            self.wfile.write(b'{{"status":"ok"}}')
-        def log_message(self, *args):
-            pass
-    http.server.HTTPServer(("127.0.0.1", port), Handler).serve_forever()
-""",
-        encoding="utf-8",
-    )
-    veasel_stub.chmod(veasel_stub.stat().st_mode | stat.S_IXUSR)
+    _install_fake_cli(fake_bin, "veasel", call_log)
 
     env = {
         "HOME": str(fake_home),
         "XDG_CONFIG_HOME": str(fake_home / ".config"),
-        "VEASEL_DATA_DIR": str(data_veasel),
+        "XDG_DATA_HOME": str(xdg_data),
         "PATH": f"{fake_bin}:/usr/bin:/bin",
     }
 
@@ -928,14 +915,15 @@ if len(sys.argv) >= 2 and sys.argv[1] == "serve":
         encoding="utf-8",
     )
 
-    # 3. --apply-only writes defaults, merges missing keys, starts/stops ephemeral server, applies manifest
-    subprocess.run(
+    # 3. --apply-only honors XDG_DATA_HOME, writes defaults, merges missing keys, and applies manifest
+    apply_proc = subprocess.run(
         ["bash", str(script), "--apply-only"],
         env=env,
         text=True,
         capture_output=True,
         check=True,
     )
+    assert "WARN:" not in apply_proc.stderr
 
     exec_policy = json.loads((data_veasel / "execution-policy.json").read_text(encoding="utf-8"))
     assert exec_policy == {
@@ -951,6 +939,25 @@ if len(sys.argv) >= 2 and sys.argv[1] == "serve":
     assert stat.S_IMODE((data_veasel / "runtime-settings.json").stat().st_mode) == 0o600
 
     calls = call_log.read_text(encoding="utf-8").splitlines()
-    assert any(line.startswith("serve --port ") for line in calls)
-    assert any(f"manifest apply {manifest_file}" in line for line in calls)
+    assert calls == [f"veasel manifest apply {manifest_file}"]
+
+    # 4. Re-running with jq-only (no python3 on PATH) and complete configs must not warn on unchanged JSON
+    if shutil.which("jq"):
+        jq_only_bin = tmp_path / "jq-bin"
+        jq_only_bin.mkdir()
+        for tool in ("bash", "jq", "dirname", "mkdir", "mktemp", "chmod", "mv", "cat"):
+            tool_path = shutil.which(tool)
+            if tool_path:
+                (jq_only_bin / tool).symlink_to(tool_path)
+        (jq_only_bin / "veasel").symlink_to(fake_bin / "veasel")
+        jq_env = dict(env)
+        jq_env["PATH"] = str(jq_only_bin)
+        jq_proc = subprocess.run(
+            [str(jq_only_bin / "bash"), str(script), "--apply-only"],
+            env=jq_env,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        assert "invalid or non-object JSON" not in jq_proc.stderr
 

@@ -9,9 +9,8 @@ DRY_RUN=0
 CLONE_REPOS=0
 APPLY_ONLY=0
 SYNC_FAILED=0
-EPHEMERAL_PID=""
 
-VEASEL_DATA_DIR_RESOLVED="${VEASEL_DATA_DIR:-${HOME}/.local/share/veasel}"
+VEASEL_DATA_DIR_RESOLVED="${VEASEL_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/veasel}"
 VEASEL_CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/veasel"
 MANIFEST_FILE="${VEASEL_MANIFEST_PATH:-${VEASEL_CONFIG_DIR}/veasel.manifest.json}"
 
@@ -81,28 +80,6 @@ run_cmd() {
   "$@"
 }
 
-stop_ephemeral_server() {
-  if [[ -n $EPHEMERAL_PID ]]; then
-    if kill -0 "$EPHEMERAL_PID" 2>/dev/null; then
-      kill "$EPHEMERAL_PID" 2>/dev/null || true
-      local i
-      for i in $(seq 1 20); do
-        if ! kill -0 "$EPHEMERAL_PID" 2>/dev/null; then
-          break
-        fi
-        sleep 0.05
-      done
-      if kill -0 "$EPHEMERAL_PID" 2>/dev/null; then
-        kill -9 "$EPHEMERAL_PID" 2>/dev/null || true
-      fi
-    fi
-    wait "$EPHEMERAL_PID" 2>/dev/null || true
-    EPHEMERAL_PID=""
-  fi
-}
-
-trap stop_ephemeral_server EXIT INT TERM
-
 write_private_file_atomic() {
   local target="$1"
   local content="$2"
@@ -161,7 +138,7 @@ PY
       return 0
     fi
   elif command -v jq >/dev/null 2>&1; then
-    if ! merged_json="$(jq -ce --argjson defaults "$default_json" '
+    if ! merged_json="$(jq -c --argjson defaults "$default_json" '
       if type == "object" then
         ($defaults + .) as $merged |
         if $merged == . then empty else $merged end
@@ -275,45 +252,6 @@ clone_manifest_repos() {
   done <<<"$repo_entries"
 }
 
-probe_health() {
-  local port="$1"
-  local endpoint
-  for endpoint in "/v1/health" "/healthz"; do
-    if command -v curl >/dev/null 2>&1; then
-      if curl -fsS --max-time 1 "http://127.0.0.1:${port}${endpoint}" >/dev/null 2>&1; then
-        return 0
-      fi
-    elif command -v python3 >/dev/null 2>&1; then
-      if python3 - "$port" "$endpoint" <<'PY' >/dev/null 2>&1
-import sys
-import urllib.request
-
-url = f"http://127.0.0.1:{sys.argv[1]}{sys.argv[2]}"
-with urllib.request.urlopen(url, timeout=1.0) as resp:
-    sys.exit(0 if 200 <= resp.status < 300 else 1)
-PY
-      then
-        return 0
-      fi
-    fi
-  done
-  return 1
-}
-
-pick_free_port() {
-  if command -v python3 >/dev/null 2>&1; then
-    python3 - <<'PY'
-import socket
-
-with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-    s.bind(("127.0.0.1", 0))
-    print(s.getsockname()[1])
-PY
-  else
-    printf '14097\n'
-  fi
-}
-
 apply_manifest() {
   if [[ ! -f $MANIFEST_FILE ]]; then
     warn "Veasel manifest not found at ${MANIFEST_FILE}; skipping manifest apply"
@@ -325,61 +263,11 @@ apply_manifest() {
     return 0
   fi
 
-  local target_port="${VEASEL_PORT:-4097}"
-  if probe_health "$target_port"; then
-    log "Applying Veasel manifest via running server on port ${target_port}"
-    run_cmd veasel manifest apply "$MANIFEST_FILE" || {
-      warn "veasel manifest apply failed"
-      SYNC_FAILED=1
-    }
-    return 0
-  fi
-
-  local ephemeral_port
-  ephemeral_port="$(pick_free_port)"
-
-  if ((DRY_RUN)); then
-    run_cmd env "VEASEL_PORT=${ephemeral_port}" veasel serve --port "$ephemeral_port"
-    run_cmd env "VEASEL_PORT=${ephemeral_port}" veasel manifest apply "$MANIFEST_FILE"
-    printf '[dry-run] stop ephemeral veasel server (port %s)\n' "$ephemeral_port"
-    return 0
-  fi
-
-  log "Starting ephemeral Veasel server on port ${ephemeral_port}"
-  VEASEL_PORT="$ephemeral_port" veasel serve --port "$ephemeral_port" >/dev/null 2>&1 &
-  EPHEMERAL_PID=$!
-
-  local ready=0
-  local i
-  for i in $(seq 1 150); do
-    if probe_health "$ephemeral_port"; then
-      ready=1
-      break
-    fi
-    if ! kill -0 "$EPHEMERAL_PID" 2>/dev/null; then
-      wait "$EPHEMERAL_PID" 2>/dev/null || true
-      EPHEMERAL_PID=""
-      warn "Ephemeral Veasel server exited before becoming healthy"
-      SYNC_FAILED=1
-      return 0
-    fi
-    sleep 0.1
-  done
-
-  if ((!ready)); then
-    warn "Timed out waiting for ephemeral Veasel server on port ${ephemeral_port}"
-    stop_ephemeral_server
-    SYNC_FAILED=1
-    return 0
-  fi
-
-  log "Applying Veasel manifest via ephemeral server on port ${ephemeral_port}"
-  if ! VEASEL_PORT="$ephemeral_port" veasel manifest apply "$MANIFEST_FILE"; then
+  log "Applying Veasel manifest from ${MANIFEST_FILE}"
+  if ! run_cmd veasel manifest apply "$MANIFEST_FILE"; then
     warn "veasel manifest apply failed"
     SYNC_FAILED=1
   fi
-
-  stop_ephemeral_server
 }
 
 sync_configs

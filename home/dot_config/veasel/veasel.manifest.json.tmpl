@@ -34,7 +34,7 @@
     {
       "id": "agent-toolkit",
       "name": "Agent Toolkit & Workstation",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/agent-toolkit",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/agent-toolkit" .chezmoi.homeDir | toJson }},
       "kind": "multidisciplinary",
       "group_id": "personal-ops",
       "public_visibility": "public",
@@ -45,48 +45,48 @@
         {
           "name": "agent-toolkit",
           "owner": "ulises-jeremias",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/agent-toolkit",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/agent-toolkit" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/ulises-jeremias/agent-toolkit.git"
         },
         {
           "name": "agentic-harness",
           "owner": "ulises-jeremias",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/agentic-harness",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/agentic-harness" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/ulises-jeremias/agentic-harness.git"
         },
         {
           "name": "agentic-workstation",
           "owner": "ulises-jeremias",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/agentic-workstation",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/agentic-workstation" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/ulises-jeremias/agentic-workstation.git"
         },
         {
           "name": "dotfiles",
           "owner": "ulises-jeremias",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/dotfiles",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/dotfiles" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/ulises-jeremias/dotfiles.git"
         },
         {
           "name": "website",
           "owner": "ulises-jeremias",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/ulises-jeremias/website.git"
         },
         {
           "name": "ulises-jeremias",
           "owner": "ulises-jeremias",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/ulises-jeremias",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/ulises-jeremias" .chezmoi.homeDir | toJson }},
           "default_branch": "master",
           "remote_url": "https://github.com/ulises-jeremias/ulises-jeremias.git"
         }
       ],
       "directories": [
-        "{{ .chezmoi.homeDir }}/.ai-workspace"
+        {{ printf "%s/.ai-workspace" .chezmoi.homeDir | toJson }}
       ],
       "websites": [
         "https://www.ulises-jeremias.dev"
@@ -116,7 +116,7 @@
     {
       "id": "create-node-app",
       "name": "Create Node App",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/create-node-app",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/create-node-app" .chezmoi.homeDir | toJson }},
       "kind": "engineering",
       "group_id": "create-app",
       "public_visibility": "public",
@@ -126,49 +126,49 @@
         {
           "name": "create-node-app",
           "owner": "Create-Node-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/create-node-app",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/create-node-app" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/create-node-app.git"
         },
         {
           "name": "cna-templates",
           "owner": "Create-Node-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/cna-templates",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/cna-templates" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/cna-templates.git"
         },
         {
           "name": "nextjs-saas-ai-template",
           "owner": "Create-Node-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/nextjs-saas-ai-template",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/nextjs-saas-ai-template" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/nextjs-saas-ai-template.git"
         },
         {
           "name": "website",
           "owner": "Create-Node-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/website.git"
         },
         {
           "name": "aur-package",
           "owner": "Create-Node-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/aur-package",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/aur-package" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/aur-package.git"
         },
         {
           "name": "homebrew-tap",
           "owner": "Create-Node-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/homebrew-tap",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/homebrew-tap" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/homebrew-tap.git"
         },
         {
           "name": ".github",
           "owner": "Create-Node-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Node-App/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/.github.git"
         }
@@ -183,7 +183,7 @@
     {
       "id": "create-python-app",
       "name": "Create Python App",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Python-App/create-python-app",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/create-python-app" .chezmoi.homeDir | toJson }},
       "kind": "engineering",
       "group_id": "create-app",
       "public_visibility": "public",
@@ -193,42 +193,42 @@
         {
           "name": "create-python-app",
           "owner": "Create-Python-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Python-App/create-python-app",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/create-python-app" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Python-App/create-python-app.git"
         },
         {
           "name": "cpa-templates",
           "owner": "Create-Python-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Python-App/cpa-templates",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/cpa-templates" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Python-App/cpa-templates.git"
         },
         {
           "name": "website",
           "owner": "Create-Python-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Python-App/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Python-App/website.git"
         },
         {
           "name": "aur-package",
           "owner": "Create-Python-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Python-App/aur-package",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/aur-package" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Python-App/aur-package.git"
         },
         {
           "name": "homebrew-tap",
           "owner": "Create-Python-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Python-App/homebrew-tap",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/homebrew-tap" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Python-App/homebrew-tap.git"
         },
         {
           "name": ".github",
           "owner": "Create-Python-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Python-App/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Python-App/.github.git"
         }
@@ -243,7 +243,7 @@
     {
       "id": "create-rust-app",
       "name": "Create Rust App",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Rust-App/create-rust-app",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/create-rust-app" .chezmoi.homeDir | toJson }},
       "kind": "engineering",
       "group_id": "create-app",
       "public_visibility": "public",
@@ -253,42 +253,42 @@
         {
           "name": "create-rust-app",
           "owner": "Create-Rust-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Rust-App/create-rust-app",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/create-rust-app" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Rust-App/create-rust-app.git"
         },
         {
           "name": "cra-templates",
           "owner": "Create-Rust-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Rust-App/cra-templates",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/cra-templates" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Rust-App/cra-templates.git"
         },
         {
           "name": "website",
           "owner": "Create-Rust-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Rust-App/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Rust-App/website.git"
         },
         {
           "name": "aur-package",
           "owner": "Create-Rust-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Rust-App/aur-package",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/aur-package" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Rust-App/aur-package.git"
         },
         {
           "name": "homebrew-tap",
           "owner": "Create-Rust-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Rust-App/homebrew-tap",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/homebrew-tap" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Rust-App/homebrew-tap.git"
         },
         {
           "name": ".github",
           "owner": "Create-Rust-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Rust-App/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Rust-App/.github.git"
         }
@@ -303,7 +303,7 @@
     {
       "id": "create-vlang-app",
       "name": "Create Vlang App",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Vlang-App/create-vlang-app",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/create-vlang-app" .chezmoi.homeDir | toJson }},
       "kind": "engineering",
       "group_id": "create-app",
       "public_visibility": "public",
@@ -314,42 +314,42 @@
         {
           "name": "create-vlang-app",
           "owner": "Create-Vlang-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Vlang-App/create-vlang-app",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/create-vlang-app" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Vlang-App/create-vlang-app.git"
         },
         {
           "name": "cva-templates",
           "owner": "Create-Vlang-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Vlang-App/cva-templates",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/cva-templates" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Vlang-App/cva-templates.git"
         },
         {
           "name": "website",
           "owner": "Create-Vlang-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Vlang-App/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Vlang-App/website.git"
         },
         {
           "name": "aur-package",
           "owner": "Create-Vlang-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Vlang-App/aur-package",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/aur-package" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Vlang-App/aur-package.git"
         },
         {
           "name": "homebrew-tap",
           "owner": "Create-Vlang-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Vlang-App/homebrew-tap",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/homebrew-tap" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Vlang-App/homebrew-tap.git"
         },
         {
           "name": ".github",
           "owner": "Create-Vlang-App",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/Create-Vlang-App/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Vlang-App/.github.git"
         }
@@ -364,7 +364,7 @@
     {
       "id": "hornero-os",
       "name": "HorneroOS",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/hornero",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/hornero" .chezmoi.homeDir | toJson }},
       "kind": "multidisciplinary",
       "group_id": "core-platforms",
       "public_visibility": "public",
@@ -375,98 +375,98 @@
         {
           "name": "hornero",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/hornero",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/hornero" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/hornero.git"
         },
         {
           "name": "shell",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/shell",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/shell" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/shell.git"
         },
         {
           "name": "docs",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/docs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/docs" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/docs.git"
         },
         {
           "name": "website",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/website.git"
         },
         {
           "name": "config",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/config",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/config" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/config.git"
         },
         {
           "name": "installer",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/installer",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/installer" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/installer.git"
         },
         {
           "name": "qa",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/qa",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/qa" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/qa.git"
         },
         {
           "name": "plugins",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/plugins",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/plugins" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/plugins.git"
         },
         {
           "name": "greeter",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/greeter",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/greeter" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/greeter"
         },
         {
           "name": ".github",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/.github.git"
         },
         {
           "name": "org-template",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/org-template",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/org-template" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/HorneroOS/org-template.git"
         },
         {
           "name": "playground",
           "owner": "HorneroOS",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/HorneroOS/playground",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/HorneroOS/playground" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "git@github.com:HorneroOS/playground.git"
         },
         {
           "name": "quickemu",
           "owner": "ulises-jeremias",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/ulises-jeremias/quickemu",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/quickemu" .chezmoi.homeDir | toJson }},
           "default_branch": "master",
           "remote_url": "https://github.com/ulises-jeremias/quickemu.git"
         }
       ],
       "directories": [
-        "{{ .chezmoi.homeDir }}/Videos/hornero-flagship-trailer",
-        "{{ .chezmoi.homeDir }}/Videos/hornero-flagship"
+        {{ printf "%s/Videos/hornero-flagship-trailer" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/Videos/hornero-flagship" .chezmoi.homeDir | toJson }}
       ],
       "websites": [
         "https://www.horneroos.com"
@@ -506,7 +506,7 @@
     {
       "id": "nanlabs",
       "name": "NaNLABS Engineering",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/nanlabs/backend-reference",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/backend-reference" .chezmoi.homeDir | toJson }},
       "kind": "engineering",
       "group_id": "client-engineering",
       "public_visibility": "private",
@@ -516,42 +516,42 @@
         {
           "name": "aws-glue-etl-boilerplate",
           "owner": "nanlabs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/nanlabs/aws-glue-etl-boilerplate",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/aws-glue-etl-boilerplate" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/nanlabs/aws-glue-etl-boilerplate.git"
         },
         {
           "name": "backend-reference",
           "owner": "nanlabs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/nanlabs/backend-reference",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/backend-reference" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/nanlabs/backend-reference.git"
         },
         {
           "name": "devops-reference",
           "owner": "nanlabs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/nanlabs/devops-reference",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/devops-reference" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/nanlabs/devops-reference.git"
         },
         {
           "name": "frontend-reference",
           "owner": "nanlabs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/nanlabs/frontend-reference",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/frontend-reference" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/nanlabs/frontend-reference.git"
         },
         {
           "name": "internal-workstation",
           "owner": "nanlabs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/nanlabs/internal-workstation",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/internal-workstation" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/nanlabs/internal-workstation.git"
         },
         {
           "name": "terraform-modules",
           "owner": "nanlabs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/nanlabs/terraform-modules",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/terraform-modules" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/nanlabs/terraform-aws-modules.git"
         }
@@ -572,7 +572,7 @@
     {
       "id": "veasel",
       "name": "Veasel Labs",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/veasel-labs/veasel",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/veasel" .chezmoi.homeDir | toJson }},
       "kind": "multidisciplinary",
       "group_id": "core-platforms",
       "public_visibility": "public",
@@ -583,42 +583,42 @@
         {
           "name": "veasel",
           "owner": "veasel-labs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/veasel-labs/veasel",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/veasel" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/veasel.git"
         },
         {
           "name": "agent-toolkit",
           "owner": "veasel-labs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/veasel-labs/agent-toolkit",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/agent-toolkit" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/agent-toolkit.git"
         },
         {
           "name": "website",
           "owner": "veasel-labs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/veasel-labs/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/website.git"
         },
         {
           "name": "aur-package",
           "owner": "veasel-labs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/veasel-labs/aur-package",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/aur-package" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/aur-package.git"
         },
         {
           "name": "homebrew-tap",
           "owner": "veasel-labs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/veasel-labs/homebrew-tap",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/homebrew-tap" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/homebrew-tap.git"
         },
         {
           "name": ".github",
           "owner": "veasel-labs",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/veasel-labs/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/.github.git"
         }
@@ -653,7 +653,7 @@
     {
       "id": "vlang-science",
       "name": "Vlang Science",
-      "target": "{{ .chezmoi.homeDir }}/.vmodules/vsl",
+      "target": {{ printf "%s/.vmodules/vsl" .chezmoi.homeDir | toJson }},
       "kind": "research",
       "group_id": "core-platforms",
       "public_visibility": "public",
@@ -664,84 +664,84 @@
         {
           "name": ".github",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vlang-science/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vlang-science/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/.github.git"
         },
         {
           "name": "vsl",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/vsl",
+          "path": {{ printf "%s/.vmodules/vsl" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "git@github.com:vlang-science/vsl.git"
         },
         {
           "name": "vtl",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/vtl",
+          "path": {{ printf "%s/.vmodules/vtl" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "git@github.com:vlang-science/vtl.git"
         },
         {
           "name": "vdl",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/vdl",
+          "path": {{ printf "%s/.vmodules/vdl" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/vdl.git"
         },
         {
           "name": "vpqc",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/vpqc",
+          "path": {{ printf "%s/.vmodules/vpqc" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/vpqc.git"
         },
         {
           "name": "vql",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/vql",
+          "path": {{ printf "%s/.vmodules/vql" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/vql.git"
         },
         {
           "name": "vsciml",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/vsciml",
+          "path": {{ printf "%s/.vmodules/vsciml" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/vsciml.git"
         },
         {
           "name": "vsim",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/vsim",
+          "path": {{ printf "%s/.vmodules/vsim" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/vsim.git"
         },
         {
           "name": "llama.v",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/llama.v",
+          "path": {{ printf "%s/.vmodules/llama.v" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/llama.v"
         },
         {
           "name": "studio",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/studio",
+          "path": {{ printf "%s/.vmodules/studio" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/studio.git"
         },
         {
           "name": "science-mcp",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/science-mcp",
+          "path": {{ printf "%s/.vmodules/science-mcp" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/science-mcp.git"
         },
         {
           "name": "langchainv",
           "owner": "vlang-science",
-          "path": "{{ .chezmoi.homeDir }}/.vmodules/langchainv",
+          "path": {{ printf "%s/.vmodules/langchainv" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/langchainv.git"
         }
@@ -774,7 +774,7 @@
     {
       "id": "vulpi",
       "name": "Vulpi Apps",
-      "target": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/vulpi",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/vulpi" .chezmoi.homeDir | toJson }},
       "kind": "product",
       "group_id": "core-platforms",
       "public_visibility": "public",
@@ -785,84 +785,84 @@
         {
           "name": "vulpi",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/vulpi",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/vulpi" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/vulpi.git"
         },
         {
           "name": "website",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/website",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/website" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/website.git"
         },
         {
           "name": "benchmarks",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/benchmarks",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/benchmarks" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/benchmarks.git"
         },
         {
           "name": "action",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/action",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/action" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/action.git"
         },
         {
           "name": "aur-package",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/aur-package",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/aur-package" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/aur-package.git"
         },
         {
           "name": "conformance",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/conformance",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/conformance" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/conformance.git"
         },
         {
           "name": "dez",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/dez",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/dez" .chezmoi.homeDir | toJson }},
           "default_branch": "master",
           "remote_url": "https://github.com/vulpi-apps/dez.git"
         },
         {
           "name": "examples",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/examples",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/examples" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/examples.git"
         },
         {
           "name": ".github",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/.github",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/.github.git"
         },
         {
           "name": "homebrew-tap",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/homebrew-tap",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/homebrew-tap" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/homebrew-tap.git"
         },
         {
           "name": "js",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/js",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/js" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/js.git"
         },
         {
           "name": "vulpi-apps.github.io",
           "owner": "vulpi-apps",
-          "path": "{{ .chezmoi.homeDir }}/.local/share/veasel/repos/github.com/vulpi-apps/vulpi-apps.github.io",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vulpi-apps/vulpi-apps.github.io" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vulpi-apps/vulpi-apps.github.io.git"
         }
