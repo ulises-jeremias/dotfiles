@@ -3,6 +3,13 @@
 .config/credentials/*
 {{- end -}}
 
+{{- if or (not .personal) (.ephemeral) -}}
+.config/veasel/host-profile.json
+.config/veasel/people.seed.json
+.config/veasel/creative-social-seed.json
+.config/systemd/user/veasel-serve.service.d/**
+{{- end -}}
+
 {{- if ne .chezmoi.os "linux" -}}
 .chezmoiscripts/linux/**
 .clamtk/**

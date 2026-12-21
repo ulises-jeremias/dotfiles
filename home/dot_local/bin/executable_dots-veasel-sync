@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Sync non-secret Veasel configuration, optionally clone manifest repositories,
+# bootstrap CreativeStudio directories, people seeds, social policy, and memories,
 # and idempotently apply ~/.config/veasel/veasel.manifest.json.
 set -euo pipefail
 
@@ -13,21 +14,27 @@ SYNC_FAILED=0
 VEASEL_DATA_DIR_RESOLVED="${VEASEL_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/veasel}"
 VEASEL_CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/veasel"
 MANIFEST_FILE="${VEASEL_MANIFEST_PATH:-${VEASEL_CONFIG_DIR}/veasel.manifest.json}"
+HOST_PROFILE_FILE="${VEASEL_HOST_PROFILE_PATH:-${VEASEL_CONFIG_DIR}/host-profile.json}"
+PEOPLE_SEED_FILE="${VEASEL_PEOPLE_SEED_PATH:-${VEASEL_CONFIG_DIR}/people.seed.json}"
+CREATIVE_SOCIAL_SEED_FILE="${VEASEL_CREATIVE_SOCIAL_SEED_PATH:-${VEASEL_CONFIG_DIR}/creative-social-seed.json}"
+WORKSPACE_DIR="${VEASEL_WORKSPACE_DIR:-${HOME}/.ai-workspace}"
+VEASEL_PORT="${VEASEL_PORT:-4097}"
 
 EXECUTION_POLICY_DEFAULT='{"allow_auto_edit":true,"allow_autonomous":false,"default_policy":"auto-edit"}'
-RUNTIME_SETTINGS_DEFAULT='{"shell_sandbox_network":"allow","sandbox_provider":"os","mcp_stdio_sandbox":"auto","architect_model":"","editor_model":"","prompt_caching":true,"session_compaction_summarizer":true,"include_legacy_user_skill_roots":true,"parent_token_budget":0,"child_token_budget":0,"parent_cost_budget_usd":0,"child_cost_budget_usd":0,"allow_unpriced_models":true,"mcp_lazy_discovery":false,"mcp_lazy_threshold":0,"exthost_runtime":"auto"}'
+RUNTIME_SETTINGS_DEFAULT='{"sandbox_provider":"os","shell_sandbox_network":"allow","mcp_stdio_sandbox":"auto","architect_model":"claude-opus-4-6","editor_model":"gpt-5.3-codex","prompt_caching":true,"session_compaction_summarizer":true,"parent_token_budget":1200000,"child_token_budget":300000,"parent_cost_budget_usd":15.0,"child_cost_budget_usd":2.5,"allow_unpriced_models":true,"mcp_lazy_discovery":true,"mcp_lazy_threshold":16,"exthost_runtime":"auto","include_legacy_user_skill_roots":true}'
 
 usage() {
   cat <<'EOF'
 Usage: dots-veasel-sync [OPTIONS]
 
-Synchronize non-secret Veasel runtime/policy defaults, optionally clone missing
-manifest repositories, and apply ~/.config/veasel/veasel.manifest.json.
+Synchronize non-secret Veasel runtime/policy defaults, CreativeStudio directories,
+people seeds, optionally clone missing manifest repositories, and apply
+~/.config/veasel/veasel.manifest.json plus live backend policies/memories/people.
 
 Options:
   --dry-run      Print planned actions without modifying files or running apply
   --clone        Clone missing git repositories referenced in veasel.manifest.json
-  --apply-only   Apply configs and manifest only (skip repository cloning)
+  --apply-only   Apply configs, seeds, and manifest only (skip repository cloning)
   -h, --help     Show this help message
 EOF
 }
@@ -80,23 +87,29 @@ run_cmd() {
   "$@"
 }
 
-write_private_file_atomic() {
+write_file_atomic_mode() {
   local target="$1"
   local content="$2"
+  local mode="$3"
   local parent
   parent="$(dirname "$target")"
   mkdir -p "$parent"
 
   local tmp_file
   tmp_file="$(mktemp "${parent}/.${target##*/}.XXXXXX")"
-  chmod 600 "$tmp_file"
+  chmod "$mode" "$tmp_file"
   printf '%s\n' "$content" >"$tmp_file"
   mv -f "$tmp_file" "$target"
+}
+
+write_private_file_atomic() {
+  write_file_atomic_mode "$1" "$2" 600
 }
 
 sync_json_config() {
   local filename="$1"
   local default_json="$2"
+  local upgrade_zeros="${3:-0}"
   local target="${VEASEL_DATA_DIR_RESOLVED}/${filename}"
 
   if [[ ! -e $target ]]; then
@@ -111,13 +124,25 @@ sync_json_config() {
 
   local merged_json=""
   if command -v python3 >/dev/null 2>&1; then
-    if ! merged_json="$(python3 - "$target" "$default_json" <<'PY'
+    if ! merged_json="$(python3 - "$target" "$default_json" "$upgrade_zeros" <<'PY'
 import json
 import sys
 from pathlib import Path
 
 target_path = Path(sys.argv[1])
 defaults = json.loads(sys.argv[2])
+upgrade_zeros = sys.argv[3] == "1"
+
+UPGRADE_ZERO_KEYS = {
+    "architect_model",
+    "editor_model",
+    "parent_token_budget",
+    "child_token_budget",
+    "parent_cost_budget_usd",
+    "child_cost_budget_usd",
+    "mcp_lazy_discovery",
+    "mcp_lazy_threshold",
+}
 
 try:
     existing = json.loads(target_path.read_text(encoding="utf-8"))
@@ -128,6 +153,14 @@ if not isinstance(existing, dict):
     sys.exit(2)
 
 merged = {**defaults, **existing}
+if upgrade_zeros:
+    for key in UPGRADE_ZERO_KEYS:
+        if key not in defaults:
+            continue
+        val = merged.get(key)
+        if val is None or val == "" or val is False or (isinstance(val, (int, float)) and not isinstance(val, bool) and val == 0):
+            merged[key] = defaults[key]
+
 if merged == existing:
     sys.exit(0)
 
@@ -138,10 +171,32 @@ PY
       return 0
     fi
   elif command -v jq >/dev/null 2>&1; then
-    if ! merged_json="$(jq -c --argjson defaults "$default_json" '
+    if ! merged_json="$(jq -c --argjson defaults "$default_json" --arg upgrade "$upgrade_zeros" '
       if type == "object" then
-        ($defaults + .) as $merged |
-        if $merged == . then empty else $merged end
+        . as $existing |
+        ($defaults + .) |
+        if $upgrade == "1" then
+          reduce (
+            "architect_model",
+            "editor_model",
+            "parent_token_budget",
+            "child_token_budget",
+            "parent_cost_budget_usd",
+            "child_cost_budget_usd",
+            "mcp_lazy_discovery",
+            "mcp_lazy_threshold"
+          ) as $k (
+            .;
+            if (.[$k] == "" or .[$k] == 0 or .[$k] == false or .[$k] == null) then
+              .[$k] = $defaults[$k]
+            else
+              .
+            end
+          )
+        else
+          .
+        end |
+        if . == $existing then empty else . end
       else
         error("not an object")
       end
@@ -163,13 +218,159 @@ PY
     return 0
   fi
 
-  log "Updating missing defaults in ${target}"
+  log "Updating defaults in ${target}"
   write_private_file_atomic "$target" "$merged_json"
 }
 
 sync_configs() {
-  sync_json_config "execution-policy.json" "$EXECUTION_POLICY_DEFAULT"
-  sync_json_config "runtime-settings.json" "$RUNTIME_SETTINGS_DEFAULT"
+  sync_json_config "execution-policy.json" "$EXECUTION_POLICY_DEFAULT" 0
+  sync_json_config "runtime-settings.json" "$RUNTIME_SETTINGS_DEFAULT" 1
+}
+
+manifest_has_project() {
+  local project_id="$1"
+  [[ -f $MANIFEST_FILE ]] || return 1
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$MANIFEST_FILE" "$project_id" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+target_id = sys.argv[2]
+sys.exit(0 if any(p.get("id") == target_id for p in data.get("projects", [])) else 1)
+PY
+  elif command -v jq >/dev/null 2>&1; then
+    jq -e --arg id "$project_id" 'any(.projects[]?; .id == $id)' "$MANIFEST_FILE" >/dev/null 2>&1
+  else
+    return 1
+  fi
+}
+
+log_host_profile() {
+  [[ -f $HOST_PROFILE_FILE ]] || return 0
+  if command -v python3 >/dev/null 2>&1; then
+    local summary
+    summary="$(python3 - "$HOST_PROFILE_FILE" <<'PY' 2>/dev/null || true
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+host = data.get("hostname", "unknown")
+role = data.get("role", "unknown")
+print(f"{host} ({role})")
+PY
+)"
+    if [[ -n $summary ]]; then
+      log "Host profile: ${summary}"
+    fi
+  fi
+}
+
+ensure_creative_directories() {
+  manifest_has_project "creative-social-hub" || return 0
+
+  local -a dirs=(
+    "${HOME}/CreativeStudio"
+    "${HOME}/CreativeStudio/kdenlive"
+    "${HOME}/CreativeStudio/blender"
+    "${HOME}/CreativeStudio/reaper"
+    "${HOME}/CreativeStudio/assets"
+    "${HOME}/CreativeStudio/renders"
+    "${HOME}/CreativeStudio/social-drafts"
+    "${HOME}/Videos"
+  )
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] mkdir -p'
+    printf ' %q' "${dirs[@]}"
+    printf '\n'
+    return 0
+  fi
+
+  mkdir -p "${dirs[@]}"
+}
+
+sync_people_disk_records() {
+  [[ -f $PEOPLE_SEED_FILE ]] || return 0
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] sync people disk records into %s/people from %s\n' "$WORKSPACE_DIR" "$PEOPLE_SEED_FILE"
+    return 0
+  fi
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    warn "python3 not available; skipping offline people disk sync"
+    return 0
+  fi
+
+  local people_dir="${WORKSPACE_DIR}/people"
+  if [[ -L $people_dir ]]; then
+    warn "Refusing to write people into symlinked directory: ${people_dir}"
+    SYNC_FAILED=1
+    return 0
+  fi
+  mkdir -p "$people_dir"
+
+  python3 - "$PEOPLE_SEED_FILE" "$people_dir" <<'PY'
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+seed_path = Path(sys.argv[1])
+people_dir = Path(sys.argv[2])
+
+DISK_FIELDS = (
+    "spec",
+    "id",
+    "name",
+    "role",
+    "goal",
+    "notes",
+    "archived",
+    "definition_id",
+    "avatar",
+    "preferred_provider",
+    "preferred_model",
+    "capabilities",
+    "skills",
+    "mcp_servers",
+    "isolation",
+    "budget",
+    "import_source",
+)
+
+data = json.loads(seed_path.read_text(encoding="utf-8"))
+for person in data.get("people", []):
+    pid = (person.get("id") or "").strip()
+    if not pid:
+        continue
+    record = {}
+    for key in DISK_FIELDS:
+        if key in person and person[key] not in (None, "", []):
+            record[key] = person[key]
+    record.setdefault("spec", "agent-toolkit/person@1")
+    record["archived"] = bool(person.get("archived", False))
+    rendered = json.dumps(record, indent=2) + "\n"
+    target = people_dir / f"{pid}.json"
+    if target.is_symlink():
+        continue
+    if target.exists() and target.read_text(encoding="utf-8") == rendered:
+        continue
+    fd, tmp_name = tempfile.mkstemp(dir=people_dir, prefix=f".{pid}.")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(rendered)
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, target)
+    except Exception:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+PY
+  log "Synced people disk records in ${people_dir}"
 }
 
 list_manifest_repos() {
@@ -270,9 +471,144 @@ apply_manifest() {
   fi
 }
 
+sync_studios_and_plugins() {
+  manifest_has_project "creative-social-hub" || return 0
+  command -v veasel >/dev/null 2>&1 || return 0
+
+  if ((DRY_RUN)); then
+    run_cmd veasel studios enable creative-studio
+    run_cmd veasel studios enable social-studio
+    run_cmd veasel plugins links scope agent-toolkit-creative-studio --scope project --project creative-social-hub
+    run_cmd veasel plugins links scope agent-toolkit-social-studio --scope project --project creative-social-hub --social-only
+    return 0
+  fi
+
+  local studio
+  for studio in creative-studio social-studio; do
+    if ! veasel studios enable "$studio" >/dev/null 2>&1; then
+      warn "veasel studios enable ${studio} failed"
+    fi
+  done
+
+  local links_json=""
+  links_json="$(veasel plugins links list --json 2>/dev/null || true)"
+  if [[ -n $links_json ]] && command -v python3 >/dev/null 2>&1; then
+    local has_creative has_social
+    has_creative="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); items=d.get("links", d) if isinstance(d, dict) else d; print("1" if any((isinstance(x, dict) and x.get("name")=="agent-toolkit-creative-studio") or x=="agent-toolkit-creative-studio" for x in (items.keys() if isinstance(items, dict) else items)) else "0")' "$links_json" 2>/dev/null || echo 0)"
+    has_social="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); items=d.get("links", d) if isinstance(d, dict) else d; print("1" if any((isinstance(x, dict) and x.get("name")=="agent-toolkit-social-studio") or x=="agent-toolkit-social-studio" for x in (items.keys() if isinstance(items, dict) else items)) else "0")' "$links_json" 2>/dev/null || echo 0)"
+    if [[ $has_creative == "1" ]]; then
+      veasel plugins links scope agent-toolkit-creative-studio --scope project --project creative-social-hub >/dev/null 2>&1 || warn "failed to scope agent-toolkit-creative-studio"
+    fi
+    if [[ $has_social == "1" ]]; then
+      veasel plugins links scope agent-toolkit-social-studio --scope project --project creative-social-hub --social-only >/dev/null 2>&1 || warn "failed to scope agent-toolkit-social-studio"
+    fi
+  fi
+}
+
+sync_live_backend() {
+  if [[ ! -f $CREATIVE_SOCIAL_SEED_FILE && ! -f $PEOPLE_SEED_FILE ]]; then
+    return 0
+  fi
+
+  local base_url="http://127.0.0.1:${VEASEL_PORT}"
+  if ((DRY_RUN)); then
+    printf '[dry-run] probe %s/v1/health and sync social-policy, pinned memories, and people\n' "$base_url"
+    return 0
+  fi
+
+  if ! command -v curl >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+    warn "curl or python3 missing; skipping live Veasel API sync"
+    return 0
+  fi
+
+  local health_json=""
+  if ! health_json="$(curl -fsS --connect-timeout 2 --max-time 4 "${base_url}/v1/health" 2>/dev/null)"; then
+    warn "Veasel backend not reachable at ${base_url}/v1/health; skipping live API sync"
+    return 0
+  fi
+  if [[ $health_json != *'"healthy":true'* && $health_json != *'"healthy": true'* ]]; then
+    warn "Veasel backend at ${base_url} reported unhealthy; skipping live API sync"
+    return 0
+  fi
+
+  local token_file="${VEASEL_DATA_DIR_RESOLVED}/api-token"
+  if [[ ! -r $token_file ]]; then
+    warn "Veasel API token not found at ${token_file}; skipping live API sync"
+    return 0
+  fi
+
+  python3 - "$base_url" "$token_file" "$WORKSPACE_DIR" "$CREATIVE_SOCIAL_SEED_FILE" "$PEOPLE_SEED_FILE" <<'PY'
+import json
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+base_url, token_path, workspace_dir, creative_seed_path, people_seed_path = sys.argv[1:]
+token = Path(token_path).read_text(encoding="utf-8").strip()
+if not token:
+    sys.stderr.write("[dots-veasel-sync] WARN: empty Veasel API token; skipping live API sync\n")
+    sys.exit(0)
+
+
+def api_call(method: str, path: str, payload: dict) -> tuple[int, str]:
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"{base_url}{path}",
+        data=body,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.status, resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as err:
+        return err.code, err.read().decode("utf-8", errors="replace")
+
+
+creative_path = Path(creative_seed_path)
+if creative_path.is_file():
+    seed = json.loads(creative_path.read_text(encoding="utf-8"))
+    policy = seed.get("social_policy")
+    if isinstance(policy, dict):
+        code, resp = api_call("PUT", "/v1/social-policy", policy)
+        if code >= 400:
+            sys.stderr.write(f"[dots-veasel-sync] WARN: PUT /v1/social-policy returned HTTP {code}\n")
+    project_id = seed.get("project_id", "creative-social-hub")
+    for mem in seed.get("pinned_memories", []):
+        code, resp = api_call("POST", f"/v1/projects/{urllib.parse.quote(project_id)}/memories", mem)
+        if code >= 400:
+            sys.stderr.write(f"[dots-veasel-sync] WARN: memory sync failed for {mem.get('id')} (HTTP {code})\n")
+
+people_path = Path(people_seed_path)
+if people_path.is_file():
+    pseed = json.loads(people_path.read_text(encoding="utf-8"))
+    ws_query = urllib.parse.urlencode({"workspace": workspace_dir})
+    for person in pseed.get("people", []):
+        pid = (person.get("id") or "").strip()
+        if not pid:
+            continue
+        code, resp = api_call("PUT", f"/v1/people/{urllib.parse.quote(pid)}?{ws_query}", person)
+        if code == 404:
+            code, resp = api_call("POST", f"/v1/people?{ws_query}", person)
+        if code >= 400:
+            sys.stderr.write(f"[dots-veasel-sync] WARN: person sync failed for {pid} (HTTP {code})\n")
+PY
+  log "Live Veasel API sync finished against ${base_url}"
+}
+
+log_host_profile
 sync_configs
+ensure_creative_directories
+sync_people_disk_records
 clone_manifest_repos
 apply_manifest
+sync_studios_and_plugins
+sync_live_backend
 
 if ((SYNC_FAILED)); then
   warn "Veasel sync completed with warnings/errors."

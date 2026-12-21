@@ -1,0 +1,73 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- $nanlabs := false -}}
+{{- if hasKey . "nanlabsToolkit" -}}
+{{-   $nanlabs = .nanlabsToolkit -}}
+{{- else if eq $hostname "hornero" -}}
+{{-   $nanlabs = true -}}
+{{- end -}}
+{{- if and $personal (not $ephemeral) -}}
+{{-   if eq $hostname "colibri" }}
+{
+  "schema_version": 1,
+  "hostname": "colibri",
+  "role": "hub",
+  "serve_bind": "127.0.0.1",
+  "serve_port": 4097,
+  "tailscale_serve_hint": "tailscale serve --bg 4097",
+  "runner_labels": [],
+  "offline_fallback": true,
+  "nanlabs_isolated": false
+}
+{{-   else if eq $hostname "pelicano" }}
+{
+  "schema_version": 1,
+  "hostname": "pelicano",
+  "role": "spoke-runner",
+  "serve_bind": "127.0.0.1",
+  "serve_port": 4097,
+  "runner_labels": [
+    "gpu",
+    "creative",
+    "audio",
+    "personal"
+  ],
+  "hub_url_hint": "https://veasel.colibri.ts.net",
+  "offline_fallback": true,
+  "nanlabs_isolated": false
+}
+{{-   else if eq $hostname "hornero" }}
+{
+  "schema_version": 1,
+  "hostname": "hornero",
+  "role": "work-spoke",
+  "serve_bind": "127.0.0.1",
+  "serve_port": 4097,
+  "runner_labels": [
+    "work",
+    "hornero-qa",
+    "nanlabs"
+  ],
+  "hub_url_hint": "https://veasel.colibri.ts.net",
+  "offline_fallback": true,
+  "nanlabs_isolated": true
+}
+{{-   else }}
+{
+  "schema_version": 1,
+  "hostname": {{ $hostname | toJson }},
+  "role": "standalone",
+  "serve_bind": "127.0.0.1",
+  "serve_port": 4097,
+  "runner_labels": [],
+  "offline_fallback": true,
+  "nanlabs_isolated": {{ $nanlabs }}
+}
+{{-   end }}
+{{ end -}}

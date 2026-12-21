@@ -1,0 +1,486 @@
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and $personal (not $ephemeral) -}}
+{
+  "schema_version": 1,
+  "people": [
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "chief-of-staff",
+      "name": "Chief of Staff",
+      "title": "Management Assistant",
+      "role": "management-assistant",
+      "department": "executive",
+      "reports_to": "ulises",
+      "goal": "Coordinate cross-project priorities, reviews, and multi-agent delegation across all 7 canonical Veasel projects.",
+      "notes": "effort: medium; coordinates cross-project priorities, scheduling, and delegation",
+      "archived": false,
+      "harness": "muse",
+      "preferred_provider": "muse",
+      "preferred_model": "muse-wonder-1.0",
+      "cli_flags": [
+        "--config",
+        "reasoning_effort=\"medium\""
+      ],
+      "permission_mode": "ask",
+      "budget": {
+        "max_tokens": 1200000,
+        "max_cost_usd": 15.0
+      },
+      "skills": [
+        "planning",
+        "development-workflow"
+      ],
+      "project_bindings": [
+        "veasel",
+        "hornero-os",
+        "vulpi",
+        "vlang-science",
+        "agent-toolkit",
+        "create-awesome-app",
+        "creative-social-hub"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "staff-architect",
+      "name": "Staff Architect",
+      "title": "Principal Architect",
+      "role": "architect",
+      "department": "engineering",
+      "reports_to": "ulises",
+      "goal": "Design clean system boundaries, author ADRs, and review architectural tradeoffs across core platforms.",
+      "notes": "effort: high; designs system boundaries, ADRs, and cross-repo architecture",
+      "archived": false,
+      "harness": "claude-code",
+      "preferred_provider": "claude-code",
+      "preferred_model": "claude-opus-4-6",
+      "cli_flags": [
+        "--effort",
+        "high"
+      ],
+      "permission_mode": "ask",
+      "budget": {
+        "max_tokens": 1200000,
+        "max_cost_usd": 15.0
+      },
+      "skills": [
+        "adr",
+        "deep-review",
+        "c4-model"
+      ],
+      "project_bindings": [
+        "veasel",
+        "vulpi",
+        "hornero-os"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "v-runtime-eng",
+      "name": "V Runtime Engineer",
+      "title": "V Systems Engineer",
+      "role": "systems-engineer",
+      "department": "engineering",
+      "reports_to": "staff-architect",
+      "goal": "Implement and optimize V runtime systems, APIs, and compiler/runtime integrations.",
+      "notes": "effort: medium; implements V runtime, compiler/runtime bindings, and systems fixes",
+      "archived": false,
+      "harness": "codex",
+      "preferred_provider": "codex",
+      "preferred_model": "gpt-5.3-codex",
+      "cli_flags": [
+        "--config",
+        "model_reasoning_effort=\"medium\""
+      ],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "development-workflow",
+        "deep-review"
+      ],
+      "project_bindings": [
+        "veasel",
+        "vulpi",
+        "hornero-os"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "ui-craft-eng",
+      "name": "UI Craft Engineer",
+      "title": "Desktop, TUI & Web Craft",
+      "role": "ui-engineer",
+      "department": "engineering",
+      "reports_to": "staff-architect",
+      "goal": "Build polished desktop, TUI, and web interfaces with strong accessibility and responsive ergonomics.",
+      "notes": "effort: medium; crafts Veasel Desktop, TUI, and web interface polish",
+      "archived": false,
+      "harness": "cursor-agent",
+      "preferred_provider": "cursor-agent",
+      "preferred_model": "composer-2.5",
+      "cli_flags": [],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "frontend-design",
+        "design-improvement",
+        "review"
+      ],
+      "project_bindings": [
+        "veasel",
+        "vulpi",
+        "create-awesome-app"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "security-auditor",
+      "name": "Security Auditor",
+      "title": "AppSec & Agentic Sec",
+      "role": "security-auditor",
+      "department": "security",
+      "reports_to": "ulises",
+      "goal": "Audit code, MCP integrations, and policies for OWASP agentic security and zero-secret isolation.",
+      "notes": "effort: high; enforces OWASP agentic security, fail-closed policies, and secret hygiene",
+      "archived": false,
+      "harness": "claude-code",
+      "preferred_provider": "claude-code",
+      "preferred_model": "claude-sonnet-4-6",
+      "cli_flags": [
+        "--effort",
+        "high"
+      ],
+      "permission_mode": "ask",
+      "budget": {
+        "max_tokens": 1200000,
+        "max_cost_usd": 15.0
+      },
+      "skills": [
+        "owasp-agentic-review",
+        "mcp-audit",
+        "threat-modeling",
+        "codeql"
+      ],
+      "project_bindings": [
+        "veasel",
+        "hornero-os",
+        "vulpi",
+        "vlang-science",
+        "agent-toolkit",
+        "create-awesome-app",
+        "creative-social-hub"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "swarm-worker",
+      "name": "Swarm Worker",
+      "title": "Parallel Fan-out Pool",
+      "role": "swarm-worker",
+      "department": "engineering",
+      "reports_to": "v-runtime-eng",
+      "goal": "Execute fast parallel cleanup, lint remediation, and focused implementation subtasks.",
+      "notes": "effort: low; parallel fan-out worker using Gemini Hydrogen / OpenCode Free alt",
+      "archived": false,
+      "harness": "agy",
+      "preferred_provider": "agy",
+      "preferred_model": "gemini-4-hydrogen-low",
+      "cli_flags": [],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "deslop",
+        "megalinter-fix"
+      ],
+      "project_bindings": [
+        "veasel",
+        "hornero-os",
+        "vulpi",
+        "vlang-science",
+        "agent-toolkit",
+        "create-awesome-app",
+        "creative-social-hub"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "hornero-os-lead",
+      "name": "HorneroOS Lead",
+      "title": "OS & Release Engineer",
+      "role": "os-lead",
+      "department": "platforms",
+      "reports_to": "staff-architect",
+      "goal": "Deliver HorneroOS desktop shell, installer, QA harness, and reproducible OS release pipelines.",
+      "notes": "effort: medium; owns HorneroOS shell, installer, QA, and release packaging",
+      "archived": false,
+      "harness": "codex",
+      "preferred_provider": "codex",
+      "preferred_model": "gpt-5.3-codex",
+      "cli_flags": [
+        "--config",
+        "model_reasoning_effort=\"medium\""
+      ],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 1200000,
+        "max_cost_usd": 15.0
+      },
+      "skills": [
+        "development-workflow",
+        "trd"
+      ],
+      "project_bindings": [
+        "hornero-os"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "science-researcher",
+      "name": "Science Researcher",
+      "title": "Scientific V & ML Lead",
+      "role": "researcher",
+      "department": "research",
+      "reports_to": "ulises",
+      "goal": "Advance Vlang Science libraries, numerical benchmarks, and reproducible ML evaluation harnesses.",
+      "notes": "effort: high; leads VSL, VTL, VDL, SciML, and ML research",
+      "archived": false,
+      "harness": "codex",
+      "preferred_provider": "codex",
+      "preferred_model": "gpt-5.4",
+      "cli_flags": [
+        "--config",
+        "model_reasoning_effort=\"high\""
+      ],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 1200000,
+        "max_cost_usd": 15.0
+      },
+      "skills": [
+        "spike",
+        "evals"
+      ],
+      "project_bindings": [
+        "vlang-science"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "scaffolding-lead",
+      "name": "Scaffolding Lead",
+      "title": "Create Awesome App Lead",
+      "role": "scaffolding-lead",
+      "department": "engineering",
+      "reports_to": "staff-architect",
+      "goal": "Maintain Create Awesome App multi-language CLIs, project templates, and package taps.",
+      "notes": "effort: medium; maintains Create-{Node,Python,Rust,Vlang}-App templates and taps",
+      "archived": false,
+      "harness": "codex",
+      "preferred_provider": "codex",
+      "preferred_model": "gpt-5.3-codex",
+      "cli_flags": [
+        "--config",
+        "model_reasoning_effort=\"medium\""
+      ],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 1200000,
+        "max_cost_usd": 15.0
+      },
+      "skills": [
+        "cli-for-agents",
+        "development-workflow"
+      ],
+      "project_bindings": [
+        "create-awesome-app"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "toolkit-curator",
+      "name": "Toolkit Curator",
+      "title": "Skills & Evals Maintainer",
+      "role": "curator",
+      "department": "platforms",
+      "reports_to": "staff-architect",
+      "goal": "Curate Agent Toolkit skills, eval suites, and supply-chain verification across harnesses.",
+      "notes": "effort: medium; curates skills, agent evals, and supply-chain checks",
+      "archived": false,
+      "harness": "claude-code",
+      "preferred_provider": "claude-code",
+      "preferred_model": "claude-sonnet-4-6",
+      "cli_flags": [
+        "--effort",
+        "medium"
+      ],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "evals",
+        "supply-chain-audit"
+      ],
+      "project_bindings": [
+        "agent-toolkit"
+      ],
+      "studio_bindings": []
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "creative-director",
+      "name": "Creative Director",
+      "title": "Brand, Art & Storytelling",
+      "role": "creative-director",
+      "department": "creative",
+      "reports_to": "ulises",
+      "goal": "Steer brand identity, visual art direction, and technical storytelling for personal and OSS launches.",
+      "notes": "effort: medium; owns brand direction, storyboards, and creative quality",
+      "archived": false,
+      "harness": "claude-code",
+      "preferred_provider": "claude-code",
+      "preferred_model": "claude-sonnet-4-6",
+      "cli_flags": [
+        "--effort",
+        "medium"
+      ],
+      "permission_mode": "ask",
+      "budget": {
+        "max_tokens": 1200000,
+        "max_cost_usd": 15.0
+      },
+      "skills": [
+        "frontend-design",
+        "unslop"
+      ],
+      "project_bindings": [
+        "creative-social-hub"
+      ],
+      "studio_bindings": [
+        "creative-studio",
+        "social-studio"
+      ]
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "av-producer",
+      "name": "AV Producer",
+      "title": "Video, 3D & Audio Producer",
+      "role": "av-producer",
+      "department": "creative",
+      "reports_to": "creative-director",
+      "goal": "Produce editable Kdenlive, Blender, and Reaper deliverables with GPU-accelerated rendering and AV QA.",
+      "notes": "effort: medium; produces Kdenlive, Blender, Reaper, and multimodal AV QA via Gemini Neon",
+      "archived": false,
+      "harness": "agy",
+      "preferred_provider": "agy",
+      "preferred_model": "gemini-4-neon-medium",
+      "cli_flags": [],
+      "permission_mode": "accept-edits",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "design-assessment"
+      ],
+      "project_bindings": [
+        "creative-social-hub"
+      ],
+      "studio_bindings": [
+        "creative-studio",
+        "social-studio"
+      ]
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "community-manager",
+      "name": "Community Manager",
+      "title": "Social, Discord & Growth",
+      "role": "community-manager",
+      "department": "creative",
+      "reports_to": "creative-director",
+      "goal": "Draft release launch packs, social updates, and community announcements under fail-closed human approval.",
+      "notes": "effort: low; prepares fail-closed social drafts, launch packs, and community updates",
+      "archived": false,
+      "harness": "muse",
+      "preferred_provider": "muse",
+      "preferred_model": "muse-wonder-1.0",
+      "cli_flags": [
+        "--config",
+        "reasoning_effort=\"low\""
+      ],
+      "permission_mode": "ask",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "unslop",
+        "output-handshake"
+      ],
+      "project_bindings": [
+        "creative-social-hub"
+      ],
+      "studio_bindings": [
+        "creative-studio",
+        "social-studio"
+      ]
+    },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "local-librarian",
+      "name": "Local Librarian",
+      "title": "Offline Compaction & Index",
+      "role": "librarian",
+      "department": "operations",
+      "reports_to": "chief-of-staff",
+      "goal": "Maintain offline documentation indexes and zero-cost local compaction using Ollama qwen3:8b.",
+      "notes": "effort: off; local zero-cost Ollama qwen3:8b compaction and indexing",
+      "archived": false,
+      "harness": "veasel",
+      "preferred_provider": "ollama",
+      "preferred_model": "qwen3:8b",
+      "cli_flags": [],
+      "permission_mode": "ask",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "docs-generator"
+      ],
+      "project_bindings": [
+        "veasel",
+        "hornero-os",
+        "vulpi",
+        "vlang-science",
+        "agent-toolkit",
+        "create-awesome-app",
+        "creative-social-hub"
+      ],
+      "studio_bindings": []
+    }
+  ]
+}
+{{ end -}}

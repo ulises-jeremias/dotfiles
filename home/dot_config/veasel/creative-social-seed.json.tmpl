@@ -1,0 +1,40 @@
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and $personal (not $ephemeral) -}}
+{
+  "schema_version": 1,
+  "project_id": "creative-social-hub",
+  "social_policy": {
+    "require_approval": true,
+    "blocked_patterns": [
+      "nanlabs/*",
+      "skypiea*",
+      ".audit-private"
+    ],
+    "paused": false
+  },
+  "pinned_memories": [
+    {
+      "id": "creative-social-hub-brand-identity",
+      "kind": "convention",
+      "title": "Brand Identity & Cross-Ecosystem Voice",
+      "body_md": "Unified brand direction for ulises, Veasel Labs, and HorneroOS. Use the Obsidian and Daylight amber-cyan visual palette, crisp technical storytelling, zero em-dashes, and zero AI hype across X (@ulisesjcf, @veasellabs), YouTube, LinkedIn, Discord, and GitHub Discussions.",
+      "pinned": true
+    },
+    {
+      "id": "creative-social-hub-av-pipeline",
+      "kind": "reference",
+      "title": "Local-First AV Production Pipeline",
+      "body_md": "Store editable project files under ~/CreativeStudio/{kdenlive,blender,reaper,assets,renders,social-drafts} and ~/Videos using native formats (.kdenlive, .blend, .rpp, SVG, Krita, GIMP). Capture with OBS or wf-recorder, render via RTX 5070 Ti NVENC/OptiX on pelicano when available (with libx264 CPU fallback), generate Whisper .srt/.vtt captions, and run LUFS plus AV-sync QA via agy (Gemini Neon) multimodal frame inspection.",
+      "pinned": true
+    },
+    {
+      "id": "creative-social-hub-social-workflow",
+      "kind": "decision",
+      "title": "Fail-Closed Social & Launch Pack Workflow",
+      "body_md": "Consume release milestones from the 6 technical projects (veasel, hornero-os, vulpi, vlang-science, agent-toolkit, create-awesome-app) to build Launch Packs gated by Attention Queue approval (require_approval: true). Enforce strict blocked_patterns [\"nanlabs/*\", \"skypiea*\", \".audit-private\"] so private work never leaks into creative or social drafts.",
+      "pinned": true
+    }
+  ]
+}
+{{ end -}}
