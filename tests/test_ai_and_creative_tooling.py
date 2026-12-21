@@ -200,7 +200,7 @@ def test_dots_ai_toolkits_sync_default_and_with_nanlabs(tmp_path: Path):
     fake_home.mkdir()
     log_file = tmp_path / "calls.log"
 
-    for cli in ("claude", "copilot", "codex", "agent", "agent-toolkit", "opencode", "pi", "muse"):
+    for cli in ("veasel", "git", "claude", "copilot", "codex", "agent", "agent-toolkit", "opencode", "pi", "muse"):
         _install_fake_cli(fake_bin, cli, log_file)
 
     env = {
@@ -780,10 +780,44 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
 
     assert "client-engineering" not in personal_groups
     assert "nanlabs" not in personal_projects
-    for expected_id in ("veasel", "vulpi", "hornero-os", "vlang-science", "agent-toolkit"):
+    expected_seven = (
+        "veasel",
+        "vulpi",
+        "hornero-os",
+        "vlang-science",
+        "agent-toolkit",
+        "create-awesome-app",
+        "creative-social-hub",
+    )
+    assert set(personal_projects.keys()) == set(expected_seven)
+    for expected_id in expected_seven:
         assert expected_id in personal_projects
+        assert personal_projects[expected_id]["memory_enabled"] is True
+    for legacy_id in ("create-node-app", "create-python-app", "create-rust-app", "create-vlang-app"):
+        assert legacy_id not in personal_projects
+    assert len(personal_projects["create-awesome-app"]["repositories"]) == 25
+    assert any(r["name"] == "veasel-self-hosted" for r in personal_projects["veasel"]["repositories"])
+    assert len(personal_projects["veasel"]["repositories"]) == 7
+    assert "/home/testuser/.dotfiles" in personal_projects["veasel"]["directories"]
+    assert "/home/testuser/.dotfiles" in personal_projects["hornero-os"]["directories"]
+    assert sum(len(p["repositories"]) for p in personal_projects.values()) == 75
+    assert personal_projects["creative-social-hub"]["kind"] == "creative"
+    assert personal_projects["creative-social-hub"]["group_id"] == "personal-ops"
+    assert personal_projects["creative-social-hub"]["social_enabled"] is True
+    assert "/home/testuser/CreativeStudio/kdenlive" in personal_projects["creative-social-hub"]["directories"]
+    assert "/home/testuser/Videos" in personal_projects["creative-social-hub"]["directories"]
     assert personal_projects["veasel"]["target"] == "/home/testuser/.local/share/veasel/repos/github.com/veasel-labs/veasel"
     assert "/home/ulisesjcf" not in rendered_personal
+
+    # 1b. pelicano also excludes client-engineering and nanlabs while keeping all 7 canonical projects
+    rendered_pelicano = json.loads(
+        _render_template(
+            rel,
+            {"chezmoi": {"homeDir": "/home/testuser", "hostname": "pelicano"}, "nanlabsToolkit": False},
+        )
+    )
+    assert "client-engineering" not in {g["id"] for g in rendered_pelicano["project_groups"]}
+    assert set(p["id"] for p in rendered_pelicano["projects"]) == set(expected_seven)
 
     # 2. nanlabsToolkit = true (work host like hornero)
     rendered_work = _render_template(
@@ -803,7 +837,7 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
 
     assert "client-engineering" in work_groups
     assert "nanlabs" in work_projects
-    for expected_id in ("veasel", "vulpi", "hornero-os", "vlang-science", "agent-toolkit"):
+    for expected_id in expected_seven:
         assert expected_id in work_projects
 
     # 3. Static config fallback without nanlabsToolkit key
@@ -816,6 +850,11 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "colibri"})
     )
     assert "nanlabs" not in {p["id"] for p in legacy_colibri["projects"]}
+
+    legacy_pelicano = json.loads(
+        _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "pelicano"})
+    )
+    assert "nanlabs" not in {p["id"] for p in legacy_pelicano["projects"]}
 
     # 4. Special characters in homeDir are JSON-encoded safely via toJson
     special_home = r'/home/a"b\c'
@@ -960,4 +999,385 @@ def test_dots_veasel_sync_shellcheck_help_dry_run_and_apply(tmp_path: Path):
             check=True,
         )
         assert "invalid or non-object JSON" not in jq_proc.stderr
+
+
+def test_host_aware_veasel_templates_and_seeds():
+    # 1. host-profile.json.tmpl renders distinct role profiles and gates ephemeral/non-personal hosts
+    host_rel = "home/dot_config/veasel/host-profile.json.tmpl"
+    colibri = json.loads(
+        _render_template(
+            host_rel,
+            {"chezmoi": {"hostname": "colibri"}, "hostname": "colibri", "personal": True, "ephemeral": False},
+        )
+    )
+    assert colibri["role"] == "hub"
+    assert colibri["serve_bind"] == "127.0.0.1"
+    assert colibri["serve_port"] == 4097
+    assert colibri["tailscale_serve_hint"] == "tailscale serve --bg 4097"
+    assert colibri["nanlabs_isolated"] is False
+
+    pelicano = json.loads(
+        _render_template(
+            host_rel,
+            {"chezmoi": {"hostname": "pelicano"}, "hostname": "pelicano", "personal": True, "ephemeral": False},
+        )
+    )
+    assert pelicano["role"] == "spoke-runner"
+    assert pelicano["runner_labels"] == ["gpu", "creative", "audio", "personal"]
+    assert pelicano["hub_url_hint"] == "https://veasel.colibri.ts.net"
+    assert pelicano["offline_fallback"] is True
+    assert pelicano["nanlabs_isolated"] is False
+
+    # Also verify fallback to .chezmoi.hostname when top-level .hostname is absent (clean config)
+    pelicano_fallback = json.loads(
+        _render_template(
+            host_rel,
+            {"chezmoi": {"hostname": "pelicano"}, "personal": True, "ephemeral": False},
+            extra_args=["--config", "/dev/null", "--config-format", "toml"],
+        )
+    )
+    assert pelicano_fallback["role"] == "spoke-runner"
+
+    hornero = json.loads(
+        _render_template(
+            host_rel,
+            {"chezmoi": {"hostname": "hornero"}, "hostname": "hornero", "personal": True, "ephemeral": False},
+        )
+    )
+    assert hornero["role"] == "work-spoke"
+    assert hornero["runner_labels"] == ["work", "hornero-qa", "nanlabs"]
+    assert hornero["nanlabs_isolated"] is True
+
+    assert _render_template(host_rel, {"hostname": "colibri", "personal": False, "ephemeral": False}).strip() == ""
+    assert _render_template(host_rel, {"hostname": "colibri", "personal": True, "ephemeral": True}).strip() == ""
+
+    # 2. people.seed.json.tmpl renders all 14 Org Chart People cleanly
+    people_rel = "home/dot_config/veasel/people.seed.json.tmpl"
+    people_data = json.loads(
+        _render_template(people_rel, {"personal": True, "ephemeral": False})
+    )
+    people = {p["id"]: p for p in people_data["people"]}
+    expected_people = (
+        "chief-of-staff",
+        "staff-architect",
+        "v-runtime-eng",
+        "ui-craft-eng",
+        "security-auditor",
+        "swarm-worker",
+        "hornero-os-lead",
+        "science-researcher",
+        "scaffolding-lead",
+        "toolkit-curator",
+        "creative-director",
+        "av-producer",
+        "community-manager",
+        "local-librarian",
+    )
+    assert set(people.keys()) == set(expected_people)
+    for pid, p in people.items():
+        assert p["spec"] == "agent-toolkit/person@1"
+        assert p["goal"].strip()
+        assert p["permission_mode"] in ("ask", "accept-edits")
+        assert "-c" not in p["cli_flags"], f"{pid} must not use -c protocol flag"
+    assert people["local-librarian"]["harness"] == "muse"
+    assert people["local-librarian"]["preferred_provider"] == "muse"
+    assert people["local-librarian"]["preferred_model"] == "muse-wonder-1.0"
+    assert people["ui-craft-eng"]["preferred_model"] == "composer-2.5"
+    assert people["swarm-worker"]["preferred_model"] == "gemini-4-hydrogen-low"
+    assert people["av-producer"]["preferred_model"] == "gemini-4-neon-medium"
+    assert people["chief-of-staff"]["cli_flags"] == ["--config", 'reasoning_effort="medium"']
+    assert people["chief-of-staff"]["budget"] == {"max_tokens": 300000, "max_cost_usd": 2.5}
+    assert people["v-runtime-eng"]["cli_flags"] == ["--config", 'model_reasoning_effort="medium"']
+    creative_ids = {"creative-director", "av-producer", "community-manager"}
+    for pid, p in people.items():
+        if pid in creative_ids:
+            assert p["studio_bindings"] == ["creative-studio", "social-studio"]
+        else:
+            assert p["studio_bindings"] == ["engineering"]
+    assert _render_template(people_rel, {"personal": False, "ephemeral": False}).strip() == ""
+    assert _render_template(people_rel, {"personal": True, "ephemeral": True}).strip() == ""
+
+    # 3. creative-social-seed.json.tmpl renders fail-closed social policy + 3 pinned memories
+    creative_rel = "home/dot_config/veasel/creative-social-seed.json.tmpl"
+    creative_seed = json.loads(
+        _render_template(creative_rel, {"personal": True, "ephemeral": False})
+    )
+    assert creative_seed["social_policy"] == {
+        "require_approval": True,
+        "blocked_patterns": ["nanlabs/*", "skypiea*", ".audit-private"],
+        "paused": False,
+    }
+    memories = creative_seed["pinned_memories"]
+    assert [m["id"] for m in memories] == [
+        "creative-social-hub-brand-identity",
+        "creative-social-hub-av-pipeline",
+        "creative-social-hub-social-workflow",
+    ]
+    assert all(m["pinned"] is True for m in memories)
+    assert _render_template(creative_rel, {"personal": False, "ephemeral": False}).strip() == ""
+
+    # 4. systemd veasel-serve drop-in path.conf.tmpl gates strictly on linux + personal + not ephemeral
+    path_rel = "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl"
+    path_linux = _render_template(
+        path_rel,
+        {"chezmoi": {"os": "linux"}, "personal": True, "ephemeral": False},
+    )
+    assert "[Service]" in path_linux
+    assert 'Environment="PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin"' in path_linux
+    assert _render_template(path_rel, {"chezmoi": {"os": "darwin"}, "personal": True, "ephemeral": False}).strip() == ""
+    assert _render_template(path_rel, {"chezmoi": {"os": "linux"}, "personal": False, "ephemeral": False}).strip() == ""
+    assert _render_template(path_rel, {"chezmoi": {"os": "linux"}, "personal": True, "ephemeral": True}).strip() == ""
+
+    # 5. sync-veasel-ecosystem chezmoi script gates on linux-arch + personal + not ephemeral
+    sync_tmpl = "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl"
+    sync_rendered = _render_template(
+        sync_tmpl,
+        {"osid": "linux-arch", "personal": True, "ephemeral": False},
+    )
+    assert 'dots-veasel-sync" --apply-only' in sync_rendered
+    assert _render_template(sync_tmpl, {"osid": "linux-arch", "personal": False, "ephemeral": False}).strip() == ""
+    assert _render_template(sync_tmpl, {"osid": "linux-arch", "personal": True, "ephemeral": True}).strip() == ""
+    assert _render_template(sync_tmpl, {"osid": "darwin", "personal": True, "ephemeral": False}).strip() == ""
+
+
+def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs_live_api(tmp_path: Path):
+    import http.server
+    import threading
+
+    script = ROOT / "home/dot_local/bin/executable_dots-veasel-sync"
+    fake_home = tmp_path / "home"
+    fake_bin = tmp_path / "bin"
+    config_veasel = fake_home / ".config" / "veasel"
+    xdg_data = tmp_path / "xdg-data"
+    data_veasel = xdg_data / "veasel"
+    workspace = fake_home / ".ai-workspace"
+    config_veasel.mkdir(parents=True)
+    data_veasel.mkdir(parents=True)
+    fake_bin.mkdir()
+
+    # Render real templates for pelicano
+    manifest_text = _render_template(
+        "home/dot_config/veasel/veasel.manifest.json.tmpl",
+        {"chezmoi": {"homeDir": str(fake_home), "hostname": "pelicano"}, "hostname": "pelicano", "nanlabsToolkit": False},
+    )
+    (config_veasel / "veasel.manifest.json").write_text(manifest_text, encoding="utf-8")
+    (config_veasel / "host-profile.json").write_text(
+        _render_template(
+            "home/dot_config/veasel/host-profile.json.tmpl",
+            {"chezmoi": {"hostname": "pelicano"}, "hostname": "pelicano", "personal": True, "ephemeral": False},
+        ),
+        encoding="utf-8",
+    )
+    (config_veasel / "people.seed.json").write_text(
+        _render_template("home/dot_config/veasel/people.seed.json.tmpl", {"personal": True, "ephemeral": False}),
+        encoding="utf-8",
+    )
+    (config_veasel / "creative-social-seed.json").write_text(
+        _render_template("home/dot_config/veasel/creative-social-seed.json.tmpl", {"personal": True, "ephemeral": False}),
+        encoding="utf-8",
+    )
+
+    # Seed runtime-settings.json with zero/empty defaults plus a non-empty user override
+    (data_veasel / "runtime-settings.json").write_text(
+        json.dumps(
+            {
+                "architect_model": "",
+                "editor_model": "custom-editor-model",
+                "parent_token_budget": 0,
+                "child_token_budget": 0,
+                "parent_cost_budget_usd": 0,
+                "child_cost_budget_usd": 0,
+                "mcp_lazy_discovery": False,
+                "mcp_lazy_threshold": 0,
+                "include_legacy_user_skill_roots": False,
+                "sandbox_provider": "bwrap",
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    call_log = tmp_path / "veasel_calls.log"
+    veasel_stub = fake_bin / "veasel"
+    veasel_stub.write_text(
+        "#!/usr/bin/env bash\n"
+        f'printf "veasel %s\\n" "$*" >> "{call_log}"\n'
+        'if [[ "$1 $2 $3" == "plugins links list" ]]; then\n'
+        '  echo \'{"links":[{"name":"agent-toolkit-creative-studio"},{"name":"agent-toolkit-social-studio"}]}\'\n'
+        "fi\n",
+        encoding="utf-8",
+    )
+    veasel_stub.chmod(veasel_stub.stat().st_mode | stat.S_IXUSR)
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "XDG_DATA_HOME": str(xdg_data),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+        "VEASEL_PORT": "59999",
+    }
+
+    # 1. Offline backend run: upgrades zero defaults, preserves custom overrides, creates CreativeStudio dirs,
+    #    writes 14 disk people records, runs manifest/studios/plugins, and warns cleanly without failing.
+    offline_proc = subprocess.run(
+        ["bash", str(script), "--apply-only"],
+        env=env,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert "WARN: Veasel backend not reachable" in offline_proc.stderr
+
+    rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
+    assert rt["architect_model"] == "claude-opus-4-6"
+    assert rt["editor_model"] == "custom-editor-model"
+    assert rt["parent_token_budget"] == 1200000
+    assert rt["child_token_budget"] == 300000
+    assert rt["parent_cost_budget_usd"] == 15.0
+    assert rt["child_cost_budget_usd"] == 2.5
+    assert rt["mcp_lazy_discovery"] is True
+    assert rt["mcp_lazy_threshold"] == 16
+    assert rt["include_legacy_user_skill_roots"] is True
+    assert rt["sandbox_provider"] == "bwrap"
+
+    for subdir in ("kdenlive", "blender", "reaper", "assets", "renders", "social-drafts"):
+        assert (fake_home / "CreativeStudio" / subdir).is_dir()
+    assert (fake_home / "Videos").is_dir()
+
+    people_files = sorted(p.name for p in (workspace / "people").glob("*.json"))
+    assert len(people_files) == 14
+    librarian_disk = json.loads((workspace / "people" / "local-librarian.json").read_text(encoding="utf-8"))
+    assert librarian_disk["spec"] == "agent-toolkit/person@1"
+    assert "harness" not in librarian_disk
+    assert "reports_to" not in librarian_disk
+
+    veasel_calls = call_log.read_text(encoding="utf-8").splitlines()
+    assert "veasel studios enable creative-studio" in veasel_calls
+    assert "veasel studios enable social-studio" in veasel_calls
+    assert "veasel plugins links scope agent-toolkit-creative-studio --scope project --project creative-social-hub" in veasel_calls
+    assert "veasel plugins links scope agent-toolkit-social-studio --scope project --project creative-social-hub --social-only" in veasel_calls
+
+    # 2. Live HTTP server test: verifies Bearer auth, social-policy, 3 pinned memories, and 14 people
+    recorded = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            return
+
+        def do_GET(self):
+            if self.path == "/v1/health":
+                body = b'{"healthy":true,"status":"ok"}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_response(404)
+            self.end_headers()
+
+        def _handle_write(self, method: str):
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8") if length else "{}"
+            recorded.append((method, self.path, self.headers.get("Authorization"), json.loads(raw)))
+            if method == "PUT" and self.path.startswith("/v1/people/"):
+                self.send_response(404)
+                self.end_headers()
+                return
+            body = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_PUT(self):
+            self._handle_write("PUT")
+
+        def do_POST(self):
+            self._handle_write("POST")
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        (data_veasel / "api-token").write_text("test-local-token-only\n", encoding="utf-8")
+        live_env = dict(env)
+        live_env["VEASEL_PORT"] = str(port)
+        live_proc = subprocess.run(
+            ["bash", str(script), "--apply-only"],
+            env=live_env,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        assert "WARN:" not in live_proc.stderr
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert all(auth == "Bearer test-local-token-only" for _, _, auth, _ in recorded)
+    policy_calls = [item for item in recorded if item[0] == "PUT" and item[1] == "/v1/social-policy"]
+    assert len(policy_calls) == 1
+    assert policy_calls[0][3]["require_approval"] is True
+    memory_calls = [item for item in recorded if item[0] == "POST" and item[1] == "/v1/projects/creative-social-hub/memories"]
+    assert len(memory_calls) == 3
+    people_posts = [item for item in recorded if item[0] == "POST" and item[1].startswith("/v1/people?")]
+    assert len(people_posts) == 14
+
+    # 3. Verify jq-only zero-default upgrade path if jq is installed
+    if shutil.which("jq"):
+        jq_only_bin = tmp_path / "jq-bin"
+        jq_only_bin.mkdir()
+        for tool in ("bash", "jq", "dirname", "mkdir", "mktemp", "chmod", "mv", "cat"):
+            tool_path = shutil.which(tool)
+            if tool_path:
+                (jq_only_bin / tool).symlink_to(tool_path)
+        (jq_only_bin / "veasel").symlink_to(fake_bin / "veasel")
+        (data_veasel / "runtime-settings.json").write_text(
+            json.dumps(
+                {
+                    "architect_model": "",
+                    "parent_token_budget": 0,
+                    "include_legacy_user_skill_roots": False,
+                    "editor_model": "keep-me",
+                }
+            ),
+            encoding="utf-8",
+        )
+        jq_env = dict(env)
+        jq_env["PATH"] = str(jq_only_bin)
+        subprocess.run(
+            [str(jq_only_bin / "bash"), str(script), "--apply-only"],
+            env=jq_env,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        jq_rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
+        assert jq_rt["architect_model"] == "claude-opus-4-6"
+        assert jq_rt["editor_model"] == "keep-me"
+        assert jq_rt["parent_token_budget"] == 1200000
+        assert jq_rt["include_legacy_user_skill_roots"] is True
+
+
+def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
+    checked_files = (
+        "home/.chezmoiignore.tmpl",
+        "home/dot_config/veasel/host-profile.json.tmpl",
+        "home/dot_config/veasel/veasel.manifest.json.tmpl",
+        "home/dot_config/veasel/people.seed.json.tmpl",
+        "home/dot_config/veasel/creative-social-seed.json.tmpl",
+        "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl",
+        "home/dot_local/bin/executable_dots-veasel-sync",
+        "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl",
+    )
+    secret_patterns = ("sk-" + "ant-", "sk-" + "proj-", "ghp" + "_", "github_pat" + "_", "xoxb" + "-", "AKIA", "AIzaSy")
+    for rel in (*checked_files, "tests/test_ai_and_creative_tooling.py"):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert "\u2014" not in text, f"unexpected em-dash in {rel}"
+        if rel != "tests/test_ai_and_creative_tooling.py":
+            for pat in secret_patterns:
+                assert pat not in text, f"unexpected secret pattern {pat!r} in {rel}"
+
 

@@ -1,7 +1,13 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
 {{- $nanlabs := false -}}
 {{- if hasKey . "nanlabsToolkit" -}}
 {{-   $nanlabs = .nanlabsToolkit -}}
-{{- else if and (hasKey . "hostname") (eq .hostname "hornero") -}}
+{{- else if eq $hostname "hornero" -}}
 {{-   $nanlabs = true -}}
 {{- end -}}
 {
@@ -39,7 +45,7 @@
       "group_id": "personal-ops",
       "public_visibility": "public",
       "social_enabled": true,
-      "memory_enabled": false,
+      "memory_enabled": true,
       "memory_file_sync": false,
       "repositories": [
         {
@@ -114,13 +120,14 @@
       ]
     },
     {
-      "id": "create-node-app",
-      "name": "Create Node App",
+      "id": "create-awesome-app",
+      "name": "Create Awesome App",
       "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/create-node-app" .chezmoi.homeDir | toJson }},
       "kind": "engineering",
       "group_id": "create-app",
       "public_visibility": "public",
-      "memory_enabled": false,
+      "social_enabled": false,
+      "memory_enabled": true,
       "memory_file_sync": false,
       "repositories": [
         {
@@ -171,25 +178,7 @@
           "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Node-App/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Node-App/.github.git"
-        }
-      ],
-      "directories": [],
-      "permission_scope": [
-        "repository.read",
-        "repository.write",
-        "workspace.read"
-      ]
-    },
-    {
-      "id": "create-python-app",
-      "name": "Create Python App",
-      "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/create-python-app" .chezmoi.homeDir | toJson }},
-      "kind": "engineering",
-      "group_id": "create-app",
-      "public_visibility": "public",
-      "memory_enabled": false,
-      "memory_file_sync": false,
-      "repositories": [
+        },
         {
           "name": "create-python-app",
           "owner": "Create-Python-App",
@@ -231,25 +220,7 @@
           "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Python-App/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Python-App/.github.git"
-        }
-      ],
-      "directories": [],
-      "permission_scope": [
-        "repository.read",
-        "repository.write",
-        "workspace.read"
-      ]
-    },
-    {
-      "id": "create-rust-app",
-      "name": "Create Rust App",
-      "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/create-rust-app" .chezmoi.homeDir | toJson }},
-      "kind": "engineering",
-      "group_id": "create-app",
-      "public_visibility": "public",
-      "memory_enabled": false,
-      "memory_file_sync": false,
-      "repositories": [
+        },
         {
           "name": "create-rust-app",
           "owner": "Create-Rust-App",
@@ -291,26 +262,7 @@
           "path": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Rust-App/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/Create-Rust-App/.github.git"
-        }
-      ],
-      "directories": [],
-      "permission_scope": [
-        "repository.read",
-        "repository.write",
-        "workspace.read"
-      ]
-    },
-    {
-      "id": "create-vlang-app",
-      "name": "Create Vlang App",
-      "target": {{ printf "%s/.local/share/veasel/repos/github.com/Create-Vlang-App/create-vlang-app" .chezmoi.homeDir | toJson }},
-      "kind": "engineering",
-      "group_id": "create-app",
-      "public_visibility": "public",
-      "social_enabled": true,
-      "memory_enabled": false,
-      "memory_file_sync": false,
-      "repositories": [
+        },
         {
           "name": "create-vlang-app",
           "owner": "Create-Vlang-App",
@@ -355,10 +307,72 @@
         }
       ],
       "directories": [],
+      "websites": [
+        "https://create-node-app.dev",
+        "https://create-python-app.dev",
+        "https://create-vlang-app.dev",
+        "https://create-rust-app.dev"
+      ],
       "permission_scope": [
         "repository.read",
         "repository.write",
         "workspace.read"
+      ]
+    },
+    {
+      "id": "creative-social-hub",
+      "name": "Creative & Social Studio Hub",
+      "target": {{ printf "%s/CreativeStudio" .chezmoi.homeDir | toJson }},
+      "kind": "creative",
+      "group_id": "personal-ops",
+      "public_visibility": "public",
+      "social_enabled": true,
+      "memory_enabled": true,
+      "memory_file_sync": false,
+      "repositories": [],
+      "directories": [
+        {{ printf "%s/CreativeStudio" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/CreativeStudio/kdenlive" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/CreativeStudio/blender" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/CreativeStudio/reaper" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/CreativeStudio/assets" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/CreativeStudio/renders" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/CreativeStudio/social-drafts" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/Videos" .chezmoi.homeDir | toJson }}
+      ],
+      "websites": [
+        "https://www.ulises-jeremias.dev",
+        "https://www.horneroos.com",
+        "https://www.veasel.dev"
+      ],
+      "brand_id": "ulises",
+      "social_accounts": [
+        "x:@ulisesjcf",
+        "x:@veasellabs",
+        "youtube:@ulisesjcf",
+        "linkedin:ulises-jeremias"
+      ],
+      "intent_ids": [
+        "hornero-flagship-launch",
+        "personal-oss-brand",
+        "vulpi-vlang-showcase"
+      ],
+      "person_ids": [
+        "creative-director",
+        "av-producer",
+        "community-manager"
+      ],
+      "permission_scope": [
+        "workspace.read",
+        "creative.edit",
+        "creative.render",
+        "media.qa",
+        "social.draft"
+      ],
+      "denied_patterns": [
+        "nanlabs",
+        "skypiea",
+        ".audit-private"
       ]
     },
     {
@@ -369,7 +383,7 @@
       "group_id": "core-platforms",
       "public_visibility": "public",
       "social_enabled": true,
-      "memory_enabled": false,
+      "memory_enabled": true,
       "memory_file_sync": false,
       "repositories": [
         {
@@ -466,7 +480,8 @@
       ],
       "directories": [
         {{ printf "%s/Videos/hornero-flagship-trailer" .chezmoi.homeDir | toJson }},
-        {{ printf "%s/Videos/hornero-flagship" .chezmoi.homeDir | toJson }}
+        {{ printf "%s/Videos/hornero-flagship" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/.dotfiles" .chezmoi.homeDir | toJson }}
       ],
       "websites": [
         "https://www.horneroos.com"
@@ -577,7 +592,7 @@
       "group_id": "core-platforms",
       "public_visibility": "public",
       "social_enabled": true,
-      "memory_enabled": false,
+      "memory_enabled": true,
       "memory_file_sync": false,
       "repositories": [
         {
@@ -621,9 +636,18 @@
           "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/.github.git"
+        },
+        {
+          "name": "veasel-self-hosted",
+          "owner": "veasel-labs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/veasel-self-hosted" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/veasel-labs/veasel-self-hosted.git"
         }
       ],
-      "directories": [],
+      "directories": [
+        {{ printf "%s/.dotfiles" .chezmoi.homeDir | toJson }}
+      ],
       "websites": [
         "https://www.veasel.dev"
       ],
@@ -658,7 +682,7 @@
       "group_id": "core-platforms",
       "public_visibility": "public",
       "social_enabled": true,
-      "memory_enabled": false,
+      "memory_enabled": true,
       "memory_file_sync": false,
       "repositories": [
         {
@@ -779,7 +803,7 @@
       "group_id": "core-platforms",
       "public_visibility": "public",
       "social_enabled": true,
-      "memory_enabled": false,
+      "memory_enabled": true,
       "memory_file_sync": false,
       "repositories": [
         {

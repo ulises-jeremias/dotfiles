@@ -1,0 +1,27 @@
+{{- $osid := "" -}}
+{{- if hasKey . "osid" -}}
+{{-   $osid = .osid -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and (eq $osid "linux-arch") $personal (not $ephemeral) -}}
+#!/usr/bin/env bash
+# dots-veasel-sync sha256: {{ include "dot_local/bin/executable_dots-veasel-sync" | sha256sum }}
+# veasel.manifest.json.tmpl sha256: {{ include "dot_config/veasel/veasel.manifest.json.tmpl" | sha256sum }}
+# host-profile.json.tmpl sha256: {{ include "dot_config/veasel/host-profile.json.tmpl" | sha256sum }}
+# people.seed.json.tmpl sha256: {{ include "dot_config/veasel/people.seed.json.tmpl" | sha256sum }}
+# creative-social-seed.json.tmpl sha256: {{ include "dot_config/veasel/creative-social-seed.json.tmpl" | sha256sum }}
+# path.conf.tmpl sha256: {{ include "dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl" | sha256sum }}
+
+set -eufo pipefail
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl --user daemon-reload >/dev/null 2>&1 || true
+fi
+
+if [[ -x "${HOME}/.local/bin/dots-veasel-sync" ]]; then
+  "${HOME}/.local/bin/dots-veasel-sync" --apply-only || echo "WARN: dots-veasel-sync failed" >&2
+fi
+{{ end -}}
