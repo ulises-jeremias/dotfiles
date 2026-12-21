@@ -480,7 +480,8 @@
       ],
       "directories": [
         {{ printf "%s/Videos/hornero-flagship-trailer" .chezmoi.homeDir | toJson }},
-        {{ printf "%s/Videos/hornero-flagship" .chezmoi.homeDir | toJson }}
+        {{ printf "%s/Videos/hornero-flagship" .chezmoi.homeDir | toJson }},
+        {{ printf "%s/.dotfiles" .chezmoi.homeDir | toJson }}
       ],
       "websites": [
         "https://www.horneroos.com"
@@ -635,9 +636,18 @@
           "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/.github" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/veasel-labs/.github.git"
+        },
+        {
+          "name": "veasel-self-hosted",
+          "owner": "veasel-labs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/veasel-labs/veasel-self-hosted" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/veasel-labs/veasel-self-hosted.git"
         }
       ],
-      "directories": [],
+      "directories": [
+        {{ printf "%s/.dotfiles" .chezmoi.homeDir | toJson }}
+      ],
       "websites": [
         "https://www.veasel.dev"
       ],

@@ -142,6 +142,7 @@ UPGRADE_ZERO_KEYS = {
     "child_cost_budget_usd",
     "mcp_lazy_discovery",
     "mcp_lazy_threshold",
+    "include_legacy_user_skill_roots",
 }
 
 try:
@@ -184,7 +185,8 @@ PY
             "parent_cost_budget_usd",
             "child_cost_budget_usd",
             "mcp_lazy_discovery",
-            "mcp_lazy_threshold"
+            "mcp_lazy_threshold",
+            "include_legacy_user_skill_roots"
           ) as $k (
             .;
             if (.[$k] == "" or .[$k] == 0 or .[$k] == false or .[$k] == null) then

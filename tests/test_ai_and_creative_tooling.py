@@ -200,7 +200,7 @@ def test_dots_ai_toolkits_sync_default_and_with_nanlabs(tmp_path: Path):
     fake_home.mkdir()
     log_file = tmp_path / "calls.log"
 
-    for cli in ("claude", "copilot", "codex", "agent", "agent-toolkit", "opencode", "pi", "muse"):
+    for cli in ("veasel", "git", "claude", "copilot", "codex", "agent", "agent-toolkit", "opencode", "pi", "muse"):
         _install_fake_cli(fake_bin, cli, log_file)
 
     env = {
@@ -796,6 +796,11 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     for legacy_id in ("create-node-app", "create-python-app", "create-rust-app", "create-vlang-app"):
         assert legacy_id not in personal_projects
     assert len(personal_projects["create-awesome-app"]["repositories"]) == 25
+    assert any(r["name"] == "veasel-self-hosted" for r in personal_projects["veasel"]["repositories"])
+    assert len(personal_projects["veasel"]["repositories"]) == 7
+    assert "/home/testuser/.dotfiles" in personal_projects["veasel"]["directories"]
+    assert "/home/testuser/.dotfiles" in personal_projects["hornero-os"]["directories"]
+    assert sum(len(p["repositories"]) for p in personal_projects.values()) == 75
     assert personal_projects["creative-social-hub"]["kind"] == "creative"
     assert personal_projects["creative-social-hub"]["group_id"] == "personal-ops"
     assert personal_projects["creative-social-hub"]["social_enabled"] is True
@@ -1081,9 +1086,14 @@ def test_host_aware_veasel_templates_and_seeds():
     assert people["swarm-worker"]["preferred_model"] == "gemini-4-hydrogen-low"
     assert people["av-producer"]["preferred_model"] == "gemini-4-neon-medium"
     assert people["chief-of-staff"]["cli_flags"] == ["--config", 'reasoning_effort="medium"']
+    assert people["chief-of-staff"]["budget"] == {"max_tokens": 300000, "max_cost_usd": 2.5}
     assert people["v-runtime-eng"]["cli_flags"] == ["--config", 'model_reasoning_effort="medium"']
-    for creative_id in ("creative-director", "av-producer", "community-manager"):
-        assert people[creative_id]["studio_bindings"] == ["creative-studio", "social-studio"]
+    creative_ids = {"creative-director", "av-producer", "community-manager"}
+    for pid, p in people.items():
+        if pid in creative_ids:
+            assert p["studio_bindings"] == ["creative-studio", "social-studio"]
+        else:
+            assert p["studio_bindings"] == ["engineering"]
     assert _render_template(people_rel, {"personal": False, "ephemeral": False}).strip() == ""
     assert _render_template(people_rel, {"personal": True, "ephemeral": True}).strip() == ""
 
@@ -1179,6 +1189,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
                 "child_cost_budget_usd": 0,
                 "mcp_lazy_discovery": False,
                 "mcp_lazy_threshold": 0,
+                "include_legacy_user_skill_roots": False,
                 "sandbox_provider": "bwrap",
             }
         ),
@@ -1225,6 +1236,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert rt["child_cost_budget_usd"] == 2.5
     assert rt["mcp_lazy_discovery"] is True
     assert rt["mcp_lazy_threshold"] == 16
+    assert rt["include_legacy_user_skill_roots"] is True
     assert rt["sandbox_provider"] == "bwrap"
 
     for subdir in ("kdenlive", "blender", "reaper", "assets", "renders", "social-drafts"):
@@ -1323,7 +1335,14 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
                 (jq_only_bin / tool).symlink_to(tool_path)
         (jq_only_bin / "veasel").symlink_to(fake_bin / "veasel")
         (data_veasel / "runtime-settings.json").write_text(
-            json.dumps({"architect_model": "", "parent_token_budget": 0, "editor_model": "keep-me"}),
+            json.dumps(
+                {
+                    "architect_model": "",
+                    "parent_token_budget": 0,
+                    "include_legacy_user_skill_roots": False,
+                    "editor_model": "keep-me",
+                }
+            ),
             encoding="utf-8",
         )
         jq_env = dict(env)
@@ -1339,6 +1358,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         assert jq_rt["architect_model"] == "claude-opus-4-6"
         assert jq_rt["editor_model"] == "keep-me"
         assert jq_rt["parent_token_budget"] == 1200000
+        assert jq_rt["include_legacy_user_skill_roots"] is True
 
 
 def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
