@@ -854,19 +854,20 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         assert preset["preferred_model"]
         assert "-c" not in preset["cli_flags"], f"{pid} must not use -c protocol flag"
         assert all('"' not in flag for flag in preset["cli_flags"]), f"{pid} cli_flags must not embed quotes"
-    assert presets["architect"]["preferred_model"] == "claude-opus-4-6"
+    assert presets["architect"]["preferred_model"] == "claude-opus-5-5"
     assert presets["architect"]["cli_flags"] == ["--effort", "high"]
     assert presets["implementer"]["harness"] == "codex"
-    assert presets["implementer"]["cli_flags"] == ["--config", "model_reasoning_effort=high"]
-    assert presets["reviewer"]["preferred_model"] == "claude-sonnet-4-6"
+    assert presets["implementer"]["cli_flags"] == ["--config", "model_reasoning_effort=medium"]
+    assert presets["reviewer"]["harness"] == "copilot-cli"
+    assert presets["reviewer"]["preferred_model"] == "claude-sonnet-5.5"
     assert presets["debugger"]["harness"] == "codex"
     assert presets["debugger"]["cli_flags"] == ["--config", "model_reasoning_effort=medium"]
-    assert presets["technical-writer"]["harness"] == "muse"
-    assert presets["technical-writer"]["preferred_model"] == "muse-wonder-1.0"
+    assert presets["technical-writer"]["harness"] == "claude-code"
+    assert presets["technical-writer"]["preferred_model"] == "claude-fable-5-2"
     assert presets["creative-director"]["harness"] == "agy"
     assert presets["creative-director"]["preferred_model"] == "gemini-4-neon-medium"
     assert presets["ops-runner"]["harness"] == "muse"
-    assert presets["ops-runner"]["preferred_model"] == "muse-wonder-1.0"
+    assert presets["ops-runner"]["preferred_model"] == "muse-spark-1.3"
 
     # Verify 3 scheduled draft/report-only automations
     autos = {a["id"]: a for a in personal_data["automations"]}
@@ -1152,7 +1153,7 @@ def test_host_aware_veasel_templates_and_seeds():
         assert "-c" not in p["cli_flags"], f"{pid} must not use -c protocol flag"
     assert people["local-librarian"]["harness"] == "muse"
     assert people["local-librarian"]["preferred_provider"] == "muse"
-    assert people["local-librarian"]["preferred_model"] == "muse-wonder-1.0"
+    assert people["local-librarian"]["preferred_model"] == "muse-spark-1.3"
     assert people["ui-craft-eng"]["preferred_model"] == "composer-2.5"
     assert people["swarm-worker"]["preferred_model"] == "gemini-4-hydrogen-low"
     assert people["av-producer"]["preferred_model"] == "gemini-4-neon-medium"
@@ -1338,7 +1339,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert "WARN: Veasel backend not reachable" in offline_proc.stderr
 
     rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
-    assert rt["architect_model"] == "claude-opus-4-6"
+    assert rt["architect_model"] == "claude-opus-5-5"
     assert rt["editor_model"] == "custom-editor-model"
     assert rt["parent_token_budget"] == 1200000
     assert rt["child_token_budget"] == 300000
@@ -1565,7 +1566,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
             check=True,
         )
         jq_rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
-        assert jq_rt["architect_model"] == "claude-opus-4-6"
+        assert jq_rt["architect_model"] == "claude-opus-5-5"
         assert jq_rt["editor_model"] == "keep-me"
         assert jq_rt["parent_token_budget"] == 1200000
         assert jq_rt["include_legacy_user_skill_roots"] is True

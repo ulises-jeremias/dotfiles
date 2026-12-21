@@ -928,7 +928,7 @@
       "system_prompt": "You are a pragmatic staff software architect. Prioritize simplicity, explicit contracts, and clear ownership boundaries.",
       "harness": "claude-code",
       "preferred_provider": "claude-code",
-      "preferred_model": "claude-opus-4-6",
+      "preferred_model": "claude-opus-5-5",
       "cli_flags": [
         "--effort",
         "high"
@@ -984,7 +984,7 @@
       "preferred_model": "gpt-6-sol",
       "cli_flags": [
         "--config",
-        "model_reasoning_effort=high"
+        "model_reasoning_effort=medium"
       ],
       "skills": [
         "development-workflow"
@@ -1000,7 +1000,7 @@
       "system_prompt": "You are a disciplined operations runner. Run read-only checks, summarize drift or CI failures concisely, and never auto-merge or auto-publish.",
       "harness": "muse",
       "preferred_provider": "muse",
-      "preferred_model": "muse-wonder-1.0",
+      "preferred_model": "muse-spark-1.3",
       "cli_flags": [],
       "skills": [],
       "mcp_servers": [],
@@ -1012,13 +1012,9 @@
       "role": "reviewer",
       "goal": "Audit diffs for correctness, regressions, security hazards, and unnecessary complexity.",
       "system_prompt": "You are a strict evidence-based code and security reviewer. Report concrete findings with file and line references.",
-      "harness": "claude-code",
-      "preferred_provider": "claude-code",
-      "preferred_model": "claude-sonnet-4-6",
-      "cli_flags": [
-        "--effort",
-        "high"
-      ],
+      "harness": "copilot-cli",
+      "preferred_provider": "copilot-cli",
+      "preferred_model": "claude-sonnet-5.5", "cli_flags": [],
       "skills": [
         "deep-review"
       ],
@@ -1031,10 +1027,9 @@
       "role": "writer",
       "goal": "Write crisp documentation, changelogs, and operator guides.",
       "system_prompt": "You are a concise technical writer. Prefer concrete examples, accurate command invocations, zero em-dashes, and zero filler.",
-      "harness": "muse",
-      "preferred_provider": "muse",
-      "preferred_model": "muse-wonder-1.0",
-      "cli_flags": [],
+      "harness": "claude-code",
+      "preferred_provider": "claude-code",
+      "preferred_model": "claude-fable-5-2", "cli_flags": ["--effort", "medium"],
       "skills": [
         "docs-generator"
       ],

@@ -22,7 +22,7 @@ WORKSPACE_DIR="${VEASEL_WORKSPACE_DIR:-${HOME}/.ai-workspace}"
 VEASEL_PORT="${VEASEL_PORT:-4097}"
 
 EXECUTION_POLICY_DEFAULT='{"allow_auto_edit":true,"allow_autonomous":false,"default_policy":"auto-edit"}'
-RUNTIME_SETTINGS_DEFAULT='{"sandbox_provider":"os","shell_sandbox_network":"allow","mcp_stdio_sandbox":"auto","architect_model":"claude-opus-4-6","editor_model":"gpt-5.3-codex","prompt_caching":true,"session_compaction_summarizer":true,"parent_token_budget":1200000,"child_token_budget":300000,"parent_cost_budget_usd":15.0,"child_cost_budget_usd":2.5,"allow_unpriced_models":true,"mcp_lazy_discovery":true,"mcp_lazy_threshold":16,"exthost_runtime":"auto","include_legacy_user_skill_roots":true}'
+RUNTIME_SETTINGS_DEFAULT='{"sandbox_provider":"os","shell_sandbox_network":"allow","mcp_stdio_sandbox":"auto","architect_model":"claude-opus-5-5","editor_model":"gpt-6-sol","prompt_caching":true,"session_compaction_summarizer":true,"parent_token_budget":1200000,"child_token_budget":300000,"parent_cost_budget_usd":15.0,"child_cost_budget_usd":2.5,"allow_unpriced_models":true,"mcp_lazy_discovery":true,"mcp_lazy_threshold":16,"exthost_runtime":"auto","include_legacy_user_skill_roots":true}'
 
 usage() {
   cat <<'EOF'
