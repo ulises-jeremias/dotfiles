@@ -752,3 +752,212 @@ def test_cross_host_workspace_lease_fencing_prevents_double_execution(tmp_path: 
     # Stale Host A attempting to reclaim before Host B expires is also fenced.
     with pytest.raises(RuntimeError, match="fenced by pelicano"):
         acquire_lease("colibri", 101, now_wall=1250, ttl=120)
+
+
+def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
+    rel = "home/dot_config/veasel/veasel.manifest.json.tmpl"
+    raw = (ROOT / rel).read_text(encoding="utf-8")
+
+    # Secret-free guarantee on raw template
+    for pat in ("sk-", "ghp_", "LLM_", "api_key", "Bearer"):
+        assert pat not in raw, f"unexpected secret pattern {pat!r} in {rel}"
+
+    # 1. nanlabsToolkit = false (personal host like colibri/pelicano)
+    rendered_personal = _render_template(
+        rel,
+        {
+            "chezmoi": {"homeDir": "/home/testuser"},
+            "hostname": "colibri",
+            "nanlabsToolkit": False,
+        },
+    )
+    for pat in ("sk-", "ghp_", "LLM_", "api_key", "Bearer"):
+        assert pat not in rendered_personal
+
+    personal_data = json.loads(rendered_personal)
+    personal_groups = {g["id"] for g in personal_data["project_groups"]}
+    personal_projects = {p["id"]: p for p in personal_data["projects"]}
+
+    assert "client-engineering" not in personal_groups
+    assert "nanlabs" not in personal_projects
+    for expected_id in ("veasel", "vulpi", "hornero-os", "vlang-science", "agent-toolkit"):
+        assert expected_id in personal_projects
+    assert personal_projects["veasel"]["target"] == "/home/testuser/.local/share/veasel/repos/github.com/veasel-labs/veasel"
+    assert "/home/ulisesjcf" not in rendered_personal
+
+    # 2. nanlabsToolkit = true (work host like hornero)
+    rendered_work = _render_template(
+        rel,
+        {
+            "chezmoi": {"homeDir": "/home/workuser"},
+            "hostname": "hornero",
+            "nanlabsToolkit": True,
+        },
+    )
+    for pat in ("sk-", "ghp_", "LLM_", "api_key", "Bearer"):
+        assert pat not in rendered_work
+
+    work_data = json.loads(rendered_work)
+    work_groups = {g["id"] for g in work_data["project_groups"]}
+    work_projects = {p["id"] for p in work_data["projects"]}
+
+    assert "client-engineering" in work_groups
+    assert "nanlabs" in work_projects
+    for expected_id in ("veasel", "vulpi", "hornero-os", "vlang-science", "agent-toolkit"):
+        assert expected_id in work_projects
+
+    # 3. Static config fallback without nanlabsToolkit key
+    legacy_hornero = json.loads(
+        _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "hornero"})
+    )
+    assert "nanlabs" in {p["id"] for p in legacy_hornero["projects"]}
+
+    legacy_colibri = json.loads(
+        _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "colibri"})
+    )
+    assert "nanlabs" not in {p["id"] for p in legacy_colibri["projects"]}
+
+    # 4. Special characters in homeDir are JSON-encoded safely via toJson
+    special_home = r'/home/a"b\c'
+    special_data = json.loads(
+        _render_template(rel, {"chezmoi": {"homeDir": special_home}, "nanlabsToolkit": True})
+    )
+    assert (
+        special_data["projects"][0]["target"]
+        == f"{special_home}/.local/share/veasel/repos/github.com/ulises-jeremias/agent-toolkit"
+    )
+
+    # 5. tui-theme and ai-tools wiring
+    assert (ROOT / "home/dot_config/veasel/tui-theme").read_text(encoding="utf-8") == "dark\n"
+    ai_tools_rendered = _render_template(
+        "home/.chezmoiscripts/linux/run_onchange_after_install-ai-tools.sh.tmpl",
+        {"osid": "linux-arch", "hostname": "colibri", "personal": True, "ephemeral": False, "headless": False},
+    )
+    assert "dots-veasel-sync" in ai_tools_rendered
+
+
+def test_dots_veasel_sync_shellcheck_help_dry_run_and_apply(tmp_path: Path):
+    script = ROOT / "home/dot_local/bin/executable_dots-veasel-sync"
+    assert script.is_file()
+    assert os.access(script, os.X_OK)
+
+    shellcheck = shutil.which("shellcheck")
+    if shellcheck:
+        subprocess.run([shellcheck, str(script)], check=True)
+
+    help_proc = subprocess.run(
+        ["bash", str(script), "--help"],
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert "--dry-run" in help_proc.stdout
+    assert "--clone" in help_proc.stdout
+    assert "--apply-only" in help_proc.stdout
+
+    fake_home = tmp_path / "home"
+    fake_bin = tmp_path / "bin"
+    config_veasel = fake_home / ".config" / "veasel"
+    xdg_data = tmp_path / "xdg-data"
+    data_veasel = xdg_data / "veasel"
+    config_veasel.mkdir(parents=True)
+    fake_bin.mkdir()
+
+    manifest = {
+        "schema_version": 1,
+        "project_groups": [],
+        "projects": [
+            {
+                "id": "veasel",
+                "name": "Veasel Labs",
+                "repositories": [
+                    {
+                        "name": "veasel",
+                        "path": str(data_veasel / "repos/github.com/veasel-labs/veasel"),
+                        "remote_url": "https://github.com/veasel-labs/veasel.git",
+                    }
+                ],
+            }
+        ],
+        "presets": [],
+        "automations": [],
+    }
+    manifest_file = config_veasel / "veasel.manifest.json"
+    manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+
+    call_log = tmp_path / "veasel_calls.log"
+    _install_fake_cli(fake_bin, "veasel", call_log)
+
+    env = {
+        "HOME": str(fake_home),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "XDG_DATA_HOME": str(xdg_data),
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+    }
+
+    # 1. --dry-run must not write files or invoke veasel
+    dry_proc = subprocess.run(
+        ["bash", str(script), "--dry-run", "--clone"],
+        env=env,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert "[dry-run]" in dry_proc.stdout
+    assert not (data_veasel / "execution-policy.json").exists()
+    assert not (data_veasel / "runtime-settings.json").exists()
+    assert not call_log.exists()
+
+    # 2. Seed partial runtime-settings.json to verify non-destructive merge of missing defaults
+    data_veasel.mkdir(parents=True)
+    (data_veasel / "runtime-settings.json").write_text(
+        json.dumps({"architect_model": "custom-model"}),
+        encoding="utf-8",
+    )
+
+    # 3. --apply-only honors XDG_DATA_HOME, writes defaults, merges missing keys, and applies manifest
+    apply_proc = subprocess.run(
+        ["bash", str(script), "--apply-only"],
+        env=env,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert "WARN:" not in apply_proc.stderr
+
+    exec_policy = json.loads((data_veasel / "execution-policy.json").read_text(encoding="utf-8"))
+    assert exec_policy == {
+        "allow_auto_edit": True,
+        "allow_autonomous": False,
+        "default_policy": "auto-edit",
+    }
+    runtime_settings = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
+    assert runtime_settings["architect_model"] == "custom-model"
+    assert runtime_settings["include_legacy_user_skill_roots"] is True
+    assert runtime_settings["prompt_caching"] is True
+    assert stat.S_IMODE((data_veasel / "execution-policy.json").stat().st_mode) == 0o600
+    assert stat.S_IMODE((data_veasel / "runtime-settings.json").stat().st_mode) == 0o600
+
+    calls = call_log.read_text(encoding="utf-8").splitlines()
+    assert calls == [f"veasel manifest apply {manifest_file}"]
+
+    # 4. Re-running with jq-only (no python3 on PATH) and complete configs must not warn on unchanged JSON
+    if shutil.which("jq"):
+        jq_only_bin = tmp_path / "jq-bin"
+        jq_only_bin.mkdir()
+        for tool in ("bash", "jq", "dirname", "mkdir", "mktemp", "chmod", "mv", "cat"):
+            tool_path = shutil.which(tool)
+            if tool_path:
+                (jq_only_bin / tool).symlink_to(tool_path)
+        (jq_only_bin / "veasel").symlink_to(fake_bin / "veasel")
+        jq_env = dict(env)
+        jq_env["PATH"] = str(jq_only_bin)
+        jq_proc = subprocess.run(
+            [str(jq_only_bin / "bash"), str(script), "--apply-only"],
+            env=jq_env,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        assert "invalid or non-object JSON" not in jq_proc.stderr
+

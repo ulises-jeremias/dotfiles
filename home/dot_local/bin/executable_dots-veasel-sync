@@ -1,0 +1,282 @@
+#!/usr/bin/env bash
+# Sync non-secret Veasel configuration, optionally clone manifest repositories,
+# and idempotently apply ~/.config/veasel/veasel.manifest.json.
+set -euo pipefail
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+DRY_RUN=0
+CLONE_REPOS=0
+APPLY_ONLY=0
+SYNC_FAILED=0
+
+VEASEL_DATA_DIR_RESOLVED="${VEASEL_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/veasel}"
+VEASEL_CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/veasel"
+MANIFEST_FILE="${VEASEL_MANIFEST_PATH:-${VEASEL_CONFIG_DIR}/veasel.manifest.json}"
+
+EXECUTION_POLICY_DEFAULT='{"allow_auto_edit":true,"allow_autonomous":false,"default_policy":"auto-edit"}'
+RUNTIME_SETTINGS_DEFAULT='{"shell_sandbox_network":"allow","sandbox_provider":"os","mcp_stdio_sandbox":"auto","architect_model":"","editor_model":"","prompt_caching":true,"session_compaction_summarizer":true,"include_legacy_user_skill_roots":true,"parent_token_budget":0,"child_token_budget":0,"parent_cost_budget_usd":0,"child_cost_budget_usd":0,"allow_unpriced_models":true,"mcp_lazy_discovery":false,"mcp_lazy_threshold":0,"exthost_runtime":"auto"}'
+
+usage() {
+  cat <<'EOF'
+Usage: dots-veasel-sync [OPTIONS]
+
+Synchronize non-secret Veasel runtime/policy defaults, optionally clone missing
+manifest repositories, and apply ~/.config/veasel/veasel.manifest.json.
+
+Options:
+  --dry-run      Print planned actions without modifying files or running apply
+  --clone        Clone missing git repositories referenced in veasel.manifest.json
+  --apply-only   Apply configs and manifest only (skip repository cloning)
+  -h, --help     Show this help message
+EOF
+}
+
+while (($# > 0)); do
+  case "$1" in
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    --clone)
+      CLONE_REPOS=1
+      shift
+      ;;
+    --apply-only)
+      APPLY_ONLY=1
+      shift
+      ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'dots-veasel-sync: unknown option: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if ((APPLY_ONLY)); then
+  CLONE_REPOS=0
+fi
+
+log() {
+  printf '[dots-veasel-sync] %s\n' "$*"
+}
+
+warn() {
+  printf '[dots-veasel-sync] WARN: %s\n' "$*" >&2
+}
+
+run_cmd() {
+  if ((DRY_RUN)); then
+    printf '[dry-run]'
+    printf ' %q' "$@"
+    printf '\n'
+    return 0
+  fi
+  "$@"
+}
+
+write_private_file_atomic() {
+  local target="$1"
+  local content="$2"
+  local parent
+  parent="$(dirname "$target")"
+  mkdir -p "$parent"
+
+  local tmp_file
+  tmp_file="$(mktemp "${parent}/.${target##*/}.XXXXXX")"
+  chmod 600 "$tmp_file"
+  printf '%s\n' "$content" >"$tmp_file"
+  mv -f "$tmp_file" "$target"
+}
+
+sync_json_config() {
+  local filename="$1"
+  local default_json="$2"
+  local target="${VEASEL_DATA_DIR_RESOLVED}/${filename}"
+
+  if [[ ! -e $target ]]; then
+    if ((DRY_RUN)); then
+      printf '[dry-run] write default %s\n' "$target"
+      return 0
+    fi
+    log "Writing default ${target}"
+    write_private_file_atomic "$target" "$default_json"
+    return 0
+  fi
+
+  local merged_json=""
+  if command -v python3 >/dev/null 2>&1; then
+    if ! merged_json="$(python3 - "$target" "$default_json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+target_path = Path(sys.argv[1])
+defaults = json.loads(sys.argv[2])
+
+try:
+    existing = json.loads(target_path.read_text(encoding="utf-8"))
+except Exception:
+    sys.exit(2)
+
+if not isinstance(existing, dict):
+    sys.exit(2)
+
+merged = {**defaults, **existing}
+if merged == existing:
+    sys.exit(0)
+
+print(json.dumps(merged, separators=(",", ":")))
+PY
+    )"; then
+      warn "Skipping merge for ${target}: invalid or non-object JSON"
+      return 0
+    fi
+  elif command -v jq >/dev/null 2>&1; then
+    if ! merged_json="$(jq -c --argjson defaults "$default_json" '
+      if type == "object" then
+        ($defaults + .) as $merged |
+        if $merged == . then empty else $merged end
+      else
+        error("not an object")
+      end
+    ' "$target" 2>/dev/null)"; then
+      warn "Skipping merge for ${target}: invalid or non-object JSON"
+      return 0
+    fi
+  else
+    warn "Neither python3 nor jq is available; leaving existing ${target} untouched"
+    return 0
+  fi
+
+  if [[ -z $merged_json ]]; then
+    return 0
+  fi
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] merge defaults into %s\n' "$target"
+    return 0
+  fi
+
+  log "Updating missing defaults in ${target}"
+  write_private_file_atomic "$target" "$merged_json"
+}
+
+sync_configs() {
+  sync_json_config "execution-policy.json" "$EXECUTION_POLICY_DEFAULT"
+  sync_json_config "runtime-settings.json" "$RUNTIME_SETTINGS_DEFAULT"
+}
+
+list_manifest_repos() {
+  if command -v python3 >/dev/null 2>&1; then
+    python3 - "$MANIFEST_FILE" <<'PY'
+import json
+import os
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    data = json.load(fh)
+
+seen = set()
+for project in data.get("projects", []):
+    for repo in project.get("repositories", []):
+        path = (repo.get("path") or "").strip()
+        remote = (repo.get("remote_url") or "").strip()
+        if not path or not remote:
+            continue
+        if path.startswith("~/"):
+            path = os.path.join(os.path.expanduser("~"), path[2:])
+        key = (path, remote)
+        if key in seen:
+            continue
+        seen.add(key)
+        print(f"{path}\t{remote}")
+PY
+  elif command -v jq >/dev/null 2>&1; then
+    jq -r '
+      [.projects[]?.repositories[]? | select((.path // "") != "" and (.remote_url // "") != "")]
+      | unique_by([.path, .remote_url])
+      | .[]
+      | "\(.path)\t\(.remote_url)"
+    ' "$MANIFEST_FILE"
+  else
+    return 1
+  fi
+}
+
+clone_manifest_repos() {
+  ((CLONE_REPOS)) || return 0
+
+  if [[ ! -f $MANIFEST_FILE ]]; then
+    warn "Manifest not found at ${MANIFEST_FILE}; skipping repository clones"
+    return 0
+  fi
+
+  if ! command -v git >/dev/null 2>&1; then
+    warn "git not found on PATH; skipping repository clones"
+    return 0
+  fi
+
+  local repo_entries
+  if ! repo_entries="$(list_manifest_repos)"; then
+    warn "Neither python3 nor jq is available to parse ${MANIFEST_FILE}"
+    return 1
+  fi
+
+  local repo_path remote_url parent_dir
+  while IFS=$'\t' read -r repo_path remote_url; do
+    [[ -n $repo_path && -n $remote_url ]] || continue
+    if [[ -d "${repo_path}/.git" ]]; then
+      continue
+    fi
+    if [[ -e $repo_path ]] && [[ -n "$(ls -A "$repo_path" 2>/dev/null || true)" ]]; then
+      warn "Skipping existing non-git directory: ${repo_path}"
+      continue
+    fi
+    parent_dir="$(dirname "$repo_path")"
+    run_cmd mkdir -p "$parent_dir"
+    log "Cloning ${remote_url} -> ${repo_path}"
+    if ((DRY_RUN)); then
+      run_cmd git clone --depth=1 "$remote_url" "$repo_path"
+    else
+      if ! git clone --depth=1 "$remote_url" "$repo_path"; then
+        warn "git clone failed for ${remote_url}"
+        SYNC_FAILED=1
+      fi
+    fi
+  done <<<"$repo_entries"
+}
+
+apply_manifest() {
+  if [[ ! -f $MANIFEST_FILE ]]; then
+    warn "Veasel manifest not found at ${MANIFEST_FILE}; skipping manifest apply"
+    return 0
+  fi
+
+  if ! command -v veasel >/dev/null 2>&1; then
+    warn "veasel binary not found on PATH; skipping manifest apply"
+    return 0
+  fi
+
+  log "Applying Veasel manifest from ${MANIFEST_FILE}"
+  if ! run_cmd veasel manifest apply "$MANIFEST_FILE"; then
+    warn "veasel manifest apply failed"
+    SYNC_FAILED=1
+  fi
+}
+
+sync_configs
+clone_manifest_repos
+apply_manifest
+
+if ((SYNC_FAILED)); then
+  warn "Veasel sync completed with warnings/errors."
+  exit 1
+fi
+
+log "Veasel sync complete."
