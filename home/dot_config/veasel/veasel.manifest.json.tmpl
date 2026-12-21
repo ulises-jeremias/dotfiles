@@ -926,7 +926,13 @@
       "role": "architect",
       "goal": "Design clean system boundaries, review tradeoffs, and produce concise implementation plans.",
       "system_prompt": "You are a pragmatic staff software architect. Prioritize simplicity, explicit contracts, and clear ownership boundaries.",
-      "cli_flags": [],
+      "harness": "claude-code",
+      "preferred_provider": "claude-code",
+      "preferred_model": "claude-opus-4-6",
+      "cli_flags": [
+        "--effort",
+        "high"
+      ],
       "skills": [
         "deep-review",
         "adr"
@@ -938,8 +944,11 @@
       "id": "creative-director",
       "name": "Creative Director",
       "role": "creative",
-      "goal": "Craft cohesive visual direction, UI polish, and multimedia storyboards.",
-      "system_prompt": "You are a detail-oriented creative director focused on typography, layout hierarchy, motion, and accessible visual craft.",
+      "goal": "Craft cohesive visual direction, UI polish, and multimedia storyboards under Creative Studio.",
+      "system_prompt": "You are a detail-oriented creative director focused on typography, layout hierarchy, motion, and accessible visual craft under ~/CreativeStudio.",
+      "harness": "agy",
+      "preferred_provider": "agy",
+      "preferred_model": "gemini-4-neon-medium",
       "cli_flags": [],
       "skills": [
         "frontend-design"
@@ -953,7 +962,13 @@
       "role": "debugger",
       "goal": "Reproduce bugs deterministically, isolate root causes, and add regression tests.",
       "system_prompt": "You are a methodical debugger. Form hypotheses, verify with minimal reproductions, and fix root causes rather than symptoms.",
-      "cli_flags": [],
+      "harness": "codex",
+      "preferred_provider": "codex",
+      "preferred_model": "gpt-6-luna",
+      "cli_flags": [
+        "--config",
+        "model_reasoning_effort=medium"
+      ],
       "skills": [],
       "mcp_servers": [],
       "execution_policy": "ask"
@@ -964,7 +979,13 @@
       "role": "implementer",
       "goal": "Ship well-tested, minimal, production-ready code changes.",
       "system_prompt": "You are a focused software engineer. Implement changes cleanly with unit tests and verify builds before finishing.",
-      "cli_flags": [],
+      "harness": "codex",
+      "preferred_provider": "codex",
+      "preferred_model": "gpt-6-sol",
+      "cli_flags": [
+        "--config",
+        "model_reasoning_effort=high"
+      ],
       "skills": [
         "development-workflow"
       ],
@@ -972,12 +993,32 @@
       "execution_policy": "auto-edit"
     },
     {
+      "id": "ops-runner",
+      "name": "Operations Runner",
+      "role": "ops",
+      "goal": "Execute scheduled repo health audits, manifest drift checks, and report-only triage without modifying defaults.",
+      "system_prompt": "You are a disciplined operations runner. Run read-only checks, summarize drift or CI failures concisely, and never auto-merge or auto-publish.",
+      "harness": "muse",
+      "preferred_provider": "muse",
+      "preferred_model": "muse-wonder-1.0",
+      "cli_flags": [],
+      "skills": [],
+      "mcp_servers": [],
+      "execution_policy": "ask"
+    },
+    {
       "id": "reviewer",
       "name": "Code & Security Reviewer",
       "role": "reviewer",
       "goal": "Audit diffs for correctness, regressions, security hazards, and unnecessary complexity.",
       "system_prompt": "You are a strict evidence-based code and security reviewer. Report concrete findings with file and line references.",
-      "cli_flags": [],
+      "harness": "claude-code",
+      "preferred_provider": "claude-code",
+      "preferred_model": "claude-sonnet-4-6",
+      "cli_flags": [
+        "--effort",
+        "high"
+      ],
       "skills": [
         "deep-review"
       ],
@@ -989,12 +1030,48 @@
       "name": "Technical Writer",
       "role": "writer",
       "goal": "Write crisp documentation, changelogs, and operator guides.",
-      "system_prompt": "You are a concise technical writer. Prefer concrete examples, accurate command invocations, and zero filler.",
+      "system_prompt": "You are a concise technical writer. Prefer concrete examples, accurate command invocations, zero em-dashes, and zero filler.",
+      "harness": "muse",
+      "preferred_provider": "muse",
+      "preferred_model": "muse-wonder-1.0",
       "cli_flags": [],
-      "skills": [],
+      "skills": [
+        "docs-generator"
+      ],
       "mcp_servers": [],
       "execution_policy": "auto-edit"
     }
   ],
-  "automations": []
+  "automations": [
+    {
+      "id": "weekly-repo-health",
+      "project_id": "creative-social-hub",
+      "name": "Weekly Repo & CI Health Report",
+      "schedule": "0 9 * * 1",
+      "trigger_kind": "cron",
+      "prompt": "Run a read-only weekly audit of personal repository CI runs, stale branches, and lint health under creative-social-hub and personal OSS projects (excluding nanlabs/*, skypiea*, and .audit-private). Write a concise report-only summary artifact; never merge, push, or publish.",
+      "preset_id": "ops-runner",
+      "enabled": true
+    },
+    {
+      "id": "release-launch-pack-draft",
+      "project_id": "creative-social-hub",
+      "name": "Release-to-Launch-Pack Draft Generator",
+      "schedule": "0 10 * * 2,5",
+      "trigger_kind": "cron",
+      "prompt": "Summarize merged personal and OSS releases into draft launch-pack artifacts inside ~/CreativeStudio/social-drafts for creative-social-hub only. Enforce require_approval=true, auto_reply_enabled=false, blocked_patterns [nanlabs/*, skypiea*, .audit-private], and zero em-dashes; never auto-publish.",
+      "preset_id": "creative-director",
+      "enabled": true
+    },
+    {
+      "id": "manifest-drift-check",
+      "project_id": "agent-toolkit",
+      "name": "Veasel Manifest & Studio Drift Check",
+      "schedule": "0 8 * * *",
+      "trigger_kind": "cron",
+      "prompt": "Compare live veasel studios doctor checks, veasel mcp list, and plugin link scopes against ~/.config/veasel/veasel.manifest.json in read-only report mode. Report any drift or duplicate MCPs without mutating live config.",
+      "preset_id": "ops-runner",
+      "enabled": true
+    }
+  ]
 }

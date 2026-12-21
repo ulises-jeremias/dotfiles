@@ -10,6 +10,7 @@ DRY_RUN=0
 CLONE_REPOS=0
 APPLY_ONLY=0
 SYNC_FAILED=0
+MCP_SERVERS_CHANGED=0
 
 VEASEL_DATA_DIR_RESOLVED="${VEASEL_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/veasel}"
 VEASEL_CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/veasel"
@@ -473,34 +474,245 @@ apply_manifest() {
   fi
 }
 
+deduplicate_mcp_servers() {
+  local mcp_file="${VEASEL_DATA_DIR_RESOLVED}/mcp-servers.json"
+  if ! manifest_has_project "creative-social-hub" && [[ ! -f $mcp_file ]]; then
+    return 0
+  fi
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] deduplicate MCP servers (kdenlive-mcp, blender-mcp, inkscape) in %s\n' "$mcp_file"
+    return 0
+  fi
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    warn "python3 not available; skipping MCP server deduplication"
+    return 0
+  fi
+
+  local kdenlive_cmd="" blender_cmd="" inkscape_cmd=""
+  if command -v kdenlive-mcp >/dev/null 2>&1; then
+    kdenlive_cmd="$(readlink -f "$(command -v kdenlive-mcp)" 2>/dev/null || command -v kdenlive-mcp)"
+  fi
+  if command -v blender-mcp >/dev/null 2>&1; then
+    blender_cmd="$(readlink -f "$(command -v blender-mcp)" 2>/dev/null || command -v blender-mcp)"
+  fi
+  if command -v inkscape-mcp >/dev/null 2>&1; then
+    inkscape_cmd="$(readlink -f "$(command -v inkscape-mcp)" 2>/dev/null || command -v inkscape-mcp)"
+  fi
+
+  local allowed_root="${HOME}/CreativeStudio"
+  local mcp_sync_status=""
+  mcp_sync_status="$(python3 - "$mcp_file" "$allowed_root" "$kdenlive_cmd" "$blender_cmd" "$inkscape_cmd" <<'PY'
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+mcp_path = Path(sys.argv[1])
+allowed_root = sys.argv[2]
+kdenlive_cmd, blender_cmd, inkscape_cmd = sys.argv[3:6]
+
+data = {}
+if mcp_path.exists():
+    raw = mcp_path.read_text(encoding="utf-8").strip()
+    if raw:
+        try:
+            loaded = json.loads(raw)
+            if isinstance(loaded, dict):
+                data = loaded
+        except Exception:
+            print("unchanged")
+            sys.exit(0)
+
+servers = data.setdefault("servers", {})
+if not isinstance(servers, dict):
+    print("unchanged")
+    sys.exit(0)
+
+before = json.dumps(data, sort_keys=True)
+
+legacy_kdenlive = servers.pop("kdenlive", None)
+existing_kdenlive = servers.get("kdenlive-mcp")
+k_entry = existing_kdenlive if isinstance(existing_kdenlive, dict) else (legacy_kdenlive if isinstance(legacy_kdenlive, dict) else {})
+k_env = k_entry.get("env") if isinstance(k_entry.get("env"), dict) else {}
+k_env = dict(k_env)
+k_env["KDENLIVE_MCP_ALLOWED_ROOTS"] = allowed_root
+servers["kdenlive-mcp"] = {
+    "transport": k_entry.get("transport") or "stdio",
+    "command": kdenlive_cmd or k_entry.get("command") or "kdenlive-mcp",
+    "args": k_entry.get("args") if isinstance(k_entry.get("args"), list) else [],
+    "cwd": k_entry.get("cwd") if isinstance(k_entry.get("cwd"), str) else "",
+    "env": k_env,
+    "url": k_entry.get("url") if isinstance(k_entry.get("url"), str) else "",
+    "headers": k_entry.get("headers") if isinstance(k_entry.get("headers"), dict) else {},
+}
+
+legacy_blender = servers.pop("blender", None)
+existing_blender = servers.get("blender-mcp")
+b_entry = existing_blender if isinstance(existing_blender, dict) else (legacy_blender if isinstance(legacy_blender, dict) else {})
+servers["blender-mcp"] = {
+    "transport": b_entry.get("transport") or "stdio",
+    "command": blender_cmd or b_entry.get("command") or "blender-mcp",
+    "args": b_entry.get("args") if isinstance(b_entry.get("args"), list) else [],
+    "cwd": b_entry.get("cwd") if isinstance(b_entry.get("cwd"), str) else "",
+    "env": b_entry.get("env") if isinstance(b_entry.get("env"), dict) else {},
+    "url": b_entry.get("url") if isinstance(b_entry.get("url"), str) else "",
+    "headers": b_entry.get("headers") if isinstance(b_entry.get("headers"), dict) else {},
+}
+
+existing_inkscape = servers.get("inkscape")
+i_entry = existing_inkscape if isinstance(existing_inkscape, dict) else {}
+servers["inkscape"] = {
+    "transport": i_entry.get("transport") or "stdio",
+    "command": inkscape_cmd or i_entry.get("command") or "inkscape-mcp",
+    "args": i_entry.get("args") if isinstance(i_entry.get("args"), list) else [],
+    "cwd": i_entry.get("cwd") if isinstance(i_entry.get("cwd"), str) else "",
+    "env": i_entry.get("env") if isinstance(i_entry.get("env"), dict) else {},
+    "url": i_entry.get("url") if isinstance(i_entry.get("url"), str) else "",
+    "headers": i_entry.get("headers") if isinstance(i_entry.get("headers"), dict) else {},
+}
+
+after = json.dumps(data, sort_keys=True)
+if before == after and mcp_path.exists():
+    print("unchanged")
+    sys.exit(0)
+
+mcp_path.parent.mkdir(parents=True, exist_ok=True)
+rendered = json.dumps(data, indent=2) + "\n"
+fd, tmp_name = tempfile.mkstemp(dir=mcp_path.parent, prefix=".mcp-servers.")
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(rendered)
+    os.chmod(tmp_name, 0o600)
+    os.replace(tmp_name, mcp_path)
+except Exception:
+    Path(tmp_name).unlink(missing_ok=True)
+    raise
+print("changed")
+PY
+)"
+  if [[ $mcp_sync_status == "changed" ]]; then
+    MCP_SERVERS_CHANGED=1
+    log "Reconciled canonical MCP servers in ${mcp_file}"
+  fi
+}
+
+systemd_matches_target_env() {
+  command -v systemctl >/dev/null 2>&1 || return 1
+  local sys_env=""
+  sys_env="$(systemctl --user show-environment 2>/dev/null || true)"
+  [[ -n $sys_env ]] || return 1
+
+  local sys_home=""
+  sys_home="$(printf '%s\n' "$sys_env" | sed -n 's/^HOME=//p' | head -n 1)"
+  if [[ -n $sys_home && $sys_home != "$HOME" ]]; then
+    return 1
+  fi
+  return 0
+}
+
+restart_veasel_serve_if_mcp_changed() {
+  ((MCP_SERVERS_CHANGED)) || return 0
+  ((DRY_RUN)) && return 0
+  systemd_matches_target_env || return 0
+
+  if ! systemctl --user is-active --quiet veasel-serve.service >/dev/null 2>&1; then
+    return 0
+  fi
+
+  log "Restarting veasel-serve.service to reload updated mcp-servers.json"
+  if ! systemctl --user restart veasel-serve.service >/dev/null 2>&1; then
+    warn "failed to restart veasel-serve.service"
+    return 0
+  fi
+
+  if command -v curl >/dev/null 2>&1; then
+    local base_url="http://127.0.0.1:${VEASEL_PORT}"
+    local attempt health_json=""
+    for ((attempt = 0; attempt < 20; attempt++)); do
+      if health_json="$(curl -fsS --connect-timeout 1 --max-time 2 "${base_url}/v1/health" 2>/dev/null)"; then
+        if [[ $health_json == *'"healthy":true'* || $health_json == *'"healthy": true'* ]]; then
+          return 0
+        fi
+      fi
+      sleep 0.5
+    done
+    warn "veasel-serve.service did not report healthy at ${base_url}/v1/health after restart"
+  fi
+}
+
 sync_studios_and_plugins() {
   manifest_has_project "creative-social-hub" || return 0
   command -v veasel >/dev/null 2>&1 || return 0
 
+  local creative_root="${HOME}/CreativeStudio"
+  local plugins_root="${XDG_DATA_HOME:-${HOME}/.local/share}/agent-toolkits/agent-toolkit/plugins"
+  local studio plugin plugin_dir
+
   if ((DRY_RUN)); then
-    run_cmd veasel studios enable creative-studio
-    run_cmd veasel studios enable social-studio
-    run_cmd veasel plugins links scope agent-toolkit-creative-studio --scope project --project creative-social-hub
-    run_cmd veasel plugins links scope agent-toolkit-social-studio --scope project --project creative-social-hub --social-only
+    for studio in engineering creative-studio social-studio research personal-ops; do
+      run_cmd veasel studios enable "$studio"
+      if [[ $studio == "creative-studio" ]]; then
+        run_cmd veasel studios setup creative-studio --creative-root "$creative_root" --allow-community --apply
+      else
+        run_cmd veasel studios setup "$studio" --apply
+      fi
+    done
+    for plugin in agent-toolkit-core agent-toolkit-agents agent-toolkit-craft agent-toolkit-forge; do
+      if [[ -d "${plugins_root}/${plugin}" ]]; then
+        run_cmd veasel plugins links add --replace --scope global "${plugins_root}/${plugin}"
+      fi
+    done
+    if [[ -d "${plugins_root}/agent-toolkit-creative-studio" ]]; then
+      run_cmd veasel plugins links add --replace --scope project --project creative-social-hub "${plugins_root}/agent-toolkit-creative-studio"
+    else
+      run_cmd veasel plugins links scope agent-toolkit-creative-studio --scope project --project creative-social-hub
+    fi
+    if [[ -d "${plugins_root}/agent-toolkit-social-studio" ]]; then
+      run_cmd veasel plugins links add --replace --scope project --project creative-social-hub --social-only "${plugins_root}/agent-toolkit-social-studio"
+    else
+      run_cmd veasel plugins links scope agent-toolkit-social-studio --scope project --project creative-social-hub --social-only
+    fi
     return 0
   fi
 
-  local studio
-  for studio in creative-studio social-studio; do
+  for studio in engineering creative-studio social-studio research personal-ops; do
     if ! veasel studios enable "$studio" >/dev/null 2>&1; then
       warn "veasel studios enable ${studio} failed"
+    fi
+    if [[ $studio == "creative-studio" ]]; then
+      veasel studios setup creative-studio --creative-root "$creative_root" --allow-community --apply >/dev/null 2>&1 || warn "veasel studios setup creative-studio failed"
+    else
+      veasel studios setup "$studio" --apply >/dev/null 2>&1 || warn "veasel studios setup ${studio} failed"
+    fi
+  done
+
+  for plugin in agent-toolkit-core agent-toolkit-agents agent-toolkit-craft agent-toolkit-forge; do
+    plugin_dir="${plugins_root}/${plugin}"
+    if [[ -d $plugin_dir ]]; then
+      veasel plugins links add --replace --scope global "$plugin_dir" >/dev/null 2>&1 || warn "failed to link ${plugin} globally"
     fi
   done
 
   local links_json=""
   links_json="$(veasel plugins links list --json 2>/dev/null || true)"
-  if [[ -n $links_json ]] && command -v python3 >/dev/null 2>&1; then
-    local has_creative has_social
+  if [[ -d "${plugins_root}/agent-toolkit-creative-studio" ]]; then
+    veasel plugins links add --replace --scope project --project creative-social-hub "${plugins_root}/agent-toolkit-creative-studio" >/dev/null 2>&1 || warn "failed to link agent-toolkit-creative-studio"
+  elif [[ -n $links_json ]] && command -v python3 >/dev/null 2>&1; then
+    local has_creative
     has_creative="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); items=d.get("links", d) if isinstance(d, dict) else d; print("1" if any((isinstance(x, dict) and x.get("name")=="agent-toolkit-creative-studio") or x=="agent-toolkit-creative-studio" for x in (items.keys() if isinstance(items, dict) else items)) else "0")' "$links_json" 2>/dev/null || echo 0)"
-    has_social="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); items=d.get("links", d) if isinstance(d, dict) else d; print("1" if any((isinstance(x, dict) and x.get("name")=="agent-toolkit-social-studio") or x=="agent-toolkit-social-studio" for x in (items.keys() if isinstance(items, dict) else items)) else "0")' "$links_json" 2>/dev/null || echo 0)"
     if [[ $has_creative == "1" ]]; then
       veasel plugins links scope agent-toolkit-creative-studio --scope project --project creative-social-hub >/dev/null 2>&1 || warn "failed to scope agent-toolkit-creative-studio"
     fi
+  fi
+
+  if [[ -d "${plugins_root}/agent-toolkit-social-studio" ]]; then
+    veasel plugins links add --replace --scope project --project creative-social-hub --social-only "${plugins_root}/agent-toolkit-social-studio" >/dev/null 2>&1 || warn "failed to link agent-toolkit-social-studio"
+  elif [[ -n $links_json ]] && command -v python3 >/dev/null 2>&1; then
+    local has_social
+    has_social="$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); items=d.get("links", d) if isinstance(d, dict) else d; print("1" if any((isinstance(x, dict) and x.get("name")=="agent-toolkit-social-studio") or x=="agent-toolkit-social-studio" for x in (items.keys() if isinstance(items, dict) else items)) else "0")' "$links_json" 2>/dev/null || echo 0)"
     if [[ $has_social == "1" ]]; then
       veasel plugins links scope agent-toolkit-social-studio --scope project --project creative-social-hub --social-only >/dev/null 2>&1 || warn "failed to scope agent-toolkit-social-studio"
     fi
@@ -508,13 +720,13 @@ sync_studios_and_plugins() {
 }
 
 sync_live_backend() {
-  if [[ ! -f $CREATIVE_SOCIAL_SEED_FILE && ! -f $PEOPLE_SEED_FILE ]]; then
+  if [[ ! -f $CREATIVE_SOCIAL_SEED_FILE && ! -f $PEOPLE_SEED_FILE ]] && ! manifest_has_project "creative-social-hub"; then
     return 0
   fi
 
   local base_url="http://127.0.0.1:${VEASEL_PORT}"
   if ((DRY_RUN)); then
-    printf '[dry-run] probe %s/v1/health and sync social-policy, pinned memories, and people\n' "$base_url"
+    printf '[dry-run] probe %s/v1/health and sync social-policy, memories, people, studios, autopilots, and governance budgets\n' "$base_url"
     return 0
   fi
 
@@ -539,7 +751,7 @@ sync_live_backend() {
     return 0
   fi
 
-  python3 - "$base_url" "$token_file" "$WORKSPACE_DIR" "$CREATIVE_SOCIAL_SEED_FILE" "$PEOPLE_SEED_FILE" <<'PY'
+  python3 - "$base_url" "$token_file" "$WORKSPACE_DIR" "$CREATIVE_SOCIAL_SEED_FILE" "$PEOPLE_SEED_FILE" "$MANIFEST_FILE" "$HOME" <<'PY'
 import json
 import sys
 import urllib.error
@@ -547,23 +759,23 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-base_url, token_path, workspace_dir, creative_seed_path, people_seed_path = sys.argv[1:]
+base_url, token_path, workspace_dir, creative_seed_path, people_seed_path, manifest_path_s, home_dir_s = sys.argv[1:]
 token = Path(token_path).read_text(encoding="utf-8").strip()
 if not token:
     sys.stderr.write("[dots-veasel-sync] WARN: empty Veasel API token; skipping live API sync\n")
     sys.exit(0)
 
 
-def api_call(method: str, path: str, payload: dict) -> tuple[int, str]:
-    body = json.dumps(payload).encode("utf-8")
+def api_call(method: str, path: str, payload: dict | None = None) -> tuple[int, str]:
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Authorization": f"Bearer {token}"}
+    if body is not None:
+        headers["Content-Type"] = "application/json"
     req = urllib.request.Request(
         f"{base_url}{path}",
         data=body,
         method=method,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-        },
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -599,18 +811,190 @@ if people_path.is_file():
             code, resp = api_call("POST", f"/v1/people?{ws_query}", person)
         if code >= 400:
             sys.stderr.write(f"[dots-veasel-sync] WARN: person sync failed for {pid} (HTTP {code})\n")
+
+creative_root = f"{home_dir_s}/CreativeStudio"
+studio_patches = {
+    "engineering": {"enabled": True, "workspace": workspace_dir},
+    "creative-studio": {
+        "enabled": True,
+        "creative_root": creative_root,
+        "mcp_refs": ["kdenlive-mcp", "blender-mcp"],
+        "workspace": workspace_dir,
+    },
+    "social-studio": {"enabled": True, "default_policy": "ask", "workspace": workspace_dir},
+    "research": {"enabled": True, "workspace": workspace_dir},
+    "personal-ops": {"enabled": True, "workspace": workspace_dir},
+}
+for studio_id, patch in studio_patches.items():
+    code, resp = api_call("PATCH", f"/v1/studios/{urllib.parse.quote(studio_id)}", patch)
+    if code >= 400 and code != 404:
+        sys.stderr.write(f"[dots-veasel-sync] WARN: PATCH /v1/studios/{studio_id} returned HTTP {code}\n")
+
+manifest_file = Path(manifest_path_s)
+if manifest_file.is_file():
+    manifest_data = json.loads(manifest_file.read_text(encoding="utf-8"))
+    automations = manifest_data.get("automations", [])
+    if isinstance(automations, list) and automations:
+        code, raw_ap = api_call("GET", "/v1/autopilots")
+        existing_ap_by_name = {}
+        existing_ap_by_id = {}
+        if code == 200:
+            try:
+                ap_list = json.loads(raw_ap).get("autopilots", [])
+                for ap in ap_list:
+                    if isinstance(ap, dict):
+                        if ap.get("name"):
+                            existing_ap_by_name[ap["name"]] = ap.get("id", "")
+                        if ap.get("id"):
+                            existing_ap_by_id[ap["id"]] = ap.get("id", "")
+            except Exception:
+                pass
+        for auto in automations:
+            if not isinstance(auto, dict) or not auto.get("name"):
+                continue
+            ap_payload = {
+                "project_id": auto.get("project_id", ""),
+                "name": auto["name"],
+                "trigger_kind": auto.get("trigger_kind") or "cron",
+                "cron_expr": auto.get("schedule", ""),
+                "timezone": "UTC",
+                "mode": "run_only",
+                "permission_mode": "ask",
+                "prompt": auto.get("prompt", ""),
+                "preset_id": auto.get("preset_id", ""),
+                "max_runs_per_hour": 4,
+                "enabled": bool(auto.get("enabled", True)),
+            }
+            existing_id = existing_ap_by_name.get(auto["name"]) or existing_ap_by_id.get(auto.get("id", ""))
+            if existing_id:
+                code, resp = api_call("PUT", f"/v1/autopilots/{urllib.parse.quote(existing_id)}", ap_payload)
+            else:
+                code, resp = api_call("POST", "/v1/autopilots", ap_payload)
+            if code >= 400:
+                sys.stderr.write(f"[dots-veasel-sync] WARN: autopilot sync failed for {auto['name']} (HTTP {code})\n")
+
+code, raw_budgets = api_call("GET", "/v1/governance/budgets")
+existing_budgets = {}
+if code == 200:
+    try:
+        for pol in json.loads(raw_budgets).get("policies", []):
+            if isinstance(pol, dict):
+                existing_budgets[(pol.get("scope_kind", ""), pol.get("scope_id", ""))] = pol.get("id", "")
+    except Exception:
+        pass
+
+budget_policies = [
+    {
+        "scope_kind": "org",
+        "scope_id": "ulises",
+        "window_kind": "calendar_month_utc",
+        "max_tokens": 150000000,
+        "max_usd_cents": 50000,
+        "warn_percent": 80,
+        "steer_first": True,
+        "action_on_trip": "escalate_ask",
+        "max_consecutive_errors": 5,
+        "max_identical_tool_calls": 4,
+        "max_output_tokens_per_min": 12000,
+        "no_progress_minutes": 20,
+        "enabled": True,
+    },
+    {
+        "scope_kind": "team",
+        "scope_id": "engineering",
+        "window_kind": "calendar_month_utc",
+        "max_tokens": 90000000,
+        "max_usd_cents": 30000,
+        "warn_percent": 80,
+        "steer_first": True,
+        "action_on_trip": "escalate_ask",
+        "max_consecutive_errors": 4,
+        "max_identical_tool_calls": 3,
+        "max_output_tokens_per_min": 10000,
+        "no_progress_minutes": 15,
+        "enabled": True,
+    },
+    {
+        "scope_kind": "team",
+        "scope_id": "creative-social",
+        "window_kind": "calendar_month_utc",
+        "max_tokens": 40000000,
+        "max_usd_cents": 12000,
+        "warn_percent": 80,
+        "steer_first": True,
+        "action_on_trip": "escalate_ask",
+        "max_consecutive_errors": 4,
+        "max_identical_tool_calls": 3,
+        "max_output_tokens_per_min": 8000,
+        "no_progress_minutes": 15,
+        "enabled": True,
+    },
+    {
+        "scope_kind": "person",
+        "scope_id": "ulises",
+        "window_kind": "rolling_24h",
+        "max_tokens": 10000000,
+        "max_usd_cents": 4000,
+        "warn_percent": 80,
+        "steer_first": True,
+        "action_on_trip": "pause",
+        "max_consecutive_errors": 3,
+        "max_identical_tool_calls": 3,
+        "max_output_tokens_per_min": 8000,
+        "no_progress_minutes": 12,
+        "enabled": True,
+    },
+]
+for pol in budget_policies:
+    key = (pol["scope_kind"], pol["scope_id"])
+    existing_id = existing_budgets.get(key)
+    if existing_id:
+        payload = {**pol, "id": existing_id}
+        code, resp = api_call("PUT", "/v1/governance/budgets", payload)
+    else:
+        code, resp = api_call("POST", "/v1/governance/budgets", pol)
+    if code >= 400:
+        sys.stderr.write(f"[dots-veasel-sync] WARN: budget sync failed for {key[0]}:{key[1]} (HTTP {code})\n")
 PY
   log "Live Veasel API sync finished against ${base_url}"
+}
+
+sync_systemd_services() {
+  if ! manifest_has_project "creative-social-hub" && [[ ! -f $HOST_PROFILE_FILE ]]; then
+    return 0
+  fi
+  command -v systemctl >/dev/null 2>&1 || return 0
+
+  local node_env="${VEASEL_CONFIG_DIR}/node.env"
+  if ((DRY_RUN)); then
+    printf '[dry-run] ensure veasel-serve.service is active for 127.0.0.1:%s fallback\n' "$VEASEL_PORT"
+    if [[ -f $node_env ]]; then
+      printf '[dry-run] ensure veasel-node.service is active (found %s)\n' "$node_env"
+    fi
+    return 0
+  fi
+
+  systemd_matches_target_env || return 0
+  if systemctl --user cat veasel-serve.service >/dev/null 2>&1; then
+    systemctl --user enable --now veasel-serve.service >/dev/null 2>&1 || warn "failed to ensure veasel-serve.service"
+  fi
+  if [[ -f $node_env ]] && systemctl --user cat veasel-node.service >/dev/null 2>&1; then
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+    systemctl --user enable --now veasel-node.service >/dev/null 2>&1 || warn "failed to ensure veasel-node.service"
+  fi
 }
 
 log_host_profile
 sync_configs
 ensure_creative_directories
+deduplicate_mcp_servers
+restart_veasel_serve_if_mcp_changed
 sync_people_disk_records
 clone_manifest_repos
 apply_manifest
 sync_studios_and_plugins
 sync_live_backend
+sync_systemd_services
 
 if ((SYNC_FAILED)); then
   warn "Veasel sync completed with warnings/errors."

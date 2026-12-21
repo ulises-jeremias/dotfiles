@@ -26,6 +26,8 @@ def _render_template(rel_path: str, data: dict, *, init: bool = False, extra_arg
         "--override-data",
         json.dumps(data),
     ]
+    if not extra_args or "--config" not in extra_args:
+        cmd.extend(["--config", "/dev/null", "--config-format", "toml"])
     if init:
         cmd.append("--init")
     if extra_args:
@@ -581,12 +583,13 @@ def test_dots_creative_setup_non_destructive_uninstall_and_no_silent_sudo(tmp_pa
     opencode_dir = fake_home / ".config" / "opencode"
     codex_dir = fake_home / ".codex"
     ws_dir = fake_home / ".ai-workspace"
+    creative_dir = fake_home / "CreativeStudio"
     videos_dir = fake_home / "Videos" / "hornero-flagship"
-    for d in (veasel_dir, opencode_dir, codex_dir, ws_dir / "brands", ws_dir / "intents", videos_dir):
+    for d in (veasel_dir, opencode_dir, codex_dir, ws_dir / "brands", ws_dir / "intents", creative_dir, videos_dir):
         d.mkdir(parents=True)
 
     (veasel_dir / "mcp-servers.json").write_text(
-        json.dumps({"servers": {"kdenlive": {"command": "kdenlive-mcp"}, "other": {"command": "x"}}}),
+        json.dumps({"servers": {"kdenlive": {"command": "kdenlive-mcp"}, "blender": {"command": "blender-mcp"}, "other": {"command": "x"}}}),
         encoding="utf-8",
     )
     (veasel_dir / "plugin-links.json").write_text(
@@ -610,9 +613,11 @@ def test_dots_creative_setup_non_destructive_uninstall_and_no_silent_sudo(tmp_pa
     brand_file = ws_dir / "brands" / "ulises.yaml"
     intent_file = ws_dir / "intents" / "personal.json"
     proj_file = videos_dir / "project.json"
+    creative_proj_file = creative_dir / "project.json"
     brand_file.write_text("id: ulises\n", encoding="utf-8")
     intent_file.write_text('{"id":"personal"}\n', encoding="utf-8")
     proj_file.write_text('{"schema":2}\n', encoding="utf-8")
+    creative_proj_file.write_text('{"schema":2}\n', encoding="utf-8")
 
     env = {
         "HOME": str(fake_home),
@@ -622,20 +627,41 @@ def test_dots_creative_setup_non_destructive_uninstall_and_no_silent_sudo(tmp_pa
         "CREATIVE_SETUP_TIMESTAMP": "20261216T000000Z",
         "PATH": "/usr/bin:/bin",
     }
+
+    # First verify setup wires canonical kdenlive-mcp and blender-mcp with ~/CreativeStudio and removes legacy keys.
+    subprocess.run(["bash", str(setup), "--skip-tools", "--skip-plugin"], env=env, check=True)
+    veasel_servers = json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
+    assert "kdenlive" not in veasel_servers
+    assert "blender" not in veasel_servers
+    assert veasel_servers["kdenlive-mcp"]["env"]["KDENLIVE_MCP_ALLOWED_ROOTS"] == str(creative_dir)
+    assert "blender-mcp" in veasel_servers
+    assert "other" in veasel_servers
+    codex_text = (codex_dir / "config.toml").read_text()
+    assert "[mcp_servers.kdenlive]" not in codex_text
+    assert "[mcp_servers.kdenlive-mcp]" in codex_text
+    assert "[mcp_servers.blender-mcp]" in codex_text
+    assert str(creative_dir) in codex_text
+
+    # Now verify --uninstall removes canonical and legacy MCP keys cleanly without deleting user data.
     subprocess.run(["bash", str(setup), "--uninstall"], env=env, check=True)
 
-    assert "kdenlive" not in json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
-    assert "other" in json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
+    veasel_after = json.loads((veasel_dir / "mcp-servers.json").read_text())["servers"]
+    assert "kdenlive" not in veasel_after
+    assert "kdenlive-mcp" not in veasel_after
+    assert "blender-mcp" not in veasel_after
+    assert "other" in veasel_after
     assert "agent-toolkit-creative-studio" not in json.loads((veasel_dir / "plugin-links.json").read_text())["links"]
     assert "keep-me" in json.loads((veasel_dir / "plugin-links.json").read_text())["links"]
-    assert "kdenlive" not in json.loads((opencode_dir / "opencode.json").read_text())["mcp"]["servers"]
-    assert "kdenlive" not in json.loads((fake_home / ".claude.json").read_text())["mcpServers"]
-    assert "[mcp_servers.kdenlive]" not in (codex_dir / "config.toml").read_text()
+    assert "kdenlive-mcp" not in json.loads((opencode_dir / "opencode.json").read_text())["mcp"]["servers"]
+    assert "kdenlive-mcp" not in json.loads((fake_home / ".claude.json").read_text())["mcpServers"]
+    assert "[mcp_servers.kdenlive-mcp]" not in (codex_dir / "config.toml").read_text()
+    assert "[mcp_servers.blender-mcp]" not in (codex_dir / "config.toml").read_text()
 
     # Preserved user data checks
     assert brand_file.is_file()
     assert intent_file.is_file()
     assert proj_file.is_file()
+    assert creative_proj_file.is_file()
 
 
 def test_multimachine_portability_no_secrets_and_gpu_fallback(tmp_path: Path):
@@ -808,6 +834,49 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     assert "/home/testuser/Videos" in personal_projects["creative-social-hub"]["directories"]
     assert personal_projects["veasel"]["target"] == "/home/testuser/.local/share/veasel/repos/github.com/veasel-labs/veasel"
     assert "/home/ulisesjcf" not in rendered_personal
+    assert "ollama" not in rendered_personal.lower()
+    assert ".ts.net" not in rendered_personal
+
+    # Verify all 7 opinionated presets (no ollama, no -c protocol clobbering, no shell-escaped quotes)
+    presets = {p["id"]: p for p in personal_data["presets"]}
+    assert set(presets.keys()) == {
+        "architect",
+        "creative-director",
+        "debugger",
+        "implementer",
+        "ops-runner",
+        "reviewer",
+        "technical-writer",
+    }
+    for pid, preset in presets.items():
+        assert preset["harness"]
+        assert preset["preferred_provider"] == preset["harness"]
+        assert preset["preferred_model"]
+        assert "-c" not in preset["cli_flags"], f"{pid} must not use -c protocol flag"
+        assert all('"' not in flag for flag in preset["cli_flags"]), f"{pid} cli_flags must not embed quotes"
+    assert presets["architect"]["preferred_model"] == "claude-opus-4-6"
+    assert presets["architect"]["cli_flags"] == ["--effort", "high"]
+    assert presets["implementer"]["harness"] == "codex"
+    assert presets["implementer"]["cli_flags"] == ["--config", "model_reasoning_effort=high"]
+    assert presets["reviewer"]["preferred_model"] == "claude-sonnet-4-6"
+    assert presets["debugger"]["harness"] == "codex"
+    assert presets["debugger"]["cli_flags"] == ["--config", "model_reasoning_effort=medium"]
+    assert presets["technical-writer"]["harness"] == "muse"
+    assert presets["technical-writer"]["preferred_model"] == "muse-wonder-1.0"
+    assert presets["creative-director"]["harness"] == "agy"
+    assert presets["creative-director"]["preferred_model"] == "gemini-4-neon-medium"
+    assert presets["ops-runner"]["harness"] == "muse"
+    assert presets["ops-runner"]["preferred_model"] == "muse-wonder-1.0"
+
+    # Verify 3 scheduled draft/report-only automations
+    autos = {a["id"]: a for a in personal_data["automations"]}
+    assert set(autos.keys()) == {"weekly-repo-health", "release-launch-pack-draft", "manifest-drift-check"}
+    for aid, auto in autos.items():
+        assert auto["enabled"] is True
+        assert auto["trigger_kind"] == "cron"
+        assert auto["schedule"]
+        assert auto["preset_id"] in presets
+        assert auto["project_id"] in personal_projects
 
     # 1b. pelicano also excludes client-engineering and nanlabs while keeping all 7 canonical projects
     rendered_pelicano = json.loads(
@@ -1004,27 +1073,27 @@ def test_dots_veasel_sync_shellcheck_help_dry_run_and_apply(tmp_path: Path):
 def test_host_aware_veasel_templates_and_seeds():
     # 1. host-profile.json.tmpl renders distinct role profiles and gates ephemeral/non-personal hosts
     host_rel = "home/dot_config/veasel/host-profile.json.tmpl"
-    colibri = json.loads(
-        _render_template(
-            host_rel,
-            {"chezmoi": {"hostname": "colibri"}, "hostname": "colibri", "personal": True, "ephemeral": False},
-        )
+    colibri_raw = _render_template(
+        host_rel,
+        {"chezmoi": {"hostname": "colibri"}, "hostname": "colibri", "personal": True, "ephemeral": False},
     )
+    assert ".ts.net" not in colibri_raw
+    colibri = json.loads(colibri_raw)
     assert colibri["role"] == "hub"
     assert colibri["serve_bind"] == "127.0.0.1"
     assert colibri["serve_port"] == 4097
     assert colibri["tailscale_serve_hint"] == "tailscale serve --bg 4097"
     assert colibri["nanlabs_isolated"] is False
 
-    pelicano = json.loads(
-        _render_template(
-            host_rel,
-            {"chezmoi": {"hostname": "pelicano"}, "hostname": "pelicano", "personal": True, "ephemeral": False},
-        )
+    pelicano_raw = _render_template(
+        host_rel,
+        {"chezmoi": {"hostname": "pelicano"}, "hostname": "pelicano", "personal": True, "ephemeral": False},
     )
+    assert ".ts.net" not in pelicano_raw
+    pelicano = json.loads(pelicano_raw)
     assert pelicano["role"] == "spoke-runner"
     assert pelicano["runner_labels"] == ["gpu", "creative", "audio", "personal"]
-    assert pelicano["hub_url_hint"] == "https://veasel.colibri.ts.net"
+    assert "hub_url_hint" not in pelicano
     assert pelicano["offline_fallback"] is True
     assert pelicano["nanlabs_isolated"] is False
 
@@ -1037,15 +1106,17 @@ def test_host_aware_veasel_templates_and_seeds():
         )
     )
     assert pelicano_fallback["role"] == "spoke-runner"
+    assert "hub_url_hint" not in pelicano_fallback
 
-    hornero = json.loads(
-        _render_template(
-            host_rel,
-            {"chezmoi": {"hostname": "hornero"}, "hostname": "hornero", "personal": True, "ephemeral": False},
-        )
+    hornero_raw = _render_template(
+        host_rel,
+        {"chezmoi": {"hostname": "hornero"}, "hostname": "hornero", "personal": True, "ephemeral": False},
     )
+    assert ".ts.net" not in hornero_raw
+    hornero = json.loads(hornero_raw)
     assert hornero["role"] == "work-spoke"
     assert hornero["runner_labels"] == ["work", "hornero-qa", "nanlabs"]
+    assert "hub_url_hint" not in hornero
     assert hornero["nanlabs_isolated"] is True
 
     assert _render_template(host_rel, {"hostname": "colibri", "personal": False, "ephemeral": False}).strip() == ""
@@ -1196,6 +1267,45 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         encoding="utf-8",
     )
 
+    # Seed duplicate legacy MCP entries (kdenlive, blender) + unified plugin directories
+    (data_veasel / "mcp-servers.json").write_text(
+        json.dumps(
+            {
+                "servers": {
+                    "kdenlive": {
+                        "transport": "stdio",
+                        "command": "/usr/local/bin/kdenlive-mcp",
+                        "args": [],
+                        "env": {"KDENLIVE_MCP_ALLOWED_ROOTS": str(fake_home / "Videos")},
+                    },
+                    "blender": {
+                        "transport": "stdio",
+                        "command": "/usr/local/bin/blender-mcp",
+                        "args": [],
+                        "env": {},
+                    },
+                    "inkscape": {
+                        "transport": "stdio",
+                        "command": "/usr/local/bin/inkscape-mcp",
+                        "args": [],
+                        "env": {},
+                    },
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    unified_plugins = xdg_data / "agent-toolkits" / "agent-toolkit" / "plugins"
+    for p_name in (
+        "agent-toolkit-core",
+        "agent-toolkit-agents",
+        "agent-toolkit-craft",
+        "agent-toolkit-forge",
+        "agent-toolkit-creative-studio",
+        "agent-toolkit-social-studio",
+    ):
+        (unified_plugins / p_name).mkdir(parents=True)
+
     call_log = tmp_path / "veasel_calls.log"
     veasel_stub = fake_bin / "veasel"
     veasel_stub.write_text(
@@ -1217,7 +1327,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     }
 
     # 1. Offline backend run: upgrades zero defaults, preserves custom overrides, creates CreativeStudio dirs,
-    #    writes 14 disk people records, runs manifest/studios/plugins, and warns cleanly without failing.
+    #    deduplicates MCPs, writes 14 disk people records, runs manifest/studios/plugins, and warns cleanly.
     offline_proc = subprocess.run(
         ["bash", str(script), "--apply-only"],
         env=env,
@@ -1239,6 +1349,10 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert rt["include_legacy_user_skill_roots"] is True
     assert rt["sandbox_provider"] == "bwrap"
 
+    mcp_servers = json.loads((data_veasel / "mcp-servers.json").read_text(encoding="utf-8"))["servers"]
+    assert set(mcp_servers.keys()) == {"kdenlive-mcp", "blender-mcp", "inkscape"}
+    assert mcp_servers["kdenlive-mcp"]["env"]["KDENLIVE_MCP_ALLOWED_ROOTS"] == str(fake_home / "CreativeStudio")
+
     for subdir in ("kdenlive", "blender", "reaper", "assets", "renders", "social-drafts"):
         assert (fake_home / "CreativeStudio" / subdir).is_dir()
     assert (fake_home / "Videos").is_dir()
@@ -1251,26 +1365,49 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert "reports_to" not in librarian_disk
 
     veasel_calls = call_log.read_text(encoding="utf-8").splitlines()
-    assert "veasel studios enable creative-studio" in veasel_calls
-    assert "veasel studios enable social-studio" in veasel_calls
-    assert "veasel plugins links scope agent-toolkit-creative-studio --scope project --project creative-social-hub" in veasel_calls
-    assert "veasel plugins links scope agent-toolkit-social-studio --scope project --project creative-social-hub --social-only" in veasel_calls
+    for studio_id in ("engineering", "creative-studio", "social-studio", "research", "personal-ops"):
+        assert f"veasel studios enable {studio_id}" in veasel_calls
+    assert (
+        f"veasel studios setup creative-studio --creative-root {fake_home}/CreativeStudio --allow-community --apply"
+        in veasel_calls
+    )
+    for global_plugin in ("agent-toolkit-core", "agent-toolkit-agents", "agent-toolkit-craft", "agent-toolkit-forge"):
+        assert f"veasel plugins links add --replace --scope global {unified_plugins}/{global_plugin}" in veasel_calls
+    assert (
+        f"veasel plugins links add --replace --scope project --project creative-social-hub {unified_plugins}/agent-toolkit-creative-studio"
+        in veasel_calls
+    )
+    assert (
+        f"veasel plugins links add --replace --scope project --project creative-social-hub --social-only {unified_plugins}/agent-toolkit-social-studio"
+        in veasel_calls
+    )
 
-    # 2. Live HTTP server test: verifies Bearer auth, social-policy, 3 pinned memories, and 14 people
+    # 2. Live HTTP server test: verifies Bearer auth, social-policy, 3 pinned memories, 14 people,
+    #    5 studios, 3 autopilots, and 4 governance budgets (both initial POST and idempotent PUT re-sync).
     recorded = []
+    state = {"autopilots": [], "budgets": []}
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format, *args):
             return
 
+        def _send_json(self, code: int, payload: dict):
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):
             if self.path == "/v1/health":
-                body = b'{"healthy":true,"status":"ok"}'
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                self._send_json(200, {"healthy": True, "status": "ok"})
+                return
+            if self.path == "/v1/autopilots":
+                self._send_json(200, {"autopilots": state["autopilots"]})
+                return
+            if self.path == "/v1/governance/budgets":
+                self._send_json(200, {"ok": True, "policies": state["budgets"]})
                 return
             self.send_response(404)
             self.end_headers()
@@ -1278,23 +1415,32 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         def _handle_write(self, method: str):
             length = int(self.headers.get("Content-Length", "0"))
             raw = self.rfile.read(length).decode("utf-8") if length else "{}"
-            recorded.append((method, self.path, self.headers.get("Authorization"), json.loads(raw)))
+            data = json.loads(raw)
+            recorded.append((method, self.path, self.headers.get("Authorization"), data))
             if method == "PUT" and self.path.startswith("/v1/people/"):
                 self.send_response(404)
                 self.end_headers()
                 return
-            body = b'{"ok":true}'
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+            if method == "POST" and self.path == "/v1/autopilots":
+                ap_id = f"ap-{len(state['autopilots']) + 1}"
+                state["autopilots"].append({"id": ap_id, **data})
+                self._send_json(201, {"autopilot": {"id": ap_id, **data}})
+                return
+            if method == "POST" and self.path == "/v1/governance/budgets":
+                pol_id = f"bp-{len(state['budgets']) + 1}"
+                state["budgets"].append({"id": pol_id, **data})
+                self._send_json(201, {"ok": True, "policy": {"id": pol_id, **data}})
+                return
+            self._send_json(200, {"ok": True})
 
         def do_PUT(self):
             self._handle_write("PUT")
 
         def do_POST(self):
             self._handle_write("POST")
+
+        def do_PATCH(self):
+            self._handle_write("PATCH")
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     port = server.server_address[1]
@@ -1312,18 +1458,82 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
             check=True,
         )
         assert "WARN:" not in live_proc.stderr
+
+        # Second run verifies idempotent PUT updates for autopilots and budgets
+        recorded_before_rerun = len(recorded)
+        rerun_proc = subprocess.run(
+            ["bash", str(script), "--apply-only"],
+            env=live_env,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        assert "WARN:" not in rerun_proc.stderr
+        rerun_calls = recorded[recorded_before_rerun:]
+
+        # Third run with systemctl stub + mutated mcp-servers.json verifies veasel-serve.service restart
+        systemctl_log = tmp_path / "systemctl_calls.log"
+        systemctl_stub = fake_bin / "systemctl"
+        systemctl_stub.write_text(
+            "#!/usr/bin/env bash\n"
+            f'printf "systemctl %s\\n" "$*" >> "{systemctl_log}"\n'
+            'if [[ "$*" == *"show-environment"* ]]; then\n'
+            f'  printf "HOME=%s\\n" "{fake_home}"\n'
+            "  exit 0\n"
+            "fi\n"
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        systemctl_stub.chmod(systemctl_stub.stat().st_mode | stat.S_IXUSR)
+
+        (data_veasel / "mcp-servers.json").write_text(
+            json.dumps({"servers": {"kdenlive": {"command": "/usr/local/bin/kdenlive-mcp"}}}),
+            encoding="utf-8",
+        )
+        subprocess.run(["bash", str(script), "--apply-only"], env=live_env, text=True, capture_output=True, check=True)
+        sys_calls_1 = systemctl_log.read_text(encoding="utf-8").splitlines()
+        assert "systemctl --user restart veasel-serve.service" in sys_calls_1
+
+        # Fourth run with unchanged mcp-servers.json must NOT restart veasel-serve.service
+        systemctl_log.unlink()
+        subprocess.run(["bash", str(script), "--apply-only"], env=live_env, text=True, capture_output=True, check=True)
+        sys_calls_2 = systemctl_log.read_text(encoding="utf-8").splitlines()
+        assert "systemctl --user restart veasel-serve.service" not in sys_calls_2
     finally:
         server.shutdown()
         server.server_close()
 
+    first_calls = recorded[:recorded_before_rerun]
     assert all(auth == "Bearer test-local-token-only" for _, _, auth, _ in recorded)
-    policy_calls = [item for item in recorded if item[0] == "PUT" and item[1] == "/v1/social-policy"]
+    policy_calls = [item for item in first_calls if item[0] == "PUT" and item[1] == "/v1/social-policy"]
     assert len(policy_calls) == 1
     assert policy_calls[0][3]["require_approval"] is True
-    memory_calls = [item for item in recorded if item[0] == "POST" and item[1] == "/v1/projects/creative-social-hub/memories"]
+    memory_calls = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/projects/creative-social-hub/memories"]
     assert len(memory_calls) == 3
-    people_posts = [item for item in recorded if item[0] == "POST" and item[1].startswith("/v1/people?")]
+    people_posts = [item for item in first_calls if item[0] == "POST" and item[1].startswith("/v1/people?")]
     assert len(people_posts) == 14
+    studio_patches = {item[1]: item[3] for item in first_calls if item[0] == "PATCH" and item[1].startswith("/v1/studios/")}
+    assert len(studio_patches) == 5
+    assert studio_patches["/v1/studios/creative-studio"]["creative_root"] == str(fake_home / "CreativeStudio")
+    assert studio_patches["/v1/studios/creative-studio"]["mcp_refs"] == ["kdenlive-mcp", "blender-mcp"]
+    assert studio_patches["/v1/studios/social-studio"]["default_policy"] == "ask"
+    ap_posts = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/autopilots"]
+    assert len(ap_posts) == 3
+    assert all(item[3]["mode"] == "run_only" and item[3]["permission_mode"] == "ask" and item[3]["enabled"] is True for item in ap_posts)
+    budget_posts = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/governance/budgets"]
+    assert [(b[3]["scope_kind"], b[3]["scope_id"]) for b in budget_posts] == [
+        ("org", "ulises"),
+        ("team", "engineering"),
+        ("team", "creative-social"),
+        ("person", "ulises"),
+    ]
+
+    assert not any(item[0] == "POST" and item[1] in ("/v1/autopilots", "/v1/governance/budgets") for item in rerun_calls)
+    ap_puts = [item for item in rerun_calls if item[0] == "PUT" and item[1].startswith("/v1/autopilots/")]
+    assert len(ap_puts) == 3
+    budget_puts = [item for item in rerun_calls if item[0] == "PUT" and item[1] == "/v1/governance/budgets"]
+    assert len(budget_puts) == 4
+    assert all("id" in item[3] for item in budget_puts)
 
     # 3. Verify jq-only zero-default upgrade path if jq is installed
     if shutil.which("jq"):
@@ -1370,6 +1580,7 @@ def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
         "home/dot_config/veasel/creative-social-seed.json.tmpl",
         "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl",
         "home/dot_local/bin/executable_dots-veasel-sync",
+        "home/dot_local/bin/executable_dots-creative-setup",
         "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl",
     )
     secret_patterns = ("sk-" + "ant-", "sk-" + "proj-", "ghp" + "_", "github_pat" + "_", "xoxb" + "-", "AKIA", "AIzaSy")
@@ -1377,7 +1588,16 @@ def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
         text = (ROOT / rel).read_text(encoding="utf-8")
         assert "\u2014" not in text, f"unexpected em-dash in {rel}"
         if rel != "tests/test_ai_and_creative_tooling.py":
+            assert ".ts.net" not in text, f"unexpected tailnet domain in {rel}"
             for pat in secret_patterns:
                 assert pat not in text, f"unexpected secret pattern {pat!r} in {rel}"
+    for rel in (
+        "home/dot_config/veasel/host-profile.json.tmpl",
+        "home/dot_config/veasel/veasel.manifest.json.tmpl",
+        "home/dot_config/veasel/creative-social-seed.json.tmpl",
+        "home/dot_local/bin/executable_dots-veasel-sync",
+        "home/dot_local/bin/executable_dots-creative-setup",
+    ):
+        assert "ollama" not in (ROOT / rel).read_text(encoding="utf-8").lower(), f"unexpected ollama reference in {rel}"
 
 

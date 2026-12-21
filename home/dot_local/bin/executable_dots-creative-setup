@@ -6,9 +6,9 @@ set -euo pipefail
 ## Idempotent, non-destructive setup helper for Agent Toolkit Creative Studio.
 ## Installs/updates pinned Python creative tools (uv tool install --upgrade,
 ## pipx fallback), clones/updates the Creative Studio plugin checkout, links it
-## into Veasel, and safely wires the kdenlive MCP server into detected AI
-## harnesses (Veasel, OpenCode, Claude Code, Codex) with automatic
-## .bak-<timestamp> backups and rollback support.
+## into Veasel, and safely wires the canonical kdenlive-mcp and blender-mcp
+## servers into detected AI harnesses (Veasel, OpenCode, Claude Code, Codex)
+## with automatic .bak-<timestamp> backups and rollback support.
 ##
 ## Usage:
 ##   dots-creative-setup [options]
@@ -18,8 +18,9 @@ set -euo pipefail
 ##   --verify                  Run dots-creative-doctor --verify after setup
 ##   --repair                  Re-verify and repair wrapper, plugin links, and MCP wiring
 ##   --uninstall               Non-destructively remove studio MCP wiring & plugin links
-##                             (NEVER deletes ~/.ai-workspace, ~/Videos, project.json,
-##                              brands/, intents/, or native creative project files)
+##                             (NEVER deletes ~/.ai-workspace, ~/CreativeStudio,
+##                              ~/Videos, project.json, brands/, intents/, or
+##                              native creative project files)
 ##   --rollback [TIMESTAMP]    Restore latest .bak-<timestamp> (or exact TIMESTAMP)
 ##   --allowed-roots <PATHS>   Colon-separated KDENLIVE_MCP_ALLOWED_ROOTS
 ##   --project-mcp <DIR>       Also wire <DIR>/.mcp.json safely
@@ -151,11 +152,7 @@ PLUGIN_PKG="${PLUGIN_SRC}/plugins/agent-toolkit-creative-studio"
 TIMESTAMP="${CREATIVE_SETUP_TIMESTAMP:-$(date -u +%Y%m%dT%H%M%SZ)}"
 
 if [[ -z $ALLOWED_ROOTS ]]; then
-  if [[ -d "${HOME}/Videos/hornero-flagship" ]]; then
-    ALLOWED_ROOTS="${HOME}/Videos/hornero-flagship"
-  else
-    ALLOWED_ROOTS="${HOME}/Videos"
-  fi
+  ALLOWED_ROOTS="${HOME}/CreativeStudio"
 fi
 
 # ── Rollback mode ─────────────────────────────────────────────────────────────
@@ -271,14 +268,16 @@ def remove_json_keys(path: Path, parent_keys: list[str], remove_names: list[str]
   new_text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
   return atomic_write_with_backup(path, new_text)
 
-def remove_codex_kdenlive(path: Path) -> str:
+def remove_codex_creative_mcps(path: Path) -> str:
   if not path.exists():
     return "missing"
   existing = path.read_text(encoding="utf-8")
   if not existing.strip():
     return "unchanged"
   parsed = tomllib.loads(existing)
-  if "kdenlive" not in parsed.get("mcp_servers", {}):
+  mcp_servers = parsed.get("mcp_servers", {})
+  target_names = ("kdenlive-mcp", "kdenlive", "blender-mcp", "blender")
+  if not any(name in mcp_servers for name in target_names):
     return "unchanged"
   kept = []
   skip = False
@@ -287,7 +286,7 @@ def remove_codex_kdenlive(path: Path) -> str:
     m = header_re.match(line)
     if m:
       sec = m.group(1).strip()
-      if sec == "mcp_servers.kdenlive" or sec.startswith("mcp_servers.kdenlive."):
+      if any(sec == f"mcp_servers.{n}" or sec.startswith(f"mcp_servers.{n}.") for n in target_names):
         skip = True
         continue
       skip = False
@@ -298,20 +297,21 @@ def remove_codex_kdenlive(path: Path) -> str:
     tomllib.loads(new_text)
   return atomic_write_with_backup(path, new_text)
 
+creative_mcp_keys = ["kdenlive-mcp", "kdenlive", "blender-mcp", "blender"]
 results = [
   ("veasel_plugin_links", remove_json_keys(veasel_dir / "plugin-links.json", ["links"], ["agent-toolkit-creative-studio", "agent-toolkit-social-studio"]), str(veasel_dir / "plugin-links.json")),
-  ("veasel_mcp", remove_json_keys(veasel_dir / "mcp-servers.json", ["servers"], ["kdenlive"]), str(veasel_dir / "mcp-servers.json")),
-  ("opencode_mcp", remove_json_keys(config_home / "opencode" / "opencode.json", ["mcp", "servers"], ["kdenlive"]), str(config_home / "opencode" / "opencode.json")),
-  ("claude_mcp", remove_json_keys(home_dir / ".claude.json", ["mcpServers"], ["kdenlive"]), str(home_dir / ".claude.json")),
-  ("codex_mcp", remove_codex_kdenlive(codex_dir / "config.toml"), str(codex_dir / "config.toml")),
+  ("veasel_mcp", remove_json_keys(veasel_dir / "mcp-servers.json", ["servers"], creative_mcp_keys), str(veasel_dir / "mcp-servers.json")),
+  ("opencode_mcp", remove_json_keys(config_home / "opencode" / "opencode.json", ["mcp", "servers"], creative_mcp_keys), str(config_home / "opencode" / "opencode.json")),
+  ("claude_mcp", remove_json_keys(home_dir / ".claude.json", ["mcpServers"], creative_mcp_keys), str(home_dir / ".claude.json")),
+  ("codex_mcp", remove_codex_creative_mcps(codex_dir / "config.toml"), str(codex_dir / "config.toml")),
 ]
 if project_mcp_s:
-  results.append(("project_mcp", remove_json_keys(Path(project_mcp_s) / ".mcp.json", ["mcpServers"], ["kdenlive"]), str(Path(project_mcp_s) / ".mcp.json")))
+  results.append(("project_mcp", remove_json_keys(Path(project_mcp_s) / ".mcp.json", ["mcpServers"], creative_mcp_keys), str(Path(project_mcp_s) / ".mcp.json")))
 
 for label, status, p in results:
   print(f"{label}: {p} -> {status}")
 PY
-  ok "Preserved user data (never deleted): ~/.ai-workspace, ~/Videos, project.json, brands/, intents/, native creative projects"
+  ok "Preserved user data (never deleted): ~/.ai-workspace, ~/CreativeStudio, ~/Videos, project.json, brands/, intents/, native creative projects"
   exit 0
 fi
 
@@ -365,7 +365,7 @@ install_py_tool() {
       pipx install "$spec" || warn "pipx install failed for ${spec}"
     fi
   else
-    warn "neither uv nor pipx found — skipping ${spec}"
+    warn "neither uv nor pipx found; skipping ${spec}"
   fi
 }
 
@@ -379,7 +379,7 @@ install_faster_whisper_wrapper() {
     return 0
   fi
   if ! has_cmd uv; then
-    warn "uv not found — skipping faster-whisper venv (fallback: pipx install openai-whisper)"
+    warn "uv not found; skipping faster-whisper venv (fallback: pipx install openai-whisper)"
     return 0
   fi
 
@@ -415,7 +415,7 @@ def decode_audio_ffmpeg(input_path: str) -> np.ndarray:
   """Decode any media file to 16 kHz mono float32 PCM via ffmpeg."""
   ffmpeg = shutil.which("ffmpeg")
   if not ffmpeg:
-    raise RuntimeError("ffmpeg not found in PATH — required to decode media")
+    raise RuntimeError("ffmpeg not found in PATH; required to decode media")
   cmd = [
     ffmpeg,
     "-nostdin",
@@ -514,7 +514,7 @@ WRAPPER
     chmod +x "$wrapper"
     ok "tool ready: creative-transcribe (${FASTER_WHISPER_SPEC})"
   else
-    warn "${wrapper} exists and is user-managed — leaving untouched"
+    warn "${wrapper} exists and is user-managed; leaving untouched"
   fi
 }
 
@@ -533,14 +533,14 @@ fi
 ensure_plugin_and_link() {
   if [[ -d "${PLUGIN_SRC}/.git" ]]; then
     if [[ -n "$(git -C "$PLUGIN_SRC" status --porcelain 2>/dev/null || true)" ]]; then
-      warn "plugin checkout ${PLUGIN_SRC} has local changes — skipping git pull"
+      warn "plugin checkout ${PLUGIN_SRC} has local changes; skipping git pull"
     elif [[ $DRY_RUN == 1 ]]; then
       log "[dry-run] would update plugin checkout at ${PLUGIN_SRC} (git pull --ff-only)"
     else
       if git -C "$PLUGIN_SRC" pull --ff-only >/dev/null 2>&1; then
         ok "plugin checkout up to date: ${PLUGIN_SRC}"
       else
-        warn "git pull --ff-only failed for ${PLUGIN_SRC} — keeping existing checkout"
+        warn "git pull --ff-only failed for ${PLUGIN_SRC}; keeping existing checkout"
       fi
     fi
   else
@@ -552,7 +552,7 @@ ensure_plugin_and_link() {
         git clone --depth 1 "$PLUGIN_REPO" "$PLUGIN_SRC"
         ok "cloned plugin checkout: ${PLUGIN_SRC}"
       else
-        warn "git not found — skipping plugin checkout"
+        warn "git not found; skipping plugin checkout"
       fi
     fi
   fi
@@ -565,7 +565,7 @@ ensure_plugin_and_link() {
   fi
 
   if [[ ! -d $PLUGIN_PKG ]]; then
-    warn "plugin package directory not found at ${PLUGIN_PKG} — skipping Veasel link"
+    warn "plugin package directory not found at ${PLUGIN_PKG}; skipping Veasel link"
     return 0
   fi
 
@@ -578,7 +578,7 @@ ensure_plugin_and_link() {
       if veasel plugins links add --replace "$PLUGIN_PKG" >/dev/null 2>&1; then
         ok "linked plugin into Veasel: ${PLUGIN_PKG}"
       else
-        warn "veasel plugins links add failed — falling back to plugin-links.json merge"
+        warn "veasel plugins links add failed; falling back to plugin-links.json merge"
       fi
     fi
   elif [[ -d $VEASEL_DATA ]]; then
@@ -626,15 +626,28 @@ wire_mcp_configs() {
   if [[ -n $kdenlive_bin ]] && has_cmd readlink; then
     kdenlive_real="$(readlink -f "$kdenlive_bin" 2>/dev/null || echo "$kdenlive_bin")"
   fi
-  local veasel_cmd="${kdenlive_real:-kdenlive-mcp}"
-  local generic_cmd="${kdenlive_bin:-kdenlive-mcp}"
+  local veasel_kdenlive_cmd="${kdenlive_real:-kdenlive-mcp}"
+  local generic_kdenlive_cmd="${kdenlive_bin:-kdenlive-mcp}"
+
+  local blender_bin=""
+  if has_cmd blender-mcp; then
+    blender_bin="$(command -v blender-mcp)"
+  fi
+  local blender_real="$blender_bin"
+  if [[ -n $blender_bin ]] && has_cmd readlink; then
+    blender_real="$(readlink -f "$blender_bin" 2>/dev/null || echo "$blender_bin")"
+  fi
+  local veasel_blender_cmd="${blender_real:-blender-mcp}"
+  local generic_blender_cmd="${blender_bin:-blender-mcp}"
 
   python3 - \
     "$DRY_RUN" \
     "$TIMESTAMP" \
     "$ALLOWED_ROOTS" \
-    "$veasel_cmd" \
-    "$generic_cmd" \
+    "$veasel_kdenlive_cmd" \
+    "$generic_kdenlive_cmd" \
+    "$veasel_blender_cmd" \
+    "$generic_blender_cmd" \
     "$VEASEL_DATA" \
     "$CONFIG_HOME" \
     "$HOME" \
@@ -657,8 +670,10 @@ from pathlib import Path
   dry_run_s,
   ts,
   allowed_roots,
-  veasel_cmd,
-  generic_cmd,
+  veasel_kdenlive_cmd,
+  generic_kdenlive_cmd,
+  veasel_blender_cmd,
+  generic_blender_cmd,
   veasel_dir_s,
   config_home_s,
   home_s,
@@ -709,12 +724,23 @@ def upsert_json_target(path: Path, updater, default_mode: int = 0o644) -> str:
 
 def update_veasel(data: dict) -> dict:
   servers = data.setdefault("servers", {})
-  servers["kdenlive"] = {
+  servers.pop("kdenlive", None)
+  servers.pop("blender", None)
+  servers["kdenlive-mcp"] = {
     "transport": "stdio",
-    "command": veasel_cmd,
+    "command": veasel_kdenlive_cmd,
     "args": [],
     "cwd": "",
     "env": {"KDENLIVE_MCP_ALLOWED_ROOTS": allowed_roots},
+    "url": "",
+    "headers": {},
+  }
+  servers["blender-mcp"] = {
+    "transport": "stdio",
+    "command": veasel_blender_cmd,
+    "args": [],
+    "cwd": "",
+    "env": {},
     "url": "",
     "headers": {},
   }
@@ -726,21 +752,36 @@ def update_opencode(data: dict) -> dict:
     data["$schema"] = "https://opencode.ai/config.json"
   mcp = data.setdefault("mcp", {})
   servers = mcp.setdefault("servers", {})
-  servers["kdenlive"] = {
+  servers.pop("kdenlive", None)
+  servers.pop("blender", None)
+  servers["kdenlive-mcp"] = {
     "type": "local",
-    "command": [generic_cmd],
+    "command": [generic_kdenlive_cmd],
     "environment": {"KDENLIVE_MCP_ALLOWED_ROOTS": allowed_roots},
+  }
+  servers["blender-mcp"] = {
+    "type": "local",
+    "command": [generic_blender_cmd],
+    "environment": {},
   }
   return data
 
 
 def update_claude(data: dict) -> dict:
   servers = data.setdefault("mcpServers", {})
-  servers["kdenlive"] = {
+  servers.pop("kdenlive", None)
+  servers.pop("blender", None)
+  servers["kdenlive-mcp"] = {
     "type": "stdio",
-    "command": generic_cmd,
+    "command": generic_kdenlive_cmd,
     "args": [],
     "env": {"KDENLIVE_MCP_ALLOWED_ROOTS": allowed_roots},
+  }
+  servers["blender-mcp"] = {
+    "type": "stdio",
+    "command": generic_blender_cmd,
+    "args": [],
+    "env": {},
   }
   return data
 
@@ -754,16 +795,23 @@ def upsert_codex_toml(path: Path) -> str:
   existing = path.read_text(encoding="utf-8") if path.exists() else ""
   if existing.strip():
     parsed = tomllib.loads(existing)
-    cur = parsed.get("mcp_servers", {}).get("kdenlive", {})
+    mcps = parsed.get("mcp_servers", {})
+    cur_k = mcps.get("kdenlive-mcp", {})
+    cur_b = mcps.get("blender-mcp", {})
     if (
-      cur.get("command") == generic_cmd
-      and cur.get("env", {}).get("KDENLIVE_MCP_ALLOWED_ROOTS") == allowed_roots
-      and len(cur) == 2
-      and len(cur.get("env", {})) == 1
+      "kdenlive" not in mcps
+      and "blender" not in mcps
+      and cur_k.get("command") == generic_kdenlive_cmd
+      and cur_k.get("env", {}).get("KDENLIVE_MCP_ALLOWED_ROOTS") == allowed_roots
+      and len(cur_k) == 2
+      and len(cur_k.get("env", {})) == 1
+      and cur_b.get("command") == generic_blender_cmd
+      and len(cur_b) == 1
     ):
       return "unchanged"
 
-  # Strip any existing [mcp_servers.kdenlive] or [mcp_servers.kdenlive.env] sections cleanly.
+  # Strip any existing creative MCP sections (canonical and legacy) cleanly.
+  target_names = ("kdenlive-mcp", "kdenlive", "blender-mcp", "blender")
   lines = existing.splitlines(keepends=True)
   kept = []
   skip = False
@@ -772,7 +820,7 @@ def upsert_codex_toml(path: Path) -> str:
     m = header_re.match(line)
     if m:
       sec = m.group(1).strip()
-      if sec == "mcp_servers.kdenlive" or sec.startswith("mcp_servers.kdenlive."):
+      if any(sec == f"mcp_servers.{n}" or sec.startswith(f"mcp_servers.{n}.") for n in target_names):
         skip = True
         continue
       skip = False
@@ -781,10 +829,12 @@ def upsert_codex_toml(path: Path) -> str:
 
   body = "".join(kept).rstrip()
   block = (
-    "[mcp_servers.kdenlive]\n"
-    f"command = {toml_quote(generic_cmd)}\n\n"
-    "[mcp_servers.kdenlive.env]\n"
-    f"KDENLIVE_MCP_ALLOWED_ROOTS = {toml_quote(allowed_roots)}\n"
+    "[mcp_servers.kdenlive-mcp]\n"
+    f"command = {toml_quote(generic_kdenlive_cmd)}\n\n"
+    "[mcp_servers.kdenlive-mcp.env]\n"
+    f"KDENLIVE_MCP_ALLOWED_ROOTS = {toml_quote(allowed_roots)}\n\n"
+    "[mcp_servers.blender-mcp]\n"
+    f"command = {toml_quote(generic_blender_cmd)}\n"
   )
   new_text = f"{body}\n\n{block}" if body else block
   # Validate output TOML before touching disk.
@@ -811,7 +861,7 @@ PY
 }
 
 if [[ $SKIP_MCP == 0 ]]; then
-  log "Wiring kdenlive MCP server across detected harnesses (KDENLIVE_MCP_ALLOWED_ROOTS=${ALLOWED_ROOTS})..."
+  log "Wiring kdenlive-mcp and blender-mcp servers across detected harnesses (KDENLIVE_MCP_ALLOWED_ROOTS=${ALLOWED_ROOTS})..."
   while IFS= read -r line; do
     ok "$line"
   done < <(wire_mcp_configs)
@@ -823,7 +873,7 @@ if [[ $VERIFY == 1 ]]; then
   elif [[ -x "$(dirname "$0")/dots-creative-doctor" ]]; then
     "$(dirname "$0")/dots-creative-doctor" --verify
   else
-    warn "dots-creative-doctor not found — skipping verification"
+    warn "dots-creative-doctor not found; skipping verification"
   fi
 fi
 
