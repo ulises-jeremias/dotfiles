@@ -23,6 +23,20 @@ def test_hornero_owns_configs_assets_launchers_and_fonts_not_dotfiles():
         "home/dot_local/share/fonts",
         "home/dot_local/share/hornero/wallpapers/README.md",
         "home/dot_local/share/applications",
+        "home/dot_config/veasel/tui-theme",
+        "home/dot_config/copyq/copyq.conf.tmpl",
+        "home/dot_config/autostart/thunar-daemon.desktop",
+        "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl",
+        "home/dot_config/private_credentials/private_weather_api_key.tmpl",
+        "home/dot_config/private_credentials/private_openai_api_key_for_dotfiles.tmpl",
+        "home/dot_config/yazi/yazi.toml",
+        "home/dot_config/yazi/keymap.toml",
+        "home/dot_config/yazi/theme.toml",
+        "home/dot_config/yazi/init.lua",
+        "home/.chezmoiscripts/run_after_install-yazi-preview-helper.sh.tmpl",
+        "home/dot_local/share/chezmoi-system/hooks/pipx-reinstall.hook",
+        "home/dot_local/share/chezmoi-system/hooks/uv-tools-reinstall.hook",
+        "home/.chezmoiscripts/linux/run_onchange_before_install-001-pacman-hooks.sh.tmpl",
     )
     for rel in removed_paths:
         assert not (ROOT / rel).exists(), f"Hornero-owned path still exists: {rel}"
@@ -50,12 +64,8 @@ def test_personal_and_minimal_hornero_user_hooks_are_preserved():
         "home/dot_config/tmux/tmux.conf",
         "home/dot_config/git/config.tmpl",
         "home/private_dot_ssh/executable_config",
-        "home/dot_config/yazi/yazi.toml",
-        "home/dot_config/copyq/copyq.conf.tmpl",
         "home/dot_config/sss/config.toml",
         "home/dot_config/autostart/safeeyes.desktop",
-        "home/dot_local/share/chezmoi-system/hooks/pipx-reinstall.hook",
-        "home/dot_local/share/chezmoi-system/hooks/uv-tools-reinstall.hook",
     )
     for rel in preserved_paths:
         assert (ROOT / rel).exists(), f"Personal/user-hook path missing: {rel}"

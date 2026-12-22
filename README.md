@@ -78,7 +78,7 @@ This repository is the **personal workstation layer** for machines running **[Ho
 🐦 **Built for HorneroOS** — Clean separation between OS packages (`hornero-shell`, `hornero-config`, `hornero-greeter`, `horneroctl-bin`) and personal user configs  
 🤖 **AI Coding Agents & Native Plugins** — Interactive `chezmoi init` opt-in installing coding agent CLIs plus `ulises-jeremias/agent-toolkit` plugins (and `nanlabs/agent-toolkit` on `hornero`)  
 🎸 **Creative & Music Studio** — REAPER Vocal & Music Studio, `qpwgraph` routing, `dots-guitar-lesson`, `kdenlive-mcp`, `faster-whisper`, and `dots-creative-setup`  
-🐚 **Fast, Clean Shell & Dev Stack** — Zsh + Powerlevel10k (zero-output instant prompt), `tmux`, `yazi`, `git`, `ssh`, `fnm` + Node LTS + `pnpm`, and `uv` with pacman reinstall hooks  
+🐚 **Fast, Clean Shell & Dev Stack** — Zsh + Powerlevel10k (zero-output instant prompt), `tmux`, `git`, `ssh`, `fnm` + Node LTS + `pnpm`, and `uv`  
 💻 **Multi-Host Fleet Awareness** — Tailored defaults for `hornero`, `colibri`, `pelicano`, and generic workstations via `chezmoi` templates  
 🛡️ **Zero Shadow Clutter** — Built-in shadow cleanup (`scripts/cleanup-hornero-shadows.sh`) and 111+ automated contract tests
 
@@ -95,8 +95,8 @@ This repository is the **personal workstation layer** for machines running **[Ho
 │  Hyprland/Niri factory · Signal themes & Chromatic · wallpapers · SDDM  │
 ├──────────────────────────────────────────────────────────────────────────┤
 │  L1 / Personal Overlay — ulises-jeremias/dotfiles (this repo)           │
-│  zsh/p10k · tmux · yazi · git · ssh · fnm/uv · REAPER & Creative Studio │
-│  Coding agent CLIs · minimal Hyprland *-user.lua & horneroctl profiles  │
+│  zsh/p10k · tmux · git · ssh · fnm/uv · REAPER & Creative Studio        │
+│  Coding agent CLIs · personal horneroctl profiles & Veasel seeds        │
 ├──────────────────────────────────────────────────────────────────────────┤
 │  L1.5 / AI Capabilities — agent-toolkit native plugins                  │
 │  ulises-jeremias/agent-toolkit (every coding host)                      │
@@ -200,16 +200,16 @@ Personal audio and video production workflows layered on top of HorneroOS Studio
 ### 🐚 Shell, Terminal & Developer Tooling
 
 - **Zsh + Powerlevel10k** — Modular `~/.zsh/config.d/` drop-ins loading `paths.zsh` first with guarded optional tool checks for zero-output Powerlevel10k instant prompt.
-- **Terminal & Multiplexer** — `tmux`, `yazi`, and HorneroOS-selected terminal (Ghostty / Kitty / Alacritty managed by `hornero-config`).
-- **Runtimes & Packaging** — `fnm` (Node LTS + Corepack `pnpm`), `uv` + system pacman reinstall hook, `git`, `ssh`, `safeeyes`, `clamtk`, and `sss`.
+- **Terminal & Multiplexer** — `tmux`, plus HorneroOS-managed `yazi` and terminal (Ghostty / Kitty / Alacritty managed by `hornero-config`).
+- **Runtimes & Packaging** — `fnm` (Node LTS + Corepack `pnpm`), `uv`, `git`, `ssh`, `safeeyes`, `clamtk`, and `sss`.
 
 ### 🪟 HorneroOS Integration Seams
 
-HorneroOS packages own the Hyprland/Niri factory, Quickshell bar/launcher/dashboard/Control Center, Hornero Signal & Chromatic themes, SDDM/greetd greeters, and `horneroctl`. This repository keeps only clean extension points:
+HorneroOS packages own the Hyprland/Niri factory, Quickshell bar/launcher/dashboard/Control Center, Hornero Signal & Chromatic themes, SDDM/greetd greeters, `yazi` defaults, Python tool pacman reinstall hooks, and `horneroctl`. This repository keeps only clean personal extension points:
 
-- `home/dot_config/hypr/hyprland.lua.d/monitors-user.lua` & `keybindings-user.lua`
 - Personal `horneroctl` profiles (e.g. `guitarra-discord-llamada`)
 - Personal systemd drop-ins (never overwriting `horneroctl`-owned units)
+- Optional local-only `~/.config/hypr/hyprland.lua.d/*-user.lua` hooks when a host needs custom overrides (not tracked here by default)
 
 ```bash
 horneroctl doctor                                    # Verify HorneroOS health

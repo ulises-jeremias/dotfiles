@@ -467,15 +467,6 @@ def test_node_script_installs_fnm_lts_and_pnpm():
     assert ephemeral.strip() == ""
 
 
-def test_uv_tools_reinstall_hook_filters_shells_and_logs_failures():
-    hook = (
-        ROOT / "home/dot_local/share/chezmoi-system/hooks/uv-tools-reinstall.hook"
-    ).read_text(encoding="utf-8")
-    assert "$7 !~ /(nologin|false)$/" in hook
-    assert "logger -t uv-tools-reinstall" in hook
-    assert "runuser -u" in hook
-
-
 def test_dots_creative_doctor_json_reports_all_m4_probes(tmp_path: Path):
     doctor = ROOT / "home/dot_local/bin/executable_dots-creative-doctor"
     fake_bin = tmp_path / "bin"
@@ -959,8 +950,8 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         == f"{special_home}/.local/share/veasel/repos/github.com/ulises-jeremias/agent-toolkit"
     )
 
-    # 5. tui-theme and ai-tools wiring
-    assert (ROOT / "home/dot_config/veasel/tui-theme").read_text(encoding="utf-8") == "dark\n"
+    # 5. tui-theme is owned by hornero-config theme sync (not dotfiles) and ai-tools wiring
+    assert not (ROOT / "home/dot_config/veasel/tui-theme").exists()
     ai_tools_rendered = _render_template(
         "home/.chezmoiscripts/linux/run_onchange_after_install-ai-tools.sh.tmpl",
         {"osid": "linux-arch", "hostname": "colibri", "personal": True, "ephemeral": False, "headless": False},
@@ -1218,17 +1209,8 @@ def test_host_aware_veasel_templates_and_seeds():
     assert all(m["pinned"] is True for m in memories)
     assert _render_template(creative_rel, {"personal": False, "ephemeral": False}).strip() == ""
 
-    # 4. systemd veasel-serve drop-in path.conf.tmpl gates strictly on linux + personal + not ephemeral
-    path_rel = "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl"
-    path_linux = _render_template(
-        path_rel,
-        {"chezmoi": {"os": "linux"}, "personal": True, "ephemeral": False},
-    )
-    assert "[Service]" in path_linux
-    assert 'Environment="PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin"' in path_linux
-    assert _render_template(path_rel, {"chezmoi": {"os": "darwin"}, "personal": True, "ephemeral": False}).strip() == ""
-    assert _render_template(path_rel, {"chezmoi": {"os": "linux"}, "personal": False, "ephemeral": False}).strip() == ""
-    assert _render_template(path_rel, {"chezmoi": {"os": "linux"}, "personal": True, "ephemeral": True}).strip() == ""
+    # 4. systemd veasel-serve PATH drop-in was promoted upstream to veasel-serve.service
+    assert not (ROOT / "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl").exists()
 
     # 5. sync-veasel-ecosystem chezmoi script gates on linux-arch + personal + not ephemeral
     sync_tmpl = "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl"
@@ -1619,7 +1601,6 @@ def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
         "home/dot_config/veasel/veasel.manifest.json.tmpl",
         "home/dot_config/veasel/people.seed.json.tmpl",
         "home/dot_config/veasel/creative-social-seed.json.tmpl",
-        "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl",
         "home/dot_local/bin/executable_dots-veasel-sync",
         "home/dot_local/bin/executable_dots-creative-setup",
         "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl",
