@@ -35,8 +35,6 @@ def test_hornero_owns_configs_assets_launchers_and_fonts_not_dotfiles():
 
 def test_personal_and_minimal_hornero_user_hooks_are_preserved():
     preserved_paths = (
-        "home/dot_config/hypr/hyprland.lua.d/monitors-user.lua",
-        "home/dot_config/hypr/hyprland.lua.d/keybindings-user.lua",
         "home/dot_config/hornero/profile-bundles/guitarra-discord-llamada.json.tmpl",
         "home/.chezmoiscripts/linux/run_onchange_after_import-hornero-profiles.sh.tmpl",
         "home/dot_config/gtk-3.0/bookmarks.tmpl",
@@ -145,12 +143,8 @@ def test_hyprland_factory_is_owned_by_hornero_config_not_dotfiles():
     assert not (hypr / "hyprland.lua").exists()
     assert not (hypr / "hypridle.conf").exists()
     assert not (hypr / "hyprlock.conf").exists()
-    modules = {path.name for path in (hypr / "hyprland.lua.d").glob("*.lua")}
-    assert modules == {"monitors-user.lua", "keybindings-user.lua"}
-    assert 'output = "eDP-1"' in (hypr / "hyprland.lua.d/monitors-user.lua").read_text()
-    assert 'hl.unbind("SUPER + O")' in (
-        hypr / "hyprland.lua.d/keybindings-user.lua"
-    ).read_text()
+    assert not (hypr / "hyprland.lua.d/monitors-user.lua").exists()
+    assert not (hypr / "hyprland.lua.d/keybindings-user.lua").exists()
 
 
 def test_hornero_runtime_comes_from_aur_packages_not_dotfiles_installers():
