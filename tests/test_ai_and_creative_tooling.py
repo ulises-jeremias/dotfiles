@@ -880,10 +880,12 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         assert auto["trigger_kind"] == "cron"
         assert auto["timezone"] == "UTC"
         assert auto["mode"] == "spawn_session"
-        assert auto["permission_mode"] in ("ask", "accept-edits")
+        assert auto["permission_mode"] in ("plan", "accept-edits")
         assert auto["schedule"]
         assert auto["preset_id"] in presets
         assert auto["project_id"] in personal_projects
+    assert autos["weekly-repo-health"]["permission_mode"] == "plan"
+    assert autos["manifest-drift-check"]["permission_mode"] == "plan"
     for pid in ("veasel", "vulpi", "hornero-os", "vlang-science", "agent-toolkit", "create-awesome-app"):
         triage_auto = autos[f"oss-triage-{pid}"]
         assert triage_auto["project_id"] == pid
@@ -1535,13 +1537,14 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert all(
         item[3]["mode"] == "spawn_session"
         and item[3]["timezone"] == "UTC"
-        and item[3]["permission_mode"] in ("ask", "accept-edits")
+        and item[3]["permission_mode"] in ("plan", "accept-edits")
         and item[3]["enabled"] is True
         for item in ap_posts
     )
     ap_by_name = {item[3]["name"]: item[3] for item in ap_posts}
     assert ap_by_name["Veasel Multi-Repo OSS Issue Triage"]["permission_mode"] == "accept-edits"
-    assert ap_by_name["Veasel Manifest & Studio Drift Check"]["permission_mode"] == "ask"
+    assert ap_by_name["Veasel Manifest & Studio Drift Check"]["permission_mode"] == "plan"
+    assert ap_by_name["Weekly Repo & CI Health Report"]["permission_mode"] == "plan"
     assert ap_by_name["Release-to-Launch-Pack Draft Generator"]["permission_mode"] == "accept-edits"
     budget_posts = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/governance/budgets"]
     assert [(b[3]["scope_kind"], b[3]["scope_id"]) for b in budget_posts] == [
