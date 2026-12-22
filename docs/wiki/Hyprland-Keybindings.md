@@ -6,9 +6,10 @@ and historical `.dotfiles` (i3 + hyprlang + Lua) shortcuts.
 > [!NOTE]
 > Factory HorneroOS bindings live in `HorneroOS/config`
 > (`desktop/hypr/hyprland.lua.d/keybindings.lua`, installed to
-> `/etc/xdg/hypr/hyprland.lua.d/keybindings.lua`). Personal overrides live in
-> `~/.config/hypr/hyprland.lua.d/keybindings-user.lua` (for example `Super+O`
-> on `pelicano`). Managed GUI remaps live in `~/.config/hypr/hornero-keybinds.lua`.
+> `/etc/xdg/hypr/hyprland.lua.d/keybindings.lua`). Optional local-only overrides
+> can be placed in `~/.config/hypr/hyprland.lua.d/keybindings-user.lua` (no
+> default override is tracked in `~/.dotfiles`). Managed GUI remaps live in
+> `~/.config/hypr/hornero-keybinds.lua`.
 > See also the [HorneroOS shortcut guide](https://horneroos.com/docs/desktop/shortcuts/).
 
 ## Historical Integration & Conflict Decisions
@@ -25,7 +26,7 @@ case by case:
 | `Super+Alt+Left` / `Right`   | Previous / next workspace                             | Unbound (`Super+Alt+H/L` are scrolling column moves)                                          | No       | **Integrated** (`hl.dsp.focus({ workspace = "e-1" })` / `"e+1"`), providing arrow-key workspace stepping alongside `Super+Tab` / `Super+Shift+Tab`.                                                                                                                                                                                                                                                                                     |
 | `Super+Ctrl+Left` / `Right`  | `next-workspace` (i3)                                 | `Super+Ctrl+Left/Right/Up/Down` = direct resize                                               | Yes      | **Kept HorneroOS**: direct window resizing on `Super+Ctrl+Arrows/HJKL` is canonical in HorneroOS.                                                                                                                                                                                                                                                                                                                                       |
 | `Super+L`                    | `movefocus, r` (`52780595~1`) and `lock` (`8a8c23fc`) | `Super+L` = Lock screen (`horneroctl shell ipc -- call lock lock`)                            | Yes      | **Kept HorneroOS**: `Super+L` is canonical lock across HorneroOS & Niri; duplicate focus-right caused both actions to fire (`HorneroOS/config#167`). Focus right remains `Super+Right`.                                                                                                                                                                                                                                                 |
-| `Super+O`                    | `horneroctl apps toggle dashboard --yes`              | Factory: `scrolloverview:overview, toggle`; Personal `keybindings-user.lua`: Dashboard toggle | Yes      | **Kept Factory + Personal Override**: factory keeps `Super+O` for `scrolloverview` (`Super+D` opens Dashboard), while personal `~/.config/hypr/hyprland.lua.d/keybindings-user.lua` unbinds and overrides `Super+O` for Dashboard toggle when desired.                                                                                                                                                                                  |
+| `Super+O`                    | `horneroctl apps toggle dashboard --yes`              | Factory: `scrolloverview:overview, toggle`                                                    | Yes      | **Kept HorneroOS**: factory `Super+O` toggles `scrolloverview` and `Super+D` opens Dashboard; the redundant personal `keybindings-user.lua` override was removed from `~/.dotfiles`.                                                                                                                                                                                                                                                       |
 | `Super+Ctrl+P`               | Dashboard / polybar toggle                            | Unbound (`Super+D` is Dashboard)                                                              | No       | **Rejected**: `Super+D` is the canonical HorneroOS Dashboard shortcut; avoid duplicate alias clutter.                                                                                                                                                                                                                                                                                                                                   |
 | `Super+V`                    | `horneroctl capture clipboard`                        | `hornero-clipboard`                                                                           | Yes      | **Kept HorneroOS**: `hornero-clipboard` wraps Hornero Shell clipboard with CLI fallback (`HorneroOS/config#202`).                                                                                                                                                                                                                                                                                                                       |
 | `Super+Shift+G`              | Interactive gaps (`gaps-interactive.sh`)              | In-process `helpers.gaps_interactive()`                                                       | No       | **Kept & Hardened**: runs in-process without blocking `os.execute` / `io.popen`.                                                                                                                                                                                                                                                                                                                                                        |
@@ -112,7 +113,7 @@ case by case:
 | `Super+Tab` / `Super+Alt+Right`      | Next workspace (`e+1`)                                                                         |
 | `Super+Shift+Tab` / `Super+Alt+Left` | Previous workspace (`e-1`)                                                                     |
 | `Super+Mouse Wheel Down/Up`          | Next / previous workspace (`e+1` / `e-1`)                                                      |
-| `Super+O`                            | Toggle ScrollOverview (factory); personal `keybindings-user.lua` overrides to Dashboard toggle |
+| `Super+O`                            | Toggle ScrollOverview (factory; `Super+D` opens Dashboard)                                     |
 
 ## Window to Workspace
 
@@ -199,5 +200,5 @@ case by case:
 ## Configuration Files
 
 - Factory bindings: `/etc/xdg/hypr/hyprland.lua.d/keybindings.lua`
-- Personal overrides: `~/.config/hypr/hyprland.lua.d/keybindings-user.lua`
+- Optional local overrides: `~/.config/hypr/hyprland.lua.d/keybindings-user.lua` (not tracked in `~/.dotfiles`)
 - Managed GUI remaps: `~/.config/hypr/hornero-keybinds.lua`

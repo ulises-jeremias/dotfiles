@@ -49,7 +49,7 @@ have_reaper() { pgrep -x reaper >/dev/null 2>&1; }
 wait_reaper_ports() {
 
 	for _ in $(seq 1 60); do
-		if pw-link -o 2>/dev/null | grep -qx 'REAPER:out1' && pw-link -i 2>/dev/null | grep -qx 'REAPER:in1'; then
+		if grep -qx 'REAPER:out1' < <(pw-link -o 2>/dev/null) && grep -qx 'REAPER:in1' < <(pw-link -i 2>/dev/null); then
 			return 0
 		fi
 		sleep 0.5
@@ -60,7 +60,7 @@ wait_reaper_ports() {
 # Idempotent link: create only if absent (a port can have several peers).
 ensure_link() {
 	local out="$1" in="$2"
-	if peers_of "$out" '->' | grep -qxF -- "$in"; then return 0; fi
+	if grep -qxF -- "$in" < <(peers_of "$out" '->'); then return 0; fi
 	pw-link "$out" "$in" 2>/dev/null || die "cannot link $out -> $in (is the port present?)"
 }
 
@@ -121,7 +121,7 @@ doctor_inputs() {
 	if [ "$peers" = "$MIC_IN" ]; then check ok "REAPER in1 = Input 1 mic ($MIC_IN)"; else check FAIL "REAPER in1 sources: ${peers:-none}"; fi
 	peers="$(peers_of REAPER:in2 '<-')"
 	if [ "$peers" = "$GUITAR_IN" ]; then check ok "REAPER in2 = Input 2 guitar DI ($GUITAR_IN)"; else check FAIL "REAPER in2 sources: ${peers:-none}"; fi
-	if pw-link -o 2>/dev/null | grep -qx "${BROWSER_OUT}:output_FL"; then
+	if grep -qx "${BROWSER_OUT}:output_FL" < <(pw-link -o 2>/dev/null); then
 		peers="$(peers_of REAPER:in3 '<-')"
 		if [ "$peers" = "${BROWSER_OUT}:output_FL" ]; then check ok "REAPER in3 = Browser Backing FL (${BROWSER_OUT}:output_FL)"; else check FAIL "REAPER in3 sources: ${peers:-none}"; fi
 		peers="$(peers_of REAPER:in4 '<-')"
@@ -143,9 +143,9 @@ doctor_outputs() {
 		fails=$((fails + 1))
 	fi; }
 	peers="$(peers_of REAPER:out1 '->')"
-	if printf '%s\n' "$peers" | grep -Eq "(${HEADPHONE_SINK_RE}):playback_FL\$"; then check ok "REAPER out1 -> monitor output FL"; else check FAIL "REAPER out1 not on the monitor output FL (peers: ${peers:-none})"; fi
+	if grep -Eq "(${HEADPHONE_SINK_RE}):playback_FL\$" <<< "$peers"; then check ok "REAPER out1 -> monitor output FL"; else check FAIL "REAPER out1 not on the monitor output FL (peers: ${peers:-none})"; fi
 	peers="$(peers_of REAPER:out2 '->')"
-	if printf '%s\n' "$peers" | grep -Eq "(${HEADPHONE_SINK_RE}):playback_FR\$"; then check ok "REAPER out2 -> monitor output FR"; else check FAIL "REAPER out2 not on the monitor output FR (peers: ${peers:-none})"; fi
+	if grep -Eq "(${HEADPHONE_SINK_RE}):playback_FR\$" <<< "$peers"; then check ok "REAPER out2 -> monitor output FR"; else check FAIL "REAPER out2 not on the monitor output FR (peers: ${peers:-none})"; fi
 	local stray
 	# Lesson mode legitimately adds the virtual-mic bus (EXTRA_OUT_RE); studio has none.
 	stray="$({
@@ -180,7 +180,7 @@ doctor_buses() {
 		peers_of "${DISCORD_CALL_OUT}:output_FR" '->'
 	} | grep -E 'REAPER|reaper_' || true)"
 	if [ -z "$peers" ]; then check ok "Discord Call output never reaches REAPER (no feedback)"; else check FAIL "Discord Call feeds: $peers"; fi
-	if pactl list short sources 2>/dev/null | grep -q 'reaper_lesson_mic'; then check ok "PipeWire source 'REAPER Lesson Mic' present"; else check FAIL "REAPER Lesson Mic missing (PipeWire config not loaded: log out and back in)"; fi
+	if grep -q 'reaper_lesson_mic' < <(pactl list short sources 2>/dev/null); then check ok "PipeWire source 'REAPER Lesson Mic' present"; else check FAIL "REAPER Lesson Mic missing (PipeWire config not loaded: log out and back in)"; fi
 	return "$fails"
 }
 
@@ -207,7 +207,7 @@ repair_links() {
 	done
 	ensure_link "$MIC_IN" "REAPER:in1"
 	ensure_link "$GUITAR_IN" "REAPER:in2"
-	if pw-link -o 2>/dev/null | grep -qx "${BROWSER_OUT}:output_FL" && pw-link -i 2>/dev/null | grep -qx 'REAPER:in3'; then
+	if grep -qx "${BROWSER_OUT}:output_FL" < <(pw-link -o 2>/dev/null) && grep -qx 'REAPER:in3' < <(pw-link -i 2>/dev/null); then
 		ensure_link "${BROWSER_OUT}:output_FL" "REAPER:in3"
 		ensure_link "${BROWSER_OUT}:output_FR" "REAPER:in4"
 	fi

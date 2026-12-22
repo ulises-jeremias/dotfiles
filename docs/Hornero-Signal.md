@@ -20,17 +20,16 @@ personal extension seams on top of the installed OS packages.
 
 ## What This Dotfiles Overlay Keeps
 
-- `home/dot_config/hypr/hyprland.lua.d/monitors-user.lua` and
-  `keybindings-user.lua`: the packaged Hyprland user extension seams loaded
-  after the `hornero-config` factory modules. Window rules managed via
-  `horneroctl hypr windows rules` live in `window-rules-user.lua` (not tracked
-  here).
-- Personal `horneroctl` profiles under `home/dot_config/hornero/profiles/`
+- No default Hyprland `*-user.lua` overrides are tracked in this repo:
+  HorneroOS factory `monitors.lua` and `keybindings.lua` apply cleanly out of
+  the box, and per-host `*-user.lua` or `window-rules-user.lua` hooks remain
+  available under `~/.config/hypr/hyprland.lua.d/` for local customization.
+- Personal `horneroctl` profiles under `home/dot_config/hornero/profile-bundles/`
   (for example `guitarra-discord-llamada`).
 - Minimal `home/dot_config/gtk-3.0/` user bookmarks; product `fontconfig`,
-  `fastfetch`, `kitty`, and wallpaper defaults were retired from this repo and
-  are owned exclusively by `hornero-config` (see
-  [Chezmoi Migration Ledger](Chezmoi-Migration-Ledger.md)).
+  `fastfetch`, `kitty`, `yazi`, `copyq`, `veasel/tui-theme`, pacman Python-tool
+  hooks, and wallpaper defaults were retired or promoted upstream to
+  `hornero-config` (see [Chezmoi Migration Ledger](Chezmoi-Migration-Ledger.md)).
 
 ## Personal Preferences: Where They Live
 

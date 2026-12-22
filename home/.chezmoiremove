@@ -43,3 +43,10 @@
 .local/share/fonts/feather.ttf
 .local/share/fonts/iosevka-nerd-font.ttf
 .local/share/hornero/wallpapers/README.md
+# Retired or promoted upstream (HorneroOS / veasel-serve):
+.config/veasel/tui-theme
+.config/copyq/copyq.conf
+.config/autostart/thunar-daemon.desktop
+.config/systemd/user/veasel-serve.service.d/path.conf
+.config/hypr/hyprland.lua.d/keybindings-user.lua
+.config/hypr/hyprland.lua.d/monitors-user.lua
