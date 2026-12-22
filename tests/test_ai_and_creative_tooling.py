@@ -854,12 +854,12 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         assert preset["preferred_model"]
         assert "-c" not in preset["cli_flags"], f"{pid} must not use -c protocol flag"
         assert all('"' not in flag for flag in preset["cli_flags"]), f"{pid} cli_flags must not embed quotes"
-    assert presets["architect"]["preferred_model"] == "claude-opus-5-5"
+    assert presets["architect"]["preferred_model"] == "claude-opus-5-6"
     assert presets["architect"]["cli_flags"] == ["--effort", "high"]
     assert presets["implementer"]["harness"] == "codex"
     assert presets["implementer"]["cli_flags"] == ["--config", "model_reasoning_effort=medium"]
     assert presets["reviewer"]["harness"] == "copilot-cli"
-    assert presets["reviewer"]["preferred_model"] == "claude-sonnet-5.5"
+    assert presets["reviewer"]["preferred_model"] == "claude-sonnet-5.6"
     assert presets["debugger"]["harness"] == "codex"
     assert presets["debugger"]["cli_flags"] == ["--config", "model_reasoning_effort=medium"]
     assert presets["technical-writer"]["harness"] == "claude-code"
@@ -869,15 +869,38 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     assert presets["ops-runner"]["harness"] == "muse"
     assert presets["ops-runner"]["preferred_model"] == "muse-spark-1.3"
 
-    # Verify 3 scheduled draft/report-only automations
+    # Verify 10 scheduled spawn_session automations covering all 7 projects
     autos = {a["id"]: a for a in personal_data["automations"]}
-    assert set(autos.keys()) == {"weekly-repo-health", "release-launch-pack-draft", "manifest-drift-check"}
+    expected_autos = {
+        "weekly-repo-health",
+        "release-launch-pack-draft",
+        "manifest-drift-check",
+        "oss-triage-veasel",
+        "oss-triage-vulpi",
+        "oss-triage-hornero-os",
+        "oss-triage-vlang-science",
+        "oss-triage-agent-toolkit",
+        "oss-triage-create-awesome-app",
+        "creative-social-hub-readiness",
+    }
+    assert set(autos.keys()) == expected_autos
     for aid, auto in autos.items():
         assert auto["enabled"] is True
         assert auto["trigger_kind"] == "cron"
+        assert auto["timezone"] == "UTC"
+        assert auto["mode"] == "spawn_session"
+        assert auto["permission_mode"] in ("ask", "accept-edits")
         assert auto["schedule"]
         assert auto["preset_id"] in presets
         assert auto["project_id"] in personal_projects
+    for pid in ("veasel", "vulpi", "hornero-os", "vlang-science", "agent-toolkit", "create-awesome-app"):
+        triage_auto = autos[f"oss-triage-{pid}"]
+        assert triage_auto["project_id"] == pid
+        assert triage_auto["preset_id"] == "reviewer"
+        assert triage_auto["permission_mode"] == "accept-edits"
+    assert autos["creative-social-hub-readiness"]["project_id"] == "creative-social-hub"
+    assert autos["creative-social-hub-readiness"]["preset_id"] == "creative-director"
+    assert autos["creative-social-hub-readiness"]["permission_mode"] == "accept-edits"
 
     # 1b. pelicano also excludes client-engineering and nanlabs while keeping all 7 canonical projects
     rendered_pelicano = json.loads(
@@ -1154,6 +1177,13 @@ def test_host_aware_veasel_templates_and_seeds():
     assert people["local-librarian"]["harness"] == "muse"
     assert people["local-librarian"]["preferred_provider"] == "muse"
     assert people["local-librarian"]["preferred_model"] == "muse-spark-1.3"
+    assert people["staff-architect"]["preferred_provider"] == "claude-code"
+    assert people["staff-architect"]["preferred_model"] == "claude-opus-5-6"
+    assert people["security-auditor"]["preferred_provider"] == "claude-code"
+    assert people["security-auditor"]["preferred_model"] == "claude-sonnet-5-6"
+    assert people["toolkit-curator"]["preferred_provider"] == "copilot-cli"
+    assert people["toolkit-curator"]["preferred_model"] == "claude-sonnet-5.6"
+    assert people["creative-director"]["preferred_model"] == "claude-fable-5-2"
     assert people["ui-craft-eng"]["preferred_model"] == "composer-2.5"
     assert people["swarm-worker"]["preferred_model"] == "gemini-4-hydrogen-low"
     assert people["av-producer"]["preferred_model"] == "gemini-4-neon-medium"
@@ -1249,11 +1279,11 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         encoding="utf-8",
     )
 
-    # Seed runtime-settings.json with zero/empty defaults plus a non-empty user override
+    # Seed runtime-settings.json with deprecated model + zero/empty defaults plus a non-empty user override
     (data_veasel / "runtime-settings.json").write_text(
         json.dumps(
             {
-                "architect_model": "",
+                "architect_model": "claude-opus-5-5",
                 "editor_model": "custom-editor-model",
                 "parent_token_budget": 0,
                 "child_token_budget": 0,
@@ -1339,7 +1369,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert "WARN: Veasel backend not reachable" in offline_proc.stderr
 
     rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
-    assert rt["architect_model"] == "claude-opus-5-5"
+    assert rt["architect_model"] == "claude-opus-5-6"
     assert rt["editor_model"] == "custom-editor-model"
     assert rt["parent_token_budget"] == 1200000
     assert rt["child_token_budget"] == 300000
@@ -1519,8 +1549,18 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert studio_patches["/v1/studios/creative-studio"]["mcp_refs"] == ["kdenlive-mcp", "blender-mcp"]
     assert studio_patches["/v1/studios/social-studio"]["default_policy"] == "ask"
     ap_posts = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/autopilots"]
-    assert len(ap_posts) == 3
-    assert all(item[3]["mode"] == "run_only" and item[3]["permission_mode"] == "ask" and item[3]["enabled"] is True for item in ap_posts)
+    assert len(ap_posts) == 10
+    assert all(
+        item[3]["mode"] == "spawn_session"
+        and item[3]["timezone"] == "UTC"
+        and item[3]["permission_mode"] in ("ask", "accept-edits")
+        and item[3]["enabled"] is True
+        for item in ap_posts
+    )
+    ap_by_name = {item[3]["name"]: item[3] for item in ap_posts}
+    assert ap_by_name["Veasel Multi-Repo OSS Issue Triage"]["permission_mode"] == "accept-edits"
+    assert ap_by_name["Veasel Manifest & Studio Drift Check"]["permission_mode"] == "ask"
+    assert ap_by_name["Release-to-Launch-Pack Draft Generator"]["permission_mode"] == "accept-edits"
     budget_posts = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/governance/budgets"]
     assert [(b[3]["scope_kind"], b[3]["scope_id"]) for b in budget_posts] == [
         ("org", "ulises"),
@@ -1531,7 +1571,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
 
     assert not any(item[0] == "POST" and item[1] in ("/v1/autopilots", "/v1/governance/budgets") for item in rerun_calls)
     ap_puts = [item for item in rerun_calls if item[0] == "PUT" and item[1].startswith("/v1/autopilots/")]
-    assert len(ap_puts) == 3
+    assert len(ap_puts) == 10
     budget_puts = [item for item in rerun_calls if item[0] == "PUT" and item[1] == "/v1/governance/budgets"]
     assert len(budget_puts) == 4
     assert all("id" in item[3] for item in budget_puts)
@@ -1548,7 +1588,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         (data_veasel / "runtime-settings.json").write_text(
             json.dumps(
                 {
-                    "architect_model": "",
+                    "architect_model": "claude-opus-4-6",
                     "parent_token_budget": 0,
                     "include_legacy_user_skill_roots": False,
                     "editor_model": "keep-me",
@@ -1566,7 +1606,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
             check=True,
         )
         jq_rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
-        assert jq_rt["architect_model"] == "claude-opus-5-5"
+        assert jq_rt["architect_model"] == "claude-opus-5-6"
         assert jq_rt["editor_model"] == "keep-me"
         assert jq_rt["parent_token_budget"] == 1200000
         assert jq_rt["include_legacy_user_skill_roots"] is True

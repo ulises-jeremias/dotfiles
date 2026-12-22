@@ -22,7 +22,7 @@ WORKSPACE_DIR="${VEASEL_WORKSPACE_DIR:-${HOME}/.ai-workspace}"
 VEASEL_PORT="${VEASEL_PORT:-4097}"
 
 EXECUTION_POLICY_DEFAULT='{"allow_auto_edit":true,"allow_autonomous":false,"default_policy":"auto-edit"}'
-RUNTIME_SETTINGS_DEFAULT='{"sandbox_provider":"os","shell_sandbox_network":"allow","mcp_stdio_sandbox":"auto","architect_model":"claude-opus-5-5","editor_model":"gpt-6-sol","prompt_caching":true,"session_compaction_summarizer":true,"parent_token_budget":1200000,"child_token_budget":300000,"parent_cost_budget_usd":15.0,"child_cost_budget_usd":2.5,"allow_unpriced_models":true,"mcp_lazy_discovery":true,"mcp_lazy_threshold":16,"exthost_runtime":"auto","include_legacy_user_skill_roots":true}'
+RUNTIME_SETTINGS_DEFAULT='{"sandbox_provider":"os","shell_sandbox_network":"allow","mcp_stdio_sandbox":"auto","architect_model":"claude-opus-5-6","editor_model":"gpt-6-sol","prompt_caching":true,"session_compaction_summarizer":true,"parent_token_budget":1200000,"child_token_budget":300000,"parent_cost_budget_usd":15.0,"child_cost_budget_usd":2.5,"allow_unpriced_models":true,"mcp_lazy_discovery":true,"mcp_lazy_threshold":16,"exthost_runtime":"auto","include_legacy_user_skill_roots":true}'
 
 usage() {
   cat <<'EOF'
@@ -146,6 +146,10 @@ UPGRADE_ZERO_KEYS = {
     "include_legacy_user_skill_roots",
 }
 
+DEPRECATED_MODEL_VALUES = {
+    "architect_model": {"claude-opus-5-5", "claude-opus-4-6", "claude-opus-4-5"},
+}
+
 try:
     existing = json.loads(target_path.read_text(encoding="utf-8"))
 except Exception:
@@ -160,7 +164,14 @@ if upgrade_zeros:
         if key not in defaults:
             continue
         val = merged.get(key)
-        if val is None or val == "" or val is False or (isinstance(val, (int, float)) and not isinstance(val, bool) and val == 0):
+        deprecated = DEPRECATED_MODEL_VALUES.get(key, set())
+        if (
+            val is None
+            or val == ""
+            or val is False
+            or (isinstance(val, (int, float)) and not isinstance(val, bool) and val == 0)
+            or (isinstance(val, str) and val in deprecated)
+        ):
             merged[key] = defaults[key]
 
 if merged == existing:
@@ -190,7 +201,7 @@ PY
             "include_legacy_user_skill_roots"
           ) as $k (
             .;
-            if (.[$k] == "" or .[$k] == 0 or .[$k] == false or .[$k] == null) then
+            if (.[$k] == "" or .[$k] == 0 or .[$k] == false or .[$k] == null or ($k == "architect_model" and (.[$k] == "claude-opus-5-5" or .[$k] == "claude-opus-4-6" or .[$k] == "claude-opus-4-5"))) then
               .[$k] = $defaults[$k]
             else
               .
@@ -852,14 +863,19 @@ if manifest_file.is_file():
         for auto in automations:
             if not isinstance(auto, dict) or not auto.get("name"):
                 continue
+            mode = (auto.get("mode") or "spawn_session").strip()
+            permission_mode = (auto.get("permission_mode") or "").strip()
+            if not permission_mode:
+                permission_mode = "ask"
+            timezone = (auto.get("timezone") or "UTC").strip()
             ap_payload = {
                 "project_id": auto.get("project_id", ""),
                 "name": auto["name"],
                 "trigger_kind": auto.get("trigger_kind") or "cron",
                 "cron_expr": auto.get("schedule", ""),
-                "timezone": "UTC",
-                "mode": "run_only",
-                "permission_mode": "ask",
+                "timezone": timezone,
+                "mode": mode,
+                "permission_mode": permission_mode,
                 "prompt": auto.get("prompt", ""),
                 "preset_id": auto.get("preset_id", ""),
                 "max_runs_per_hour": 4,

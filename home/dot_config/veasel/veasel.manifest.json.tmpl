@@ -928,7 +928,7 @@
       "system_prompt": "You are a pragmatic staff software architect. Prioritize simplicity, explicit contracts, and clear ownership boundaries.",
       "harness": "claude-code",
       "preferred_provider": "claude-code",
-      "preferred_model": "claude-opus-5-5",
+      "preferred_model": "claude-opus-5-6",
       "cli_flags": [
         "--effort",
         "high"
@@ -1014,7 +1014,7 @@
       "system_prompt": "You are a strict evidence-based code and security reviewer. Report concrete findings with file and line references.",
       "harness": "copilot-cli",
       "preferred_provider": "copilot-cli",
-      "preferred_model": "claude-sonnet-5.5", "cli_flags": [],
+      "preferred_model": "claude-sonnet-5.6", "cli_flags": [],
       "skills": [
         "deep-review"
       ],
@@ -1043,7 +1043,10 @@
       "project_id": "creative-social-hub",
       "name": "Weekly Repo & CI Health Report",
       "schedule": "0 9 * * 1",
+      "timezone": "UTC",
       "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "ask",
       "prompt": "Run a read-only weekly audit of personal repository CI runs, stale branches, and lint health under creative-social-hub and personal OSS projects (excluding nanlabs/*, skypiea*, and .audit-private). Write a concise report-only summary artifact; never merge, push, or publish.",
       "preset_id": "ops-runner",
       "enabled": true
@@ -1053,7 +1056,10 @@
       "project_id": "creative-social-hub",
       "name": "Release-to-Launch-Pack Draft Generator",
       "schedule": "0 10 * * 2,5",
+      "timezone": "UTC",
       "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
       "prompt": "Summarize merged personal and OSS releases into draft launch-pack artifacts inside ~/CreativeStudio/social-drafts for creative-social-hub only. Enforce require_approval=true, auto_reply_enabled=false, blocked_patterns [nanlabs/*, skypiea*, .audit-private], and zero em-dashes; never auto-publish.",
       "preset_id": "creative-director",
       "enabled": true
@@ -1063,9 +1069,103 @@
       "project_id": "agent-toolkit",
       "name": "Veasel Manifest & Studio Drift Check",
       "schedule": "0 8 * * *",
+      "timezone": "UTC",
       "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "ask",
       "prompt": "Compare live veasel studios doctor checks, veasel mcp list, and plugin link scopes against ~/.config/veasel/veasel.manifest.json in read-only report mode. Report any drift or duplicate MCPs without mutating live config.",
       "preset_id": "ops-runner",
+      "enabled": true
+    },
+    {
+      "id": "oss-triage-veasel",
+      "project_id": "veasel",
+      "name": "Veasel Multi-Repo OSS Issue Triage",
+      "schedule": "0 11 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project veasel via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude all private client repositories, names, and domains (nanlabs, skypiea, .audit-private).",
+      "preset_id": "reviewer",
+      "enabled": true
+    },
+    {
+      "id": "oss-triage-vulpi",
+      "project_id": "vulpi",
+      "name": "Vulpi Multi-Repo OSS Issue Triage",
+      "schedule": "15 11 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vulpi via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude all private client repositories, names, and domains (nanlabs, skypiea, .audit-private).",
+      "preset_id": "reviewer",
+      "enabled": true
+    },
+    {
+      "id": "oss-triage-hornero-os",
+      "project_id": "hornero-os",
+      "name": "HorneroOS Multi-Repo OSS Issue Triage",
+      "schedule": "30 11 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project hornero-os via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create new HorneroOS issues, never touch release, signing, ISO, or AUR issues, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude all private client repositories, names, and domains (nanlabs, skypiea, .audit-private).",
+      "preset_id": "reviewer",
+      "enabled": true
+    },
+    {
+      "id": "oss-triage-vlang-science",
+      "project_id": "vlang-science",
+      "name": "Vlang Science Multi-Repo OSS Issue Triage",
+      "schedule": "45 11 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vlang-science via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise answers only when certain (prefer skipping over guessing on community V issues). Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude all private client repositories, names, and domains (nanlabs, skypiea, .audit-private).",
+      "preset_id": "reviewer",
+      "enabled": true
+    },
+    {
+      "id": "oss-triage-agent-toolkit",
+      "project_id": "agent-toolkit",
+      "name": "Agent Toolkit Multi-Repo OSS Issue Triage",
+      "schedule": "0 12 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project agent-toolkit via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create tags or releases, never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude all private client repositories, names, and domains (nanlabs, skypiea, .audit-private).",
+      "preset_id": "reviewer",
+      "enabled": true
+    },
+    {
+      "id": "oss-triage-create-awesome-app",
+      "project_id": "create-awesome-app",
+      "name": "Create Awesome App Multi-Repo OSS Issue Triage",
+      "schedule": "15 12 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Run daily multi-repo OSS issue triage across all 25 repositories listed in <veasel_project_context> for project create-awesome-app via GitHub API (gh api / gh issue). Inspect open issues across Node, Python, Rust, and Vlang org repos, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude all private client repositories, names, and domains (nanlabs, skypiea, .audit-private).",
+      "preset_id": "reviewer",
+      "enabled": true
+    },
+    {
+      "id": "creative-social-hub-readiness",
+      "project_id": "creative-social-hub",
+      "name": "Creative Studio Draft & Release Readiness",
+      "schedule": "30 12 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Audit ~/CreativeStudio drafts, assets, and recent personal OSS release/triage readiness across veasel, vulpi, hornero-os, vlang-science, agent-toolkit, and create-awesome-app, and write concise local draft readiness notes in ~/CreativeStudio/social-drafts/. Enforce require_approval=true, auto_reply_enabled=false, zero external social posts, zero em-dashes, and strictly exclude all private client repositories, names, and domains (nanlabs, skypiea, .audit-private).",
+      "preset_id": "creative-director",
       "enabled": true
     }
   ]
