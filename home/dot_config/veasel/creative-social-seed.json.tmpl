@@ -1,6 +1,12 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
 {{- $personal := and (hasKey . "personal") .personal -}}
 {{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
-{{- if and $personal (not $ephemeral) -}}
+{{- if and $personal (not $ephemeral) (ne $hostname "hornero") -}}
 {
   "schema_version": 1,
   "project_id": "creative-social-hub",

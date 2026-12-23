@@ -23,7 +23,20 @@
   "tailscale_serve_hint": "tailscale serve --bg 4097",
   "runner_labels": [],
   "offline_fallback": true,
-  "nanlabs_isolated": false
+  "nanlabs_isolated": false,
+  "personal_projects_enabled": true,
+  "personal_automations_enabled": true,
+  "enabled_studios": [
+    "engineering",
+    "research",
+    "personal-ops",
+    "social-studio"
+  ],
+  "disabled_studios": [
+    "creative-studio"
+  ],
+  "creative_mcps_enabled": false,
+  "social_seed_enabled": true
 }
 {{-   else if eq $hostname "pelicano" }}
 {
@@ -39,7 +52,19 @@
     "personal"
   ],
   "offline_fallback": true,
-  "nanlabs_isolated": false
+  "nanlabs_isolated": false,
+  "personal_projects_enabled": true,
+  "personal_automations_enabled": false,
+  "enabled_studios": [
+    "engineering",
+    "creative-studio",
+    "social-studio",
+    "research",
+    "personal-ops"
+  ],
+  "disabled_studios": [],
+  "creative_mcps_enabled": true,
+  "social_seed_enabled": true
 }
 {{-   else if eq $hostname "hornero" }}
 {
@@ -54,7 +79,20 @@
     "nanlabs"
   ],
   "offline_fallback": true,
-  "nanlabs_isolated": true
+  "nanlabs_isolated": true,
+  "personal_projects_enabled": false,
+  "personal_automations_enabled": false,
+  "enabled_studios": [
+    "engineering",
+    "research"
+  ],
+  "disabled_studios": [
+    "creative-studio",
+    "social-studio",
+    "personal-ops"
+  ],
+  "creative_mcps_enabled": false,
+  "social_seed_enabled": false
 }
 {{-   else }}
 {
@@ -65,7 +103,20 @@
   "serve_port": 4097,
   "runner_labels": [],
   "offline_fallback": true,
-  "nanlabs_isolated": {{ $nanlabs }}
+  "nanlabs_isolated": {{ $nanlabs }},
+  "personal_projects_enabled": true,
+  "personal_automations_enabled": false,
+  "enabled_studios": [
+    "engineering",
+    "research",
+    "personal-ops"
+  ],
+  "disabled_studios": [
+    "creative-studio",
+    "social-studio"
+  ],
+  "creative_mcps_enabled": false,
+  "social_seed_enabled": false
 }
 {{-   end }}
 {{ end -}}

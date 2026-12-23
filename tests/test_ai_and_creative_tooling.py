@@ -895,7 +895,9 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     assert autos["creative-social-hub-readiness"]["preset_id"] == "creative-director"
     assert autos["creative-social-hub-readiness"]["permission_mode"] == "accept-edits"
 
-    # 1b. pelicano also excludes client-engineering and nanlabs while keeping all 7 canonical projects
+    # 1b. pelicano excludes client-engineering and nanlabs, keeps all 7 canonical projects,
+    #     and keeps all 10 personal automations present for manual trigger with enabled=false
+    #     so pelicano never duplicates cron runs with colibri.
     rendered_pelicano = json.loads(
         _render_template(
             rel,
@@ -904,8 +906,13 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     )
     assert "client-engineering" not in {g["id"] for g in rendered_pelicano["project_groups"]}
     assert set(p["id"] for p in rendered_pelicano["projects"]) == set(expected_seven)
+    pelicano_autos = {a["id"]: a for a in rendered_pelicano["automations"]}
+    assert set(pelicano_autos.keys()) == expected_autos
+    assert all(auto["enabled"] is False for auto in pelicano_autos.values())
 
-    # 2. nanlabsToolkit = true (work host like hornero)
+    # 2. nanlabsToolkit = true (work host like hornero):
+    #    omits all 7 personal projects and 10 personal automations, preserves client-engineering
+    #    group + nanlabs project + all 7 engineering presets.
     rendered_work = _render_template(
         rel,
         {
@@ -921,26 +928,35 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     work_groups = {g["id"] for g in work_data["project_groups"]}
     work_projects = {p["id"] for p in work_data["projects"]}
 
-    assert "client-engineering" in work_groups
-    assert "nanlabs" in work_projects
-    for expected_id in expected_seven:
-        assert expected_id in work_projects
+    assert work_groups == {"client-engineering"}
+    assert work_projects == {"nanlabs"}
+    for personal_id in expected_seven:
+        assert personal_id not in work_projects
+    assert work_data["automations"] == []
+    assert set(p["id"] for p in work_data["presets"]) == set(presets.keys())
+    assert "ollama" not in rendered_work.lower()
 
     # 3. Static config fallback without nanlabsToolkit key
     legacy_hornero = json.loads(
         _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "hornero"})
     )
-    assert "nanlabs" in {p["id"] for p in legacy_hornero["projects"]}
+    assert {g["id"] for g in legacy_hornero["project_groups"]} == {"client-engineering"}
+    assert {p["id"] for p in legacy_hornero["projects"]} == {"nanlabs"}
+    assert legacy_hornero["automations"] == []
 
     legacy_colibri = json.loads(
         _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "colibri"})
     )
     assert "nanlabs" not in {p["id"] for p in legacy_colibri["projects"]}
+    assert len(legacy_colibri["automations"]) == 10
+    assert all(a["enabled"] is True for a in legacy_colibri["automations"])
 
     legacy_pelicano = json.loads(
         _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "pelicano"})
     )
     assert "nanlabs" not in {p["id"] for p in legacy_pelicano["projects"]}
+    assert len(legacy_pelicano["automations"]) == 10
+    assert all(a["enabled"] is False for a in legacy_pelicano["automations"])
 
     # 4. Special characters in homeDir are JSON-encoded safely via toJson
     special_home = r'/home/a"b\c'
@@ -1101,6 +1117,12 @@ def test_host_aware_veasel_templates_and_seeds():
     assert colibri["serve_port"] == 4097
     assert colibri["tailscale_serve_hint"] == "tailscale serve --bg 4097"
     assert colibri["nanlabs_isolated"] is False
+    assert colibri["personal_projects_enabled"] is True
+    assert colibri["personal_automations_enabled"] is True
+    assert colibri["enabled_studios"] == ["engineering", "research", "personal-ops", "social-studio"]
+    assert colibri["disabled_studios"] == ["creative-studio"]
+    assert colibri["creative_mcps_enabled"] is False
+    assert colibri["social_seed_enabled"] is True
 
     pelicano_raw = _render_template(
         host_rel,
@@ -1113,6 +1135,18 @@ def test_host_aware_veasel_templates_and_seeds():
     assert "hub_url_hint" not in pelicano
     assert pelicano["offline_fallback"] is True
     assert pelicano["nanlabs_isolated"] is False
+    assert pelicano["personal_projects_enabled"] is True
+    assert pelicano["personal_automations_enabled"] is False
+    assert pelicano["enabled_studios"] == [
+        "engineering",
+        "creative-studio",
+        "social-studio",
+        "research",
+        "personal-ops",
+    ]
+    assert pelicano["disabled_studios"] == []
+    assert pelicano["creative_mcps_enabled"] is True
+    assert pelicano["social_seed_enabled"] is True
 
     # Also verify fallback to .chezmoi.hostname when top-level .hostname is absent (clean config)
     pelicano_fallback = json.loads(
@@ -1135,6 +1169,12 @@ def test_host_aware_veasel_templates_and_seeds():
     assert hornero["runner_labels"] == ["work", "hornero-qa", "nanlabs"]
     assert "hub_url_hint" not in hornero
     assert hornero["nanlabs_isolated"] is True
+    assert hornero["personal_projects_enabled"] is False
+    assert hornero["personal_automations_enabled"] is False
+    assert hornero["enabled_studios"] == ["engineering", "research"]
+    assert hornero["disabled_studios"] == ["creative-studio", "social-studio", "personal-ops"]
+    assert hornero["creative_mcps_enabled"] is False
+    assert hornero["social_seed_enabled"] is False
 
     assert _render_template(host_rel, {"hostname": "colibri", "personal": False, "ephemeral": False}).strip() == ""
     assert _render_template(host_rel, {"hostname": "colibri", "personal": True, "ephemeral": True}).strip() == ""
@@ -1210,6 +1250,7 @@ def test_host_aware_veasel_templates_and_seeds():
     ]
     assert all(m["pinned"] is True for m in memories)
     assert _render_template(creative_rel, {"personal": False, "ephemeral": False}).strip() == ""
+    assert _render_template(creative_rel, {"hostname": "hornero", "personal": True, "ephemeral": False}).strip() == ""
 
     # 4. systemd veasel-serve PATH drop-in was promoted upstream to veasel-serve.service
     assert not (ROOT / "home/dot_config/systemd/user/veasel-serve.service.d/path.conf.tmpl").exists()
@@ -1538,7 +1579,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         item[3]["mode"] == "spawn_session"
         and item[3]["timezone"] == "UTC"
         and item[3]["permission_mode"] in ("plan", "accept-edits")
-        and item[3]["enabled"] is True
+        and item[3]["enabled"] is False
         for item in ap_posts
     )
     ap_by_name = {item[3]["name"]: item[3] for item in ap_posts}
@@ -1595,6 +1636,237 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         assert jq_rt["editor_model"] == "keep-me"
         assert jq_rt["parent_token_budget"] == 1200000
         assert jq_rt["include_legacy_user_skill_roots"] is True
+
+
+def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
+    import http.server
+    import threading
+
+    script = ROOT / "home/dot_local/bin/executable_dots-veasel-sync"
+
+    def run_host_sync(
+        host: str,
+        *,
+        nanlabs_toolkit: bool,
+        seed_stale_creative: bool = False,
+        seed_client_overlay: bool = False,
+        initial_autopilots: list[dict] | None = None,
+    ):
+        host_root = tmp_path / host
+        fake_home = host_root / "home"
+        fake_bin = host_root / "bin"
+        config_veasel = fake_home / ".config" / "veasel"
+        xdg_data = host_root / "xdg-data"
+        data_veasel = xdg_data / "veasel"
+        config_veasel.mkdir(parents=True)
+        data_veasel.mkdir(parents=True)
+        fake_bin.mkdir()
+
+        manifest_text = _render_template(
+            "home/dot_config/veasel/veasel.manifest.json.tmpl",
+            {
+                "chezmoi": {"homeDir": str(fake_home), "hostname": host},
+                "hostname": host,
+                "nanlabsToolkit": nanlabs_toolkit,
+            },
+        )
+        (config_veasel / "veasel.manifest.json").write_text(manifest_text, encoding="utf-8")
+        (config_veasel / "host-profile.json").write_text(
+            _render_template(
+                "home/dot_config/veasel/host-profile.json.tmpl",
+                {"chezmoi": {"hostname": host}, "hostname": host, "personal": True, "ephemeral": False},
+            ),
+            encoding="utf-8",
+        )
+        (config_veasel / "people.seed.json").write_text(
+            _render_template("home/dot_config/veasel/people.seed.json.tmpl", {"personal": True, "ephemeral": False}),
+            encoding="utf-8",
+        )
+        creative_seed_text = _render_template(
+            "home/dot_config/veasel/creative-social-seed.json.tmpl",
+            {"hostname": host, "personal": True, "ephemeral": False},
+        )
+        if creative_seed_text.strip():
+            (config_veasel / "creative-social-seed.json").write_text(creative_seed_text, encoding="utf-8")
+        elif seed_stale_creative:
+            (config_veasel / "creative-social-seed.json").write_text(
+                _render_template(
+                    "home/dot_config/veasel/creative-social-seed.json.tmpl",
+                    {"hostname": "pelicano", "personal": True, "ephemeral": False},
+                ),
+                encoding="utf-8",
+            )
+
+        if seed_client_overlay:
+            (data_veasel / "client-engineering.manifest.json").write_text(
+                json.dumps({"schema_version": 1, "projects": [{"id": "local-client-demo", "group_id": "client-engineering"}]}),
+                encoding="utf-8",
+            )
+
+        # Pre-seed an engineering MCP server to verify non-creative hosts do not inject creative MCPs
+        (data_veasel / "mcp-servers.json").write_text(
+            json.dumps({"servers": {"eng-mcp": {"transport": "stdio", "command": "eng-mcp"}}}),
+            encoding="utf-8",
+        )
+
+        unified_plugins = xdg_data / "agent-toolkits" / "agent-toolkit" / "plugins"
+        for p_name in (
+            "agent-toolkit-core",
+            "agent-toolkit-agents",
+            "agent-toolkit-craft",
+            "agent-toolkit-forge",
+            "agent-toolkit-creative-studio",
+            "agent-toolkit-social-studio",
+        ):
+            (unified_plugins / p_name).mkdir(parents=True)
+
+        call_log = host_root / "veasel_calls.log"
+        _install_fake_cli(fake_bin, "veasel", call_log)
+
+        recorded = []
+        state = {"autopilots": list(initial_autopilots or []), "budgets": []}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, format, *args):
+                return
+
+            def _send_json(self, code: int, payload: dict):
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                if self.path == "/v1/health":
+                    self._send_json(200, {"healthy": True, "status": "ok"})
+                    return
+                if self.path == "/v1/autopilots":
+                    self._send_json(200, {"autopilots": state["autopilots"]})
+                    return
+                if self.path == "/v1/governance/budgets":
+                    self._send_json(200, {"ok": True, "policies": state["budgets"]})
+                    return
+                self.send_response(404)
+                self.end_headers()
+
+            def _handle_write(self, method: str):
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length).decode("utf-8") if length else "{}"
+                data = json.loads(raw)
+                recorded.append((method, self.path, data))
+                if method == "PUT" and self.path.startswith("/v1/people/"):
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                self._send_json(200, {"ok": True})
+
+            def do_PUT(self):
+                self._handle_write("PUT")
+
+            def do_POST(self):
+                self._handle_write("POST")
+
+            def do_PATCH(self):
+                self._handle_write("PATCH")
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            (data_veasel / "api-token").write_text("test-local-token-only\n", encoding="utf-8")
+            env = {
+                "HOME": str(fake_home),
+                "XDG_CONFIG_HOME": str(fake_home / ".config"),
+                "XDG_DATA_HOME": str(xdg_data),
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+                "VEASEL_PORT": str(port),
+            }
+            proc = subprocess.run(
+                ["bash", str(script), "--apply-only"],
+                env=env,
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            assert "WARN:" not in proc.stderr
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        return {
+            "home": fake_home,
+            "data_veasel": data_veasel,
+            "veasel_calls": call_log.read_text(encoding="utf-8").splitlines(),
+            "recorded": recorded,
+        }
+
+    # 1. colibri (hub): 10 enabled automations, social-studio draft-only, creative-studio disabled, no creative MCPs
+    colibri = run_host_sync("colibri", nanlabs_toolkit=False)
+    colibri_ap_posts = [d for m, p, d in colibri["recorded"] if m == "POST" and p == "/v1/autopilots"]
+    assert len(colibri_ap_posts) == 10
+    assert all(ap["enabled"] is True for ap in colibri_ap_posts)
+    colibri_studios = {p: d for m, p, d in colibri["recorded"] if m == "PATCH" and p.startswith("/v1/studios/")}
+    assert colibri_studios["/v1/studios/engineering"]["enabled"] is True
+    assert colibri_studios["/v1/studios/research"]["enabled"] is True
+    assert colibri_studios["/v1/studios/personal-ops"]["enabled"] is True
+    assert colibri_studios["/v1/studios/social-studio"]["enabled"] is True
+    assert colibri_studios["/v1/studios/creative-studio"]["enabled"] is False
+    assert "veasel studios disable creative-studio" in colibri["veasel_calls"]
+    assert not any("agent-toolkit-creative-studio" in c for c in colibri["veasel_calls"])
+    assert any("agent-toolkit-social-studio" in c for c in colibri["veasel_calls"])
+    colibri_mcps = json.loads((colibri["data_veasel"] / "mcp-servers.json").read_text(encoding="utf-8"))["servers"]
+    assert set(colibri_mcps.keys()) == {"eng-mcp"}
+    assert any(m == "PUT" and p == "/v1/social-policy" for m, p, _ in colibri["recorded"])
+
+    # 2. hornero (work-spoke): 0 personal projects/automations, client-engineering overlay applied,
+    #    engineering+research only, no creative/social seeding or creative MCPs, disables stale personal autopilots.
+    hornero = run_host_sync(
+        "hornero",
+        nanlabs_toolkit=True,
+        seed_stale_creative=True,
+        seed_client_overlay=True,
+        initial_autopilots=[
+            {"id": "stale-oss", "project_id": "veasel", "name": "Veasel Multi-Repo OSS Issue Triage", "enabled": True},
+            {"id": "client-job", "project_id": "local-client-demo", "name": "Client CI Check", "enabled": True},
+        ],
+    )
+    assert f"veasel manifest apply {hornero['data_veasel'] / 'client-engineering.manifest.json'}" in hornero["veasel_calls"]
+    assert not (hornero["home"] / "CreativeStudio").exists()
+    assert not (hornero["home"] / "Videos").exists()
+    hornero_mcps = json.loads((hornero["data_veasel"] / "mcp-servers.json").read_text(encoding="utf-8"))["servers"]
+    assert set(hornero_mcps.keys()) == {"eng-mcp"}
+    assert "veasel studios enable engineering" in hornero["veasel_calls"]
+    assert "veasel studios enable research" in hornero["veasel_calls"]
+    assert "veasel studios disable creative-studio" in hornero["veasel_calls"]
+    assert "veasel studios disable social-studio" in hornero["veasel_calls"]
+    assert not any("agent-toolkit-creative-studio" in c for c in hornero["veasel_calls"])
+    assert not any("agent-toolkit-social-studio" in c for c in hornero["veasel_calls"])
+    assert not any(p == "/v1/social-policy" for _, p, _ in hornero["recorded"])
+    assert not any("/memories" in p for _, p, _ in hornero["recorded"])
+    hornero_studios = {p: d for m, p, d in hornero["recorded"] if m == "PATCH" and p.startswith("/v1/studios/")}
+    assert hornero_studios["/v1/studios/engineering"]["enabled"] is True
+    assert hornero_studios["/v1/studios/research"]["enabled"] is True
+    assert hornero_studios["/v1/studios/creative-studio"]["enabled"] is False
+    assert hornero_studios["/v1/studios/social-studio"]["enabled"] is False
+    assert hornero_studios["/v1/studios/personal-ops"]["enabled"] is False
+    assert not any(m == "POST" and p == "/v1/autopilots" for m, p, _ in hornero["recorded"])
+    ap_puts = [(p, d) for m, p, d in hornero["recorded"] if m == "PUT" and p.startswith("/v1/autopilots/")]
+    assert ap_puts == [
+        (
+            "/v1/autopilots/stale-oss",
+            {"project_id": "veasel", "name": "Veasel Multi-Repo OSS Issue Triage", "enabled": False},
+        )
+    ]
+    # Verify People disk records on hornero: 14 files, no top-level "harness" field
+    people_dir = hornero["home"] / ".ai-workspace" / "people"
+    people_files = sorted(people_dir.glob("*.json"))
+    assert len(people_files) == 14
+    for pf in people_files:
+        rec = json.loads(pf.read_text(encoding="utf-8"))
+        assert "harness" not in rec
 
 
 def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():

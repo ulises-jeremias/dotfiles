@@ -10,16 +10,21 @@
 {{- else if eq $hostname "hornero" -}}
 {{-   $nanlabs = true -}}
 {{- end -}}
+{{- $isHub := eq $hostname "colibri" -}}
+{{- $isWorkSpoke := eq $hostname "hornero" -}}
+{{- $includePersonal := not $isWorkSpoke -}}
+{{- $enablePersonalAutomations := $isHub -}}
 {
   "schema_version": 1,
   "project_groups": [
-{{- if $nanlabs }}
+{{- if or $nanlabs $isWorkSpoke }}
     {
       "id": "client-engineering",
       "name": "Private Client Engineering",
       "description": "Private client/work engineering repositories (excluded from social/public)"
-    },
+    }{{ if $includePersonal }},{{ end }}
 {{- end }}
+{{- if $includePersonal }}
     {
       "id": "core-platforms",
       "name": "Core Platforms & Research",
@@ -35,8 +40,10 @@
       "name": "Personal Workstation & Brand",
       "description": "Ulises workstation, dotfiles, agentic harness, and personal site"
     }
+{{- end }}
   ],
   "projects": [
+{{- if $includePersonal }}
     {
       "id": "agent-toolkit",
       "name": "Agent Toolkit & Workstation",
@@ -517,73 +524,6 @@
         ".audit-private"
       ]
     },
-{{- if $nanlabs }}
-    {
-      "id": "nanlabs",
-      "name": "NaNLABS Engineering",
-      "target": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/backend-reference" .chezmoi.homeDir | toJson }},
-      "kind": "engineering",
-      "group_id": "client-engineering",
-      "public_visibility": "private",
-      "memory_enabled": false,
-      "memory_file_sync": false,
-      "repositories": [
-        {
-          "name": "aws-glue-etl-boilerplate",
-          "owner": "nanlabs",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/aws-glue-etl-boilerplate" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/nanlabs/aws-glue-etl-boilerplate.git"
-        },
-        {
-          "name": "backend-reference",
-          "owner": "nanlabs",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/backend-reference" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/nanlabs/backend-reference.git"
-        },
-        {
-          "name": "devops-reference",
-          "owner": "nanlabs",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/devops-reference" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/nanlabs/devops-reference.git"
-        },
-        {
-          "name": "frontend-reference",
-          "owner": "nanlabs",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/frontend-reference" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/nanlabs/frontend-reference.git"
-        },
-        {
-          "name": "internal-workstation",
-          "owner": "nanlabs",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/internal-workstation" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/nanlabs/internal-workstation.git"
-        },
-        {
-          "name": "terraform-modules",
-          "owner": "nanlabs",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/terraform-modules" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/nanlabs/terraform-aws-modules.git"
-        }
-      ],
-      "directories": [],
-      "permission_scope": [
-        "repository.read",
-        "repository.write",
-        "workspace.read"
-      ],
-      "denied_patterns": [
-        "nanlabs",
-        "skypiea",
-        ".audit-private"
-      ]
-    },
-{{- end }}
     {
       "id": "veasel",
       "name": "Veasel Labs",
@@ -917,7 +857,75 @@
         "skypiea",
         ".audit-private"
       ]
+    }{{ if $nanlabs }},{{ end }}
+{{- end }}
+{{- if $nanlabs }}
+    {
+      "id": "nanlabs",
+      "name": "NaNLABS Engineering",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/backend-reference" .chezmoi.homeDir | toJson }},
+      "kind": "engineering",
+      "group_id": "client-engineering",
+      "public_visibility": "private",
+      "memory_enabled": false,
+      "memory_file_sync": false,
+      "repositories": [
+        {
+          "name": "aws-glue-etl-boilerplate",
+          "owner": "nanlabs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/aws-glue-etl-boilerplate" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/nanlabs/aws-glue-etl-boilerplate.git"
+        },
+        {
+          "name": "backend-reference",
+          "owner": "nanlabs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/backend-reference" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/nanlabs/backend-reference.git"
+        },
+        {
+          "name": "devops-reference",
+          "owner": "nanlabs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/devops-reference" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/nanlabs/devops-reference.git"
+        },
+        {
+          "name": "frontend-reference",
+          "owner": "nanlabs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/frontend-reference" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/nanlabs/frontend-reference.git"
+        },
+        {
+          "name": "internal-workstation",
+          "owner": "nanlabs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/internal-workstation" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/nanlabs/internal-workstation.git"
+        },
+        {
+          "name": "terraform-modules",
+          "owner": "nanlabs",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/nanlabs/terraform-modules" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/nanlabs/terraform-aws-modules.git"
+        }
+      ],
+      "directories": [],
+      "permission_scope": [
+        "repository.read",
+        "repository.write",
+        "workspace.read"
+      ],
+      "denied_patterns": [
+        "nanlabs",
+        "skypiea",
+        ".audit-private"
+      ]
     }
+{{- end }}
   ],
   "presets": [
     {
@@ -1038,6 +1046,7 @@
     }
   ],
   "automations": [
+{{- if $includePersonal }}
     {
       "id": "weekly-repo-health",
       "project_id": "creative-social-hub",
@@ -1049,7 +1058,7 @@
       "permission_mode": "plan",
       "prompt": "Run a read-only weekly audit of personal repository CI runs, stale branches, and lint health under creative-social-hub and personal OSS projects (excluding nanlabs/*, skypiea*, and .audit-private). Write a concise report-only summary artifact; never merge, push, or publish.",
       "preset_id": "ops-runner",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "release-launch-pack-draft",
@@ -1062,7 +1071,7 @@
       "permission_mode": "accept-edits",
       "prompt": "Summarize merged personal and OSS releases into draft launch-pack artifacts inside ~/CreativeStudio/social-drafts for creative-social-hub only. Inspect files and project state directly using read_file, write_file, veasel_get_project, and veasel_overview MCP tools rather than invoking inline python3 -c scripts. Enforce require_approval=true, auto_reply_enabled=false, strictly exclude any private, client, or non-project repositories and domains, and zero em-dashes; never auto-publish.",
       "preset_id": "creative-director",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "manifest-drift-check",
@@ -1075,7 +1084,7 @@
       "permission_mode": "plan",
       "prompt": "Compare live veasel studios doctor checks, veasel mcp list, and plugin link scopes against ~/.config/veasel/veasel.manifest.json in read-only report mode. Report any drift or duplicate MCPs without mutating live config.",
       "preset_id": "ops-runner",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "oss-triage-veasel",
@@ -1088,7 +1097,7 @@
       "permission_mode": "accept-edits",
       "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project veasel via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "oss-triage-vulpi",
@@ -1101,7 +1110,7 @@
       "permission_mode": "accept-edits",
       "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vulpi via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "oss-triage-hornero-os",
@@ -1114,7 +1123,7 @@
       "permission_mode": "accept-edits",
       "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project hornero-os via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create new HorneroOS issues, never touch release, signing, ISO, or AUR issues, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "oss-triage-vlang-science",
@@ -1127,7 +1136,7 @@
       "permission_mode": "accept-edits",
       "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vlang-science via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise answers only when certain (prefer skipping over guessing on community V issues). Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "oss-triage-agent-toolkit",
@@ -1140,7 +1149,7 @@
       "permission_mode": "accept-edits",
       "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project agent-toolkit via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create tags or releases, never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "oss-triage-create-awesome-app",
@@ -1153,7 +1162,7 @@
       "permission_mode": "accept-edits",
       "prompt": "Run daily multi-repo OSS issue triage across all 25 repositories listed in <veasel_project_context> for project create-awesome-app via GitHub API (gh api / gh issue). Inspect open issues across Node, Python, Rust, and Vlang org repos, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     },
     {
       "id": "creative-social-hub-readiness",
@@ -1166,7 +1175,8 @@
       "permission_mode": "accept-edits",
       "prompt": "Audit ~/CreativeStudio drafts, assets, and recent personal OSS release/triage readiness across veasel, vulpi, hornero-os, vlang-science, agent-toolkit, and create-awesome-app, and write concise local draft readiness notes in ~/CreativeStudio/social-drafts/. Inspect files and project state directly using read_file, write_file, veasel_get_project, and veasel_overview MCP tools rather than invoking inline python3 -c scripts. Enforce require_approval=true, auto_reply_enabled=false, zero external social posts, zero em-dashes, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "creative-director",
-      "enabled": true
+      "enabled": {{ $enablePersonalAutomations }}
     }
+{{- end }}
   ]
 }
