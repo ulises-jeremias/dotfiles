@@ -1116,6 +1116,7 @@ def test_host_aware_veasel_templates_and_seeds():
     assert colibri["serve_bind"] == "127.0.0.1"
     assert colibri["serve_port"] == 4097
     assert colibri["tailscale_serve_hint"] == "tailscale serve --bg 4097"
+    assert colibri["runner_labels"] == ["hub", "colibri", "linux", "x86_64", "personal", "oss"]
     assert colibri["nanlabs_isolated"] is False
     assert colibri["personal_projects_enabled"] is True
     assert colibri["personal_automations_enabled"] is True
