@@ -586,6 +586,64 @@ deduplicate_mcp_servers() {
   local creative_mcps_flag=""
   creative_mcps_flag="$(host_profile_bool "creative_mcps_enabled" "auto")"
   if [[ $(host_profile_role) == "work-spoke" || $creative_mcps_flag == "false" ]]; then
+    [[ -f $mcp_file ]] || return 0
+    if ((DRY_RUN)); then
+      printf '[dry-run] prune managed creative MCP servers from %s\n' "$mcp_file"
+      return 0
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+      return 0
+    fi
+    local prune_status=""
+    prune_status="$(python3 - "$mcp_file" <<'PY'
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+mcp_path = Path(sys.argv[1])
+raw = mcp_path.read_text(encoding="utf-8").strip()
+if not raw:
+    print("unchanged")
+    sys.exit(0)
+try:
+    data = json.loads(raw)
+except Exception:
+    print("unchanged")
+    sys.exit(0)
+if not isinstance(data, dict) or not isinstance(data.get("servers"), dict):
+    print("unchanged")
+    sys.exit(0)
+
+servers = data["servers"]
+removed = False
+for key in ("kdenlive-mcp", "kdenlive", "blender-mcp", "blender", "inkscape"):
+    if key in servers:
+        servers.pop(key, None)
+        removed = True
+
+if not removed:
+    print("unchanged")
+    sys.exit(0)
+
+rendered = json.dumps(data, indent=2) + "\n"
+fd, tmp_name = tempfile.mkstemp(dir=mcp_path.parent, prefix=".mcp-servers.")
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(rendered)
+    os.chmod(tmp_name, 0o600)
+    os.replace(tmp_name, mcp_path)
+except Exception:
+    Path(tmp_name).unlink(missing_ok=True)
+    raise
+print("changed")
+PY
+)"
+    if [[ $prune_status == "changed" ]]; then
+      MCP_SERVERS_CHANGED=1
+      log "Pruned disabled Creative Studio MCP servers from ${mcp_file}"
+    fi
     return 0
   fi
   if ! manifest_has_project "creative-social-hub"; then

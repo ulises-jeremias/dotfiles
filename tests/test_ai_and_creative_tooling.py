@@ -891,6 +891,11 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         assert triage_auto["project_id"] == pid
         assert triage_auto["preset_id"] == "reviewer"
         assert triage_auto["permission_mode"] == "accept-edits"
+        assert "single standalone invocation" in triage_auto["prompt"]
+        assert "no cd, shell loops" in triage_auto["prompt"]
+    assert "read_file" in autos["manifest-drift-check"]["prompt"]
+    assert "linkedin:ulisesjcf" in personal_projects["creative-social-hub"]["social_accounts"]
+    assert "linkedin:ulises-jeremias" not in personal_projects["creative-social-hub"]["social_accounts"]
     assert autos["creative-social-hub-readiness"]["project_id"] == "creative-social-hub"
     assert autos["creative-social-hub-readiness"]["preset_id"] == "creative-director"
     assert autos["creative-social-hub-readiness"]["permission_mode"] == "accept-edits"
@@ -1219,6 +1224,7 @@ def test_host_aware_veasel_templates_and_seeds():
     assert people["toolkit-curator"]["preferred_model"] == "claude-sonnet-5.6"
     assert people["creative-director"]["preferred_model"] == "claude-fable-5-2"
     assert people["ui-craft-eng"]["preferred_model"] == "composer-2.5"
+    assert people["ui-craft-eng"]["permission_mode"] == "ask"
     assert people["swarm-worker"]["preferred_model"] == "gemini-4-hydrogen-low"
     assert people["av-producer"]["preferred_model"] == "gemini-4-neon-medium"
     assert people["chief-of-staff"]["cli_flags"] == ["--config", 'reasoning_effort="medium"']
@@ -1804,8 +1810,8 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
             "recorded": recorded,
         }
 
-    # 1. colibri (hub): 10 enabled automations, social-studio draft-only, creative-studio disabled, no creative MCPs
-    colibri = run_host_sync("colibri", nanlabs_toolkit=False)
+    # 1. colibri (hub): 10 enabled automations, social-studio draft-only, creative-studio disabled, prunes stale creative MCPs
+    colibri = run_host_sync("colibri", nanlabs_toolkit=False, seed_stale_creative=True)
     colibri_ap_posts = [d for m, p, d in colibri["recorded"] if m == "POST" and p == "/v1/autopilots"]
     assert len(colibri_ap_posts) == 10
     assert all(ap["enabled"] is True for ap in colibri_ap_posts)

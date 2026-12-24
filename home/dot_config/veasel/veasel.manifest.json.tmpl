@@ -357,7 +357,7 @@
         "x:@ulisesjcf",
         "x:@veasellabs",
         "youtube:@ulisesjcf",
-        "linkedin:ulises-jeremias"
+        "linkedin:ulisesjcf"
       ],
       "intent_ids": [
         "hornero-flagship-launch",
@@ -1056,7 +1056,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "plan",
-      "prompt": "Run a read-only weekly audit of personal repository CI runs, stale branches, and lint health under creative-social-hub and personal OSS projects (excluding nanlabs/*, skypiea*, and .audit-private). Write a concise report-only summary artifact; never merge, push, or publish.",
+      "prompt": "Run a read-only weekly audit of personal repository CI runs, stale branches, and lint health under creative-social-hub and personal OSS projects (excluding nanlabs/*, skypiea*, and .audit-private). Execute each gh check as a single standalone read-only invocation (gh repo view, gh pr list, gh release list, or read-only gh api) with no cd, shell loops, pipes, redirects, or semicolons. Write a concise report-only summary; never merge, push, or publish.",
       "preset_id": "ops-runner",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1082,7 +1082,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "plan",
-      "prompt": "Compare live veasel studios doctor checks, veasel mcp list, and plugin link scopes against ~/.config/veasel/veasel.manifest.json in read-only report mode. Report any drift or duplicate MCPs without mutating live config.",
+      "prompt": "Audit live Veasel config, MCP servers, plugin links, and runtime settings against ~/.config/veasel/veasel.manifest.json and ~/.config/veasel/host-profile.json in strict read-only report mode. Inspect ~/.config/veasel/veasel.manifest.json, ~/.config/veasel/host-profile.json, ~/.local/share/veasel/mcp-servers.json, ~/.local/share/veasel/plugin-links.json, and ~/.local/share/veasel/runtime-settings.json directly using read_file and veasel_overview/veasel_get_project MCP tools rather than shell commands. Report any drift, stale creative MCPs, or mismatched scopes without mutating live config.",
       "preset_id": "ops-runner",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1095,7 +1095,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project veasel via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project veasel via GitHub API (gh api / gh issue). Execute each gh command as a single standalone invocation (gh repo view, gh issue list, gh issue view, gh label list, gh issue edit, gh issue comment, or read-only gh api) with no cd, shell loops, pipes, redirects, semicolons, or --body-file. Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1108,7 +1108,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vulpi via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vulpi via GitHub API (gh api / gh issue). Execute each gh command as a single standalone invocation (gh repo view, gh issue list, gh issue view, gh label list, gh issue edit, gh issue comment, or read-only gh api) with no cd, shell loops, pipes, redirects, semicolons, or --body-file. Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1121,7 +1121,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project hornero-os via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create new HorneroOS issues, never touch release, signing, ISO, or AUR issues, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project hornero-os via GitHub API (gh api / gh issue). Execute each gh command as a single standalone invocation (gh repo view, gh issue list, gh issue view, gh label list, gh issue edit, gh issue comment, or read-only gh api) with no cd, shell loops, pipes, redirects, semicolons, or --body-file. Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create new HorneroOS issues, never touch release, signing, ISO, or AUR issues, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1134,7 +1134,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vlang-science via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise answers only when certain (prefer skipping over guessing on community V issues). Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project vlang-science via GitHub API (gh api / gh issue). Execute each gh command as a single standalone invocation (gh repo view, gh issue list, gh issue view, gh label list, gh issue edit, gh issue comment, or read-only gh api) with no cd, shell loops, pipes, redirects, semicolons, or --body-file. Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise answers only when certain (prefer skipping over guessing on community V issues). Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1147,7 +1147,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project agent-toolkit via GitHub API (gh api / gh issue). Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create tags or releases, never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
+      "prompt": "Run daily multi-repo OSS issue triage across all repositories listed in <veasel_project_context> for project agent-toolkit via GitHub API (gh api / gh issue). Execute each gh command as a single standalone invocation (gh repo view, gh issue list, gh issue view, gh label list, gh issue edit, gh issue comment, or read-only gh api) with no cd, shell loops, pipes, redirects, semicolons, or --body-file. Inspect open issues across every associated repo, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never create tags or releases, never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1160,7 +1160,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Run daily multi-repo OSS issue triage across all 25 repositories listed in <veasel_project_context> for project create-awesome-app via GitHub API (gh api / gh issue). Inspect open issues across Node, Python, Rust, and Vlang org repos, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
+      "prompt": "Run daily multi-repo OSS issue triage across all 25 repositories listed in <veasel_project_context> for project create-awesome-app via GitHub API (gh api / gh issue). Execute each gh command as a single standalone invocation (gh repo view, gh issue list, gh issue view, gh label list, gh issue edit, gh issue comment, or read-only gh api) with no cd, shell loops, pipes, redirects, semicolons, or --body-file. Inspect open issues across Node, Python, Rust, and Vlang org repos, apply safe triage labels, contributor assignments when requested, and concise technical answers where certain. Never run local builds or tests, never auto-merge or close PRs, never push or commit code, never @mention users, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "reviewer",
       "enabled": {{ $enablePersonalAutomations }}
     },
