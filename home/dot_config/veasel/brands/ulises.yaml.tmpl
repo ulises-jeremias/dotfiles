@@ -1,0 +1,122 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and $personal (not $ephemeral) (ne $hostname "hornero") -}}
+spec: agent-toolkit/social-brand@1
+id: ulises
+owner:
+  name: "Ulises Jeremias Cornejo Fandos"
+  handle: "@ulisesjcf"
+  bio: "Software engineer building HorneroOS, Veasel, Vulpi, Vlang Science, and Agent Toolkit."
+  website: "https://www.ulises-jeremias.dev"
+voice_traits:
+  - technical
+  - concise
+  - direct
+  - artifact-grounded
+  - natural
+  - no-hype
+languages:
+  - code: en
+    audience: "International developers, OSS maintainers, and systems engineers"
+    tone: "Technical, direct, concise, grounded in verified commits, releases, and reproducible runs"
+    primary: true
+  - code: es-AR
+    audience: "Argentina and Latin America developer community"
+    tone: "Natural, clear technical Spanish with Rioplatense/LatAm cadence and zero corporate buzzwords"
+    primary: false
+banned_phrases:
+  - "delve"
+  - "game-changer"
+  - "game changer"
+  - "revolutionize"
+  - "tapestry"
+  - "unlock the power"
+  - "paradigm shift"
+  - "supercharge"
+  - "synergy"
+  - "elevate your"
+  - "unleash the"
+  - "reimagine"
+  - "next-generation ai"
+  - "cutting-edge"
+  - "seamless"
+banned_punctuation:
+  forbid_em_dash: true
+  forbid_double_hyphen: true
+  patterns:
+    - "\u2014"
+    - "--"
+claim_policy:
+  require_artifact_citation: true
+  allow_unverified_benchmarks: false
+  allowed_citation_types:
+    - repo_file
+    - commit_sha
+    - pr_url
+    - release_tag
+    - test_output
+    - benchmark_artifact
+public_source_allowlist:
+  repositories:
+    - HorneroOS/hornero
+    - HorneroOS/shell
+    - HorneroOS/docs
+    - HorneroOS/website
+    - HorneroOS/config
+    - HorneroOS/installer
+    - HorneroOS/qa
+    - HorneroOS/plugins
+    - HorneroOS/greeter
+    - vulpi-apps/vulpi
+    - vulpi-apps/website
+    - vulpi-apps/benchmarks
+    - vulpi-apps/examples
+    - vlang-science/vsl
+    - vlang-science/vtl
+    - vlang-science/vql
+    - vlang-science/vpqc
+    - vlang-science/vdl
+    - vlang-science/vsciml
+    - vlang-science/vsim
+    - vlang-science/science-mcp
+    - vlang-science/vlang-science.github.io
+    - veasel-labs/veasel
+    - veasel-labs/agent-toolkit
+    - veasel-labs/website
+    - veasel-labs/aur-package
+    - veasel-labs/homebrew-tap
+    - ulises-jeremias/agent-toolkit
+    - ulises-jeremias/dotfiles
+    - ulises-jeremias/website
+    - ulises-jeremias/recoil-devtools
+    - ulises-jeremias/rxv
+    - Create-Vlang-App/create-vlang-app
+    - Create-Vlang-App/cva-templates
+    - Create-Node-App/create-node-app
+    - Create-Node-App/cna-templates
+    - Create-Node-App/nextjs-saas-ai-template
+    - Create-Python-App/create-python-app
+    - Create-Python-App/cpa-templates
+    - Create-Rust-App/create-rust-app
+    - Create-Rust-App/cra-templates
+  websites:
+    - "https://www.ulises-jeremias.dev"
+    - "https://www.horneroos.com"
+    - "https://www.veasel.dev"
+    - "https://vulpi-apps.github.io"
+    - "https://vlang-science.github.io"
+  blocked_patterns:
+    - nanlabs
+    - skypiea
+    - Skypiea-Home
+    - .audit-private
+    - private-client
+    - internal-workstation
+feedback_log: []
+{{ end -}}

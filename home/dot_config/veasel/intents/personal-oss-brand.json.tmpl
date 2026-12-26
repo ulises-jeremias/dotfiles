@@ -1,0 +1,62 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and $personal (not $ephemeral) (ne $hostname "hornero") -}}
+{
+  "spec": "agent-toolkit/intent@1",
+  "id": "personal-oss-brand",
+  "title": "Maintain weekly technical OSS updates across Veasel, Agent Toolkit, and HorneroOS",
+  "kind": "strategic",
+  "scope": "studio:social-studio",
+  "priority": 80,
+  "status": "active",
+  "natural_language_spec": "Track public releases, verified commits, and creative showcases across allowlisted public OSS projects. Draft concise technical posts in English and Spanish (AR/LatAm) into the Review Inbox in Draft-Only mode unless X credentials are explicitly connected and verified. Never include private client repos or em dashes.",
+  "constraints": {
+    "public_source_allowlist": [
+      "veasel-labs/veasel",
+      "veasel-labs/agent-toolkit",
+      "veasel-labs/website",
+      "ulises-jeremias/agent-toolkit",
+      "ulises-jeremias/dotfiles",
+      "ulises-jeremias/website",
+      "HorneroOS/hornero",
+      "HorneroOS/website",
+      "vulpi-apps/vulpi",
+      "vlang-science/vsl",
+      "vlang-science/vtl"
+    ],
+    "auto_reply_enabled": false,
+    "review_required": true,
+    "budget_caps": {
+      "max_cost_usd": 2.0,
+      "max_runs_per_day": 4,
+      "max_posts_per_day": 3
+    },
+    "cadence": "6h",
+    "channel_exclusions": []
+  },
+  "safety_invariants": {
+    "forbid_nl_disable_review": true,
+    "forbid_nl_enable_auto_reply": true,
+    "forbid_nl_weaken_allowlist": true,
+    "forbid_nl_raise_budget_ceiling": true
+  },
+  "linked_goal_ids": [],
+  "linked_loop_ids": [],
+  "revision_history": [
+    {
+      "revision": 1,
+      "at": "2026-12-16T00:00:00Z",
+      "actor": "ulisesjcf",
+      "source": "cli",
+      "summary": "Initial personal OSS community manager intent with strict public-source allowlist.",
+      "diff_approved": true
+    }
+  ]
+}
+{{ end -}}

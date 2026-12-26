@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Veasel Code · Guía Completa Paso a Paso Desde Cero (colibri)</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-elev: #121620;
+      --bg-card: #161b27;
+      --bg-code: #0d1017;
+      --border: #252c3d;
+      --border-gold: rgba(232, 169, 76, 0.42);
+      --text: #eef1f6;
+      --text-muted: #9aa4b8;
+      --text-dim: #737e96;
+      --gold: #e8a94c;
+      --gold-soft: rgba(232, 169, 76, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.12);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.12);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.12);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      --radius: 12px;
+      --mono: ui-monospace, "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+      --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f6f8fb;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-code: #0f131c;
+      --border: #dde3ee;
+      --border-gold: rgba(180, 115, 22, 0.45);
+      --text: #111827;
+      --text-muted: #4b5563;
+      --text-dim: #6b7280;
+      --gold: #b4690e;
+      --gold-soft: rgba(180, 105, 14, 0.1);
+      --cyan: #0369a1;
+      --cyan-soft: rgba(3, 105, 161, 0.09);
+      --emerald: #047857;
+      --emerald-soft: rgba(4, 120, 87, 0.09);
+      --rose: #be123c;
+      --rose-soft: rgba(190, 18, 60, 0.09);
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.62;
+      font-size: 15px;
+    }
+
+    /* Layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 22px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--gold), #b45309);
+      color: #0b0d12;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .theme-btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--gold); }
+
+    .progress-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .progress-track {
+      height: 8px;
+      border-radius: 99px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--emerald));
+      transition: width 0.25s ease;
+    }
+    .progress-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .reset-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 11px;
+      text-decoration: underline;
+      padding: 0;
+    }
+    .reset-btn:hover { color: var(--rose); }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin: 8px 0 4px 8px;
+    }
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav a:hover {
+      background: var(--gold-soft);
+      color: var(--text);
+    }
+    .nav-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--gold);
+      width: 22px;
+      flex-shrink: 0;
+    }
+
+    /* Main content */
+    .main {
+      padding: 36px 48px 80px;
+      max-width: 1040px;
+      width: 100%;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(232, 169, 76, 0.12), rgba(56, 189, 248, 0.07) 55%, var(--bg-card));
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 30px 32px;
+      margin-bottom: 32px;
+      box-shadow: var(--shadow);
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: var(--gold-soft);
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      font-size: 15.5px;
+      max-width: 78ch;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 16px;
+      color: var(--gold);
+    }
+    .stat span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    section {
+      margin-top: 44px;
+      scroll-margin-top: 24px;
+    }
+    .section-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .card.gold { border-color: var(--border-gold); }
+    .card h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      vertical-align: middle;
+    }
+    .badge.ok { background: var(--emerald-soft); color: var(--emerald); }
+    .badge.gold { background: var(--gold-soft); color: var(--gold); }
+    .badge.cyan { background: var(--cyan-soft); color: var(--cyan); }
+    .badge.warn { background: var(--rose-soft); color: var(--rose); }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin: 14px 0 18px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 14px;
+    }
+    .callout.tip { border-left: 4px solid var(--emerald); background: var(--emerald-soft); }
+    .callout.info { border-left: 4px solid var(--cyan); background: var(--cyan-soft); }
+    .callout.warn { border-left: 4px solid var(--gold); background: var(--gold-soft); }
+    .callout.danger { border-left: 4px solid var(--rose); background: var(--rose-soft); }
+    .callout strong { display: block; margin-bottom: 4px; }
+
+    /* Interactive Step Cards */
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin: 16px 0;
+      transition: border-color 0.2s, opacity 0.2s;
+    }
+    .step-card.done {
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .step-check {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-title {
+      font-weight: 700;
+      font-size: 16px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .step-card.done .step-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+    .step-body {
+      padding-left: 32px;
+    }
+
+    /* Code blocks + Copy */
+    .code-wrap {
+      position: relative;
+      margin: 10px 0 14px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #262e40;
+      background: var(--bg-code);
+    }
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: #141925;
+      border-bottom: 1px solid #232b3d;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #9aa4b8;
+    }
+    .copy-btn {
+      background: #1f2738;
+      color: #eef1f6;
+      border: 1px solid #323e57;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-family: var(--sans);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--gold); color: var(--gold); }
+    pre {
+      margin: 0;
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: #e6edf7;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+
+    /* Prompt box */
+    .prompt-wrap {
+      border: 1px solid var(--border-gold);
+    }
+    .prompt-wrap .code-bar {
+      background: rgba(232, 169, 76, 0.16);
+      color: #f6d28e;
+    }
+    .prompt-wrap pre {
+      white-space: pre-wrap;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 13.5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-elev);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Diagram */
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+    .flow-node {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      position: relative;
+    }
+    .flow-node strong {
+      display: block;
+      font-size: 13px;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .flow-node span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 24px 18px 60px; }
+      .stat-row, .grid-2, .grid-3, .flow { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">
+        <div class="brand-mark">V</div>
+        <div>Veasel · Manual Total</div>
+      </div>
+      <button class="theme-btn" id="themeToggle" type="button">Claro / Oscuro</button>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-head">
+        <span>Tu progreso</span>
+        <span id="progressText">0 / 0 pasos</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-actions">
+        <span>Se guarda solo en tu navegador</span>
+        <button class="reset-btn" id="resetProgress" type="button">Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="nav-group-label">Entender el ecosistema</div>
+    <nav class="nav">
+      <a href="#fase-0"><span class="nav-num">00</span> Qué es cada cosa (sin asumir nada)</a>
+      <a href="#fase-1"><span class="nav-num">01</span> Verificar que TODO esté instalado</a>
+      <a href="#fase-2"><span class="nav-num">02</span> Terminar de configurar el ambiente</a>
+      <a href="#fase-3"><span class="nav-num">03</span> Configurar tus People y Providers</a>
+    </nav>
+
+    <div class="nav-group-label">Proyecto práctico completo</div>
+    <nav class="nav">
+      <a href="#fase-4"><span class="nav-num">04</span> Video promocional de Veasel Code</a>
+      <a href="#fase-5"><span class="nav-num">05</span> Revisar, editar en Kdenlive y pulir</a>
+      <a href="#fase-6"><span class="nav-num">06</span> Social Studio: X y YouTube</a>
+    </nav>
+
+    <div class="nav-group-label">Referencia diaria</div>
+    <nav class="nav">
+      <a href="#fase-7"><span class="nav-num">07</span> Usar lo mismo en TUI y CLI</a>
+      <a href="#fase-8"><span class="nav-num">08</span> Troubleshooting y otra PC</a>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="hero">
+      <div class="kicker">Guía Maestra Desde Cero · Host: colibri · Veasel 0.142.0-unified</div>
+      <h1>Cómo usar Veasel de punta a punta para crear un video promocional real (sin asumir nada)</h1>
+      <p>
+        Esta guía está pensada para que <strong>no necesites saber nada de cómo está programado Veasel por dentro</strong>.
+        Te explica qué es cada pieza de tu computadora, cómo comprobar en 3 minutos que tus skills, MCPs, plugins y apps creativas funcionan de verdad,
+        cómo terminar de configurar todo desde la interfaz visual (sin variables de entorno ni reinicios) y el paso a paso exacto para producir un
+        <strong>video promocional de Veasel Code</strong> junto a tus agentes.
+      </p>
+      <div class="stat-row">
+        <div class="stat"><strong>0.142.0-unified</strong><span>Veasel CLI + TUI + Desktop Vulpi</span></div>
+        <div class="stat"><strong>111 Skills · 2 Plugins</strong><span>Descubiertos y listos en colibri</span></div>
+        <div class="stat"><strong>3 MCPs Creativos</strong><span>Blender · Inkscape · Kdenlive</span></div>
+        <div class="stat"><strong>7 People · 6 Projects</strong><span>Configurados en ~/.ai-workspace</span></div>
+      </div>
+    </header>
+
+    <!-- ============================================================ -->
+    <!-- FASE 0: MAPA MENTAL -->
+    <!-- ============================================================ -->
+    <section id="fase-0">
+      <div class="section-tag">Fase 0 · Antes de tocar nada</div>
+      <h2>Qué es cada pieza del sistema (explicado en humano)</h2>
+      <p>
+        El error más común al empezar es confundir los nombres. En Veasel hay <strong>un solo motor real</strong> (el binario <code>veasel</code> escrito en V)
+        y todo lo demás son pantallas o piezas que hablan con ese mismo motor. Si cerrás Desktop y abrís la terminal (TUI), seguís en la misma sesión, con los mismos proyectos y las mismas aprobaciones.
+      </p>
+
+      <div class="flow">
+        <div class="flow-node"><strong>1. Tu Workspace</strong><span><code>~/.ai-workspace</code><br/>Proyectos, People, Intents, Marca</span></div>
+        <div class="flow-node"><strong>2. Motor Veasel</strong><span><code>veasel serve</code><br/>Sesiones, SQLite, Sandbox, API</span></div>
+        <div class="flow-node"><strong>3. Harnesses / LLMs</strong><span><code>agy</code>, Claude, Codex, OpenCode, 210+ APIs</span></div>
+        <div class="flow-node"><strong>4. Skills + MCPs</strong><span>Recetas (<code>SKILL.md</code>) + puentes a Kdenlive/Blender/Inkscape</span></div>
+        <div class="flow-node"><strong>5. Tus Pantallas</strong><span><code>veasel-desktop</code> (Vulpi) y <code>veasel</code> (TUI)</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card gold">
+          <h4>Veasel Desktop vs TUI vs CLI <span class="badge gold">Las 3 interfaces</span></h4>
+          <p>
+            <strong><code>veasel-desktop</code></strong> es la app gráfica nativa (Vulpi). Usala para el día a día visual: Proyectos, Creative Studio, Social Studio, World con NPCs, previews de video/audio y configuración.<br/><br/>
+            <strong><code>veasel</code> / <code>veasel-tui</code></strong> es la interfaz en terminal. Tiene las mismas capacidades y comandos (<code>/projects</code>, <code>/people</code>, <code>/settings</code>).<br/><br/>
+            <strong><code>veasel &lt;comando&gt;</code></strong> es la CLI para diagnósticos rápidos (<code>veasel skills list</code>, <code>veasel mcp list</code>, <code>veasel studios doctor</code>).
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>Project vs Studio <span class="badge cyan">Cómo se organiza el trabajo</span></h4>
+          <p>
+            Un <strong>Project</strong> (ej. <code>veasel</code>, <code>hornero-os</code>) es una iniciativa tuya. Puede tener código, carpetas de video, capturas, marca y redes sociales (o <em>nada de código</em>).<br/><br/>
+            Un <strong>Studio</strong> (<code>engineering</code>, <code>creative-studio</code>, <code>social-studio</code>, <code>research</code>) es un conjunto de capacidades que prendés o apagás en vivo sin reiniciar. Si apagás Creative Studio, Veasel no gasta RAM en cosas multimedia.
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>Person vs Agent efímero <span class="badge ok">Quién trabaja</span></h4>
+          <p>
+            Una <strong>Person</strong> (ej. <em>Creative Director</em>, <em>Community Manager</em>) es un colaborador duradero con su propia configuración guardada: qué harness usa (<code>agy</code>, Claude, etc.), flags, system prompt, skills, MCPs, budget y apariencia NPC en <code>/world</code>.<br/><br/>
+            Un <strong>Especialista efímero</strong> es un trabajador temporal que Teamwork crea solo para una tarea puntual y se apaga al terminar.
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>Skill vs Plugin vs MCP <span class="badge gold">Las herramientas</span></h4>
+          <p>
+            <strong>Skill (<code>SKILL.md</code>)</strong>: instrucciones expertas paso a paso que el agente carga cuando las necesita (ej. <code>video-editing</code>, <code>media-qa</code>, <code>creative-studio</code>).<br/><br/>
+            <strong>MCP Server</strong>: el "cable" real para operar programas externos (ej. <code>kdenlive</code>, <code>blender</code>, <code>inkscape</code>).<br/><br/>
+            <strong>Plugin</strong>: un paquete que agrupa skills + MCPs juntos (ej. <code>agent-toolkit-creative-studio</code>).
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>Harness vs AI Provider <span class="badge cyan">Qué cerebro corre</span></h4>
+          <p>
+            <strong>AI Provider</strong>: API directa con tu API key (Anthropic, OpenAI, Gemini HTTP, OpenRouter, Ollama, +210 más).<br/><br/>
+            <strong>Harness CLI</strong>: una herramienta instalada en tu PC con su propia suscripción/login, como <strong>Antigravity CLI (<code>agy</code>)</strong>, Claude Code, Codex, OpenCode, Copilot CLI o Cursor. En Veasel podés elegir cualquiera por sesión o por Person.
+          </p>
+        </div>
+
+        <div class="card">
+          <h4>Attention Inbox vs World <span class="badge ok">Supervisión</span></h4>
+          <p>
+            <strong>Mission Control → Attention</strong> es tu bandeja única de cosas que necesitan tu OK: ediciones, comandos, borradores de X/YouTube, feedback externo o alertas.<br/><br/>
+            <strong>World (<code>/world</code>)</strong> es el mapa HD-2D jugable con <strong>4 salas dedicadas</strong> (<em>Engineering Village</em>, <em>Guild Studio</em>, <em>Refinery Forge</em> y el nuevo <em>Creative Atelier</em> con Video &amp; Color Bay, Sound &amp; Foley Booth, Design Workbench y Social Broadcast Deck) y <strong>motor de físicas 2D</strong>: tus People se mueven como NPCs de cuerpo completo con steering, separación y partículas por estación; hacé click en cualquier punto del piso para mandarlos caminar con ripple isométrico, o hacé click en un NPC para hacerlo saltar y abrir su chat directo.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <strong>Regla de oro de seguridad y archivos</strong>
+        Veasel <strong>nunca sobrescribe tus archivos originales</strong>. En cualquier proyecto creativo:
+        tus archivos crudos quedan intocables en <code>sources/</code> (con checksum SHA-256), los proyectos editables (<code>.kdenlive</code>, <code>.blend</code>, <code>.svg</code>, <code>.xcf</code>) van en <code>edit/</code>, y los videos/imágenes finales van en <code>export/</code>. Además, tus repos privados (<code>nanlabs/*</code>, <code>skypiea*</code>, <code>.audit-private</code>) están bloqueados a nivel código para que jamás salgan a Social Studio.
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 1: VERIFICAR TODO EL AMBIENTE -->
+    <!-- ============================================================ -->
+    <section id="fase-1">
+      <div class="section-tag">Fase 1 · Diagnóstico desde cero (3 minutos)</div>
+      <h2>Cómo saber con 100% de certeza si TODO está instalado y configurado</h2>
+      <p>
+        No adivines si algo funciona: corré estos 5 comandos en una terminal en <code>colibri</code> y tildá cada casilla cuando veas la salida esperada.
+      </p>
+
+      <div class="step-card" data-step="s1-1">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s1-1" />
+          <label class="step-title" for="chk-s1-1">1.1 Verificar los 3 binarios principales de Veasel</label>
+        </div>
+        <div class="step-body">
+          <p>Comprueba que tu <code>PATH</code> apunta a la versión unificada más nueva (<code>0.142.0-unified</code>) y que Desktop tiene todos sus assets embebidos.</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash · terminal en colibri</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>which veasel veasel-tui veasel-desktop
+veasel --version
+veasel-tui --version
+veasel-desktop --headless-check</code></pre>
+          </div>
+          <p><strong>Qué tenés que ver:</strong></p>
+          <ul>
+            <li>Los 3 en <code>/home/ulisesjcf/.local/bin/</code>.</li>
+            <li><code>Veasel Code 0.142.0-unified</code> y <code>Veasel Code Terminal 0.142.0-unified</code>.</li>
+            <li><code>{"ok":true,"version":"1.47.5","assets":344,"windows":1}</code> (si dice <code>"ok":true</code>, el binario nativo Vulpi y los mapas HD-2D están 100% sanos).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s1-2">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s1-2" />
+          <label class="step-title" for="chk-s1-2">1.2 Verificar Skills, Plugins y servidores MCP</label>
+        </div>
+        <div class="step-body">
+          <p>Así sabés exactamente qué skills descubrió Veasel, qué plugins están enlazados y qué servidores MCP creativos están activos.</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash · diagnóstico de skills, plugins y MCP</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>veasel skills list | head -n 20
+veasel plugins links list
+veasel plugins components list
+veasel mcp list</code></pre>
+          </div>
+          <p><strong>Qué tenés que ver:</strong></p>
+          <ul>
+            <li><code>Discovered skills (111)</code> (incluye <code>creative-studio</code>, <code>video-editing</code>, <code>video-analysis</code>, <code>motion-graphics</code>, <code>image-editing</code>, <code>audio-production</code>, <code>content-production</code>, <code>media-qa</code>).</li>
+            <li><code>Plugin links (2)</code>: <code>agent-toolkit-core</code> y <code>agent-toolkit-creative-studio</code> (ambos <code>v1.51.1</code>).</li>
+            <li><code>veasel mcp list</code>: los 3 servidores marcados como <code>enabled</code>: <code>configured/blender</code>, <code>configured/inkscape</code>, <code>configured/kdenlive</code>.</li>
+          </ul>
+          <div class="callout tip">
+            <strong>¿Cómo comprobar una skill puntual?</strong>
+            Corré <code>veasel skills list | grep -iE "creative|video|media|social"</code>. Si aparece en la lista, Veasel ya la ve y los agentes pueden cargarla solos cuando la necesiten.
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s1-3">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s1-3" />
+          <label class="step-title" for="chk-s1-3">1.3 Correr el Doctor de apps creativas y hardware</label>
+        </div>
+        <div class="step-body">
+          <p>Verifica que Kdenlive, MLT (<code>melt</code>), FFmpeg, Blender, Inkscape, GIMP, audio/PipeWire y transcripción estén realmente operativos en tu sistema.</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash · doctor creativo y de studios</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>dots-creative-doctor --verify
+veasel studios doctor creative-studio
+veasel studios doctor social-studio</code></pre>
+          </div>
+          <p><strong>Qué tenés que ver:</strong> <code>ready-verified</code> en <code>dots-creative-doctor</code>. Si falta alguna app opcional o un enlace se rompió, podés repararlo sin borrar nada con <code>dots-creative-setup --repair</code>.</p>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s1-4">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s1-4" />
+          <label class="step-title" for="chk-s1-4">1.4 Verificar tus archivos de ~/.ai-workspace (People, Projects, Studios, Brand)</label>
+        </div>
+        <div class="step-body">
+          <p>Valida que todos los JSON/YAML de tu workspace personal cumplan el esquema y que tus repos privados estén bloqueados.</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash · validación del workspace</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>cd ~/.ai-workspace
+python3 scripts/validate-people.py --workspace .
+python3 scripts/validate-studios.py --workspace .
+./scripts/validate-context.sh --surface all</code></pre>
+          </div>
+          <p><strong>Qué tenés que ver:</strong> <code>7 configured</code> en People, <code>valid</code> en Studios y salida limpia sin errores.</p>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s1-5">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s1-5" />
+          <label class="step-title" for="chk-s1-5">1.5 (Opcional) Aplicar los últimos scripts creativos de ~/.dotfiles</label>
+        </div>
+        <div class="step-body">
+          <p>Tu repo <code>~/.dotfiles</code> ya está en <code>main</code> (<code>9c4e57b9</code>) con las versiones más nuevas de <code>dots-creative-doctor</code>, <code>dots-creative-setup</code> y <code>creative-transcribe.py</code>. Para aplicar <strong>solo esos 3 archivos</strong> sin que <code>chezmoi</code> te pida <code>lpass login</code>:</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash · aplicar solo scripts creativos de dotfiles</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>chezmoi apply ~/.local/bin/dots-creative-doctor ~/.local/bin/dots-creative-setup ~/.local/share/creative-tools/creative-transcribe.py</code></pre>
+          </div>
+          <p>Si querés aplicar <strong>todo</strong> <code>~/.dotfiles</code> completo (incluyendo credenciales), logueate primero en LastPass (<code>lpass login</code>) y corré <code>chezmoi apply</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 2: TERMINAR DE CONFIGURAR DESDE LA UI -->
+    <!-- ============================================================ -->
+    <section id="fase-2">
+      <div class="section-tag">Fase 2 · Configuración 100% visual (cero env vars)</div>
+      <h2>Terminar de configurar TODO el ambiente dentro de Veasel Desktop</h2>
+      <p>
+        No hace falta editar JSON a mano ni exportar variables de entorno. Todo se configura en vivo desde la app y se guarda al instante.
+      </p>
+
+      <div class="step-card" data-step="s2-1">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s2-1" />
+          <label class="step-title" for="chk-s2-1">2.1 Abrir Veasel Desktop y confirmar que está conectado</label>
+        </div>
+        <div class="step-body">
+          <p>Abrí <strong>Veasel Code</strong> desde tu launcher o desde terminal con:</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>veasel-desktop</code></pre>
+          </div>
+          <p>Arriba a la derecha (y en la barra inferior) tenés que ver el indicador verde <span class="badge ok">Connected · veasel 0.142.0-unified</span>. En la barra superior izquierda verificá que el workspace activo sea <code>~/.ai-workspace</code> (o el proyecto que quieras).</p>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s2-2">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s2-2" />
+          <label class="step-title" for="chk-s2-2">2.2 Configurar Execution Policy, Runtime Controls y Providers (/providers)</label>
+        </div>
+        <div class="step-body">
+          <p>Hacé click en <strong>Providers</strong> en la barra izquierda (o apretá <span class="kbd">Ctrl</span>+<span class="kbd">K</span> y escribí <code>Providers</code>). Vas a ver 3 bloques clave:</p>
+          <ol>
+            <li><strong>Execution Policy &amp; Autonomy</strong>: activá <strong>Allow Auto-Edit</strong> (necesario para que Teamwork y los agentes creativos puedan escribir scripts, proyectos <code>.kdenlive</code> y archivos dentro del proyecto sin trabarse). Dejá <em>Default Policy</em> en <code>Auto-Edit</code> (o <code>Ask</code> si querés aprobar cada edición).</li>
+            <li><strong>Runtime &amp; Workspace Controls</strong>: acá podés ajustar en vivo sin reiniciar:
+              <ul>
+                <li><em>Sandbox &amp; Network</em>: dejá <code>Native OS</code>; activá red solo si necesitás que un comando baje assets.</li>
+                <li><em>Models &amp; Context</em>: podés elegir un modelo distinto para <strong>Architect</strong> (ej. modelo grande) y <strong>Editor</strong> (modelo rápido), y dejar <strong>Prompt Caching</strong> y <strong>Compaction Summarizer</strong> encendidos.</li>
+                <li><em>MCP &amp; Extensions</em>: dejá <strong>Lazy MCP Discovery</strong> encendido (ahorra &gt;70% de tokens).</li>
+              </ul>
+            </li>
+            <li><strong>Coding Providers &amp; Model Catalog (210+ providers)</strong>: verificá que aparezcan detectados tus harnesses CLI instalados (<strong>Antigravity CLI <code>agy</code></strong>, Claude Code, Codex, OpenCode, Copilot, Cursor) y/o configurá tus API keys directas desde el selector del catálogo.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s2-3">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s2-3" />
+          <label class="step-title" for="chk-s2-3">2.3 Activar Creative Studio y Social Studio (/studios)</label>
+        </div>
+        <div class="step-body">
+          <p>Abrí <strong>Studios</strong> (<span class="kbd">Ctrl</span>+<span class="kbd">K</span> → <code>Studios</code>) o desde la barra lateral:</p>
+          <ul>
+            <li>Activá el switch de <strong>Creative Studio</strong> (<code>creative-studio</code>).</li>
+            <li>Activá el switch de <strong>Social Studio</strong> (<code>social-studio</code>).</li>
+            <li>Hacé click en <strong>Run Doctor</strong> dentro de la tarjeta de Creative Studio y confirmá que Blender, Inkscape, Kdenlive y FFmpeg figuran listos.</li>
+          </ul>
+          <p><em>Nota:</em> También podés hacerlo por CLI con <code>veasel studios enable creative-studio</code> y <code>veasel studios enable social-studio</code>.</p>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s2-4">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s2-4" />
+          <label class="step-title" for="chk-s2-4">2.4 (Opcional) Conectar X y YouTube si querés publicar desde Veasel</label>
+        </div>
+        <div class="step-body">
+          <p><strong>No necesitás esto para crear el video ni para generar los borradores de X/YouTube.</strong> El modo <strong>Draft-Only ($0)</strong> funciona desde el minuto 0 sin credenciales.</p>
+          <table>
+            <thead>
+              <tr><th>Plataforma</th><th>Qué funciona hoy sin credenciales</th><th>Qué necesitás si querés publicar en vivo</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>X (Twitter)</strong></td>
+                <td>Borradores, hilos, linter de marca (0 em dashes, 0 humo IA), calendario y exportación en 1 click.</td>
+                <td>Créditos Pay-Per-Use en X Developer Console (tu suscripción consumer X Premium <em>no</em> incluye API) + correr <code>xurl auth</code> o usar <strong>Connect X</strong> en Social Studio. <code>auto_reply_enabled</code> queda siempre en <code>false</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>YouTube</strong></td>
+                <td>Títulos, descripciones, capítulos, thumbnails, subtítulos <code>.srt</code> y preview completo.</td>
+                <td>Credenciales OAuth 2.0 de YouTube Data API v3 en Google Cloud + conectar desde Social Studio. (Mientras tu app Google no esté verificada, YouTube sube en <code>private</code> para que lo publiques con 1 click).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 3: CONFIGURAR PEOPLE -->
+    <!-- ============================================================ -->
+    <section id="fase-3">
+      <div class="section-tag">Fase 3 · Tu equipo persistente</div>
+      <h2>Conocer y personalizar tus People al 100% (/people)</h2>
+      <p>
+        Abrí <strong>People</strong> en Veasel Desktop (<span class="kbd">Ctrl</span>+<span class="kbd">K</span> → <code>People</code>). Ya tenés <strong>7 colaboradores creativos y sociales</strong> creados en <code>~/.ai-workspace/people/</code>:
+      </p>
+
+      <table>
+        <thead>
+          <tr><th>Person</th><th>Rol principal</th><th>Cuándo hablarle</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Creative Director</strong> (<code>creative-director</code>)</td><td>Dirección creativa, guion, storyboard, coordina al resto</td><td><strong>Tu punto de entrada principal</strong> para cualquier video, tráiler o campaña visual.</td></tr>
+          <tr><td><strong>Community Manager</strong> (<code>community-manager</code>)</td><td>Posts de X, hilos, YouTube copy, intents y oportunidades</td><td><strong>Tu punto de entrada</strong> para comunicar lanzamientos y gestionar redes.</td></tr>
+          <tr><td><strong>Video Editor</strong> (<code>video-editor</code>)</td><td>Proyectos nativos <code>.kdenlive</code>, cortes, renders 16:9 y 9:16</td><td>Delegado automáticamente por el Director o cuando quieras editar una línea de tiempo.</td></tr>
+          <tr><td><strong>Motion Designer</strong> (<code>motion-designer</code>)</td><td>Intros/outros en Blender (<code>.blend</code>), títulos y animaciones</td><td>Para motion graphics 3D/2D y placas animadas.</td></tr>
+          <tr><td><strong>Visual Designer</strong> (<code>visual-designer</code>)</td><td>Thumbnails, SVGs en Inkscape, pixel art (<code>pxl.js</code>), GIMP</td><td>Para miniaturas, diagramas y branding.</td></tr>
+          <tr><td><strong>Audio Engineer</strong> (<code>audio-engineer</code>)</td><td>Limpieza de audio, voz, normalización a <code>-14 LUFS</code></td><td>Para mejorar audio y mezcla final.</td></tr>
+          <tr><td><strong>Media QA Reviewer</strong> (<code>media-qa-reviewer</code>)</td><td>Auditoría técnica (frames negros, A/V sync, loudness, SHA-256)</td><td>Revisa cada export antes de entregártelo.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="step-card" data-step="s3-1">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s3-1" />
+          <label class="step-title" for="chk-s3-1">3.1 Revisar y personalizar al Creative Director en /people</label>
+        </div>
+        <div class="step-body">
+          <p>Hacé click en <strong>Creative Director</strong> dentro de <code>/people</code> y probá el editor completo en vivo. Podés configurar el 100% sin tocar archivos:</p>
+          <ul>
+            <li><strong>Harness</strong>: elegí <code>Antigravity CLI (agy)</code>, <code>Claude Code</code>, <code>Codex</code>, <code>OpenCode</code>, <code>Copilot</code>, <code>Cursor</code>, <code>Veasel Native (API directa)</code> o <code>Custom</code> (tu propio binario).</li>
+            <li><strong>Provider &amp; Model</strong>: elegí cualquiera de los 210+ providers/modelos disponibles.</li>
+            <li><strong>CLI Flags &amp; System Prompt</strong>: agregá flags propios o ajustá las instrucciones base del personaje.</li>
+            <li><strong>Skills &amp; MCP Servers</strong>: asegurate de que tenga tildadas <code>creative-studio</code>, <code>video-editing</code>, <code>content-production</code>, <code>media-qa</code> y los MCPs <code>kdenlive</code>, <code>blender</code>, <code>inkscape</code>.</li>
+            <li><strong>Permissions &amp; Budget</strong>: definí su nivel de permiso (<code>auto-edit</code>) y tope de tokens/USD.</li>
+            <li><strong>Avatar NPC &amp; Bindings</strong>: elegí su sprite/outfit/sombrero/accesorio para <code>/world</code> y a qué Studios/Projects pertenece.</li>
+          </ul>
+          <p>Hacé click en <strong>Save</strong>: persiste en vivo al instante (cero reinicios).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 4: TUTORIAL PRÁCTICO VIDEO PROMOCIONAL VEASEL CODE -->
+    <!-- ============================================================ -->
+    <section id="fase-4">
+      <div class="section-tag">Fase 4 · Tutorial práctico de punta a punta</div>
+      <h2>Paso a paso: Crear un Video Promocional real de Veasel Code</h2>
+      <p>
+        Ahora vamos a lo concreto: vas a producir un <strong>video promocional de 60 segundos de Veasel Code</strong> (16:9 1080p + corte vertical 9:16 + thumbnail + proyecto editable <code>.kdenlive</code> + borrador de lanzamiento para X y YouTube) usando material 100% real que ya existe en tu máquina.
+      </p>
+
+      <div class="step-card" data-step="s4-1">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s4-1" />
+          <label class="step-title" for="chk-s4-1">4.1 Abrir el proyecto "Veasel" en /projects</label>
+        </div>
+        <div class="step-body">
+          <ol>
+            <li>En Veasel Desktop, hacé click en <strong>Projects</strong> en la barra izquierda (<code>/projects</code>).</li>
+            <li>Hacé click en la tarjeta <strong>Veasel</strong> (<code>/projects/veasel</code>).</li>
+            <li>Vas a ver el <strong>Workbench unificado de 8 pestañas</strong>: <em>Overview</em>, <em>Focus</em>, <em>Code</em>, <em>Creative</em>, <em>Social</em>, <em>People</em>, <em>Artifacts</em> y <em>Feedback</em>. Todo lo que hagas acá comparte el mismo contexto de proyecto.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s4-2">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s4-2" />
+          <label class="step-title" for="chk-s4-2">4.2 Elegir el material real que ya tenés disponible</label>
+        </div>
+        <div class="step-body">
+          <p>Para que el video sea 100% auténtico (sin pantallas inventadas), ya tenés material real listo en <code>colibri</code>:</p>
+          <ul>
+            <li><strong>Capturas Retina reales de Veasel Desktop y TUI (14 PNGs)</strong>: <code>~/.ai-workspace/repos/github.com/veasel-labs/website/public/screenshots/</code></li>
+            <li><strong>Arte HD-2D original de Veasel World (8 WebPs, incluyendo el nuevo <code>creative-atelier.webp</code>)</strong>: <code>~/.ai-workspace/repos/github.com/veasel-labs/website/public/world-art/</code></li>
+            <li><strong>Logo oficial</strong>: <code>~/.ai-workspace/repos/github.com/veasel-labs/website/public/mark.svg</code></li>
+            <li><strong>Benchmarks verificados</strong>: <code>~/.ai-workspace/repos/github.com/veasel-labs/website/public/data/benchmarks/</code></li>
+          </ul>
+          <p><em>Tip:</em> Si además grabás 2 o 3 clips cortos de pantalla con OBS (por ejemplo navegando World NPCs o corriendo <code>veasel</code> en terminal), guardalos en <code>~/Videos/veasel-promo/sources/</code> antes del siguiente paso y el equipo los incluye automáticamente.</p>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s4-3">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s4-3" />
+          <label class="step-title" for="chk-s4-3">4.3 Hablar con tu Creative Director (desde World NPC o Creative Workbench)</label>
+        </div>
+        <div class="step-body">
+          <p>Tenés dos formas igual de cómodas de iniciar la producción — elegí la que más te guste:</p>
+          <ul>
+            <li><strong>Opción A (Visual / World NPCs):</strong> Abrí <strong>World</strong> (<code>/world</code>), apretá la tecla <span class="kbd">4</span> (o click en <strong>Creative &amp; Social Studio</strong>), hacé click directo sobre el <strong>NPC de cuerpo completo del Creative Director</strong> en el <em>Director's Desk</em> y se abre el <strong>World NPC Chat Drawer</strong> ahí mismo sobre el mapa.</li>
+            <li><strong>Opción B (Directo en el Proyecto):</strong> Dentro de <code>/projects/veasel</code> → pestaña <strong>Creative</strong> (o en <code>/people</code> → botón <strong>Start</strong> en <em>Creative Director</em>).</li>
+          </ul>
+          <p>Copiá y pegá este brief exacto (podés adaptarlo a tu gusto):</p>
+          <div class="code-wrap prompt-wrap">
+            <div class="code-bar"><span>Prompt listo para pegar al Creative Director</span><button class="copy-btn" type="button">Copiar prompt</button></div>
+            <pre><code>Quiero producir un video promocional de 60 segundos para Veasel Code usando el ciclo completo de Creative Studio.
+
+Carpeta del proyecto creativo: ~/Videos/veasel-promo-2026
+Material real disponible (NO inventes screenshots ni benchmarks):
+- Capturas reales de Desktop y TUI: ~/.ai-workspace/repos/github.com/veasel-labs/website/public/screenshots/
+- Arte HD-2D de World: ~/.ai-workspace/repos/github.com/veasel-labs/website/public/world-art/
+- Logo oficial: ~/.ai-workspace/repos/github.com/veasel-labs/website/public/mark.svg
+
+Objetivo y narrativa:
+1. Hook rápido (0:00-0:08): "Un solo entorno agéntico nativo en V (4.4 MB, 0 Electron, 2.94 ms) para programar, crear y coordinar agentes."
+2. Demostración visual (0:08-0:45): Mostrar Projects Workbench, Code IDE, Focus, TUI Obsidian & Hearth, y Veasel World con NPCs HD-2D vivos.
+3. Cierre y CTA (0:45-1:00): Open-source, local-first, compatible con agy, Claude Code, Codex, OpenCode y 210+ providers → veasel.dev.
+
+Entregables que necesito:
+- Proyecto editable nativo en Kdenlive (edit/veasel-promo.kdenlive) preservando todos los sources intactos en sources/.
+- Master 16:9 1080p en export/veasel-promo-16x9.mp4 y corte vertical 9:16 en export/veasel-promo-9x16.mp4.
+- Thumbnail en alta resolución (SVG editable en Inkscape + PNG exportado).
+- Reporte de Media QA (resolución, duración, frames válidos, loudness si hay audio) y REPRO.md.
+
+Primero presentame el brief creativo y el storyboard con timestamps para que te dé el OK antes de renderizar.</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s4-4">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s4-4" />
+          <label class="step-title" for="chk-s4-4">4.4 Supervisar la ejecución en vivo (World + Mission Control → Attention)</label>
+        </div>
+        <div class="step-body">
+          <p>Mientras tu Creative Director coordina a los especialistas (<em>Adaptive Teamwork</em> decide solo si alcanza con 1 agente o si delega a <em>Video Editor</em>, <em>Visual Designer</em> y <em>Media QA Reviewer</em>):</p>
+          <ul>
+            <li>En <strong>World (<code>/world</code> → 4 · Creative)</strong> vas a ver a los NPCs activos con sus burbujas reales de estado moviéndose entre el <em>Director's Desk</em>, <em>Edit Suite</em> y <em>Motion &amp; Sound Booth</em>.</li>
+            <li>Si algún paso requiere tu aprobación (por ejemplo ejecutar un comando de render o escribir fuera de una ruta), va a aparecer un badge naranja arriba a la derecha: hacé click para abrir <strong>Mission Control → Attention</strong> y aprobar o rechazar con 1 click.</li>
+            <li>En <code>/projects/veasel</code> → pestaña <strong>Creative</strong> vas a ver avanzar las 11 etapas del proyecto:
+              <code>brief → research → brand → script → capture → edit → revision → render → qa → delivery → archive</code>.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 5: REVISIÓN Y EDICIÓN NATIVA -->
+    <!-- ============================================================ -->
+    <section id="fase-5">
+      <div class="section-tag">Fase 5 · Revisión humana y apps nativas</div>
+      <h2>Previsualizar, pedir cambios por timestamp y abrir en Kdenlive</h2>
+
+      <div class="step-card" data-step="s5-1">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s5-1" />
+          <label class="step-title" for="chk-s5-1">5.1 Ver el video y los artefactos dentro de Veasel</label>
+        </div>
+        <div class="step-body">
+          <p>Andá a <code>/projects/veasel</code> → pestaña <strong>Creative</strong> o <strong>Artifacts</strong>:</p>
+          <ul>
+            <li>Reproducí <code>export/veasel-promo-16x9.mp4</code> y <code>export/veasel-promo-9x16.mp4</code> directo dentro de Veasel (con streaming por rango).</li>
+            <li>Revisá el thumbnail PNG/SVG y el reporte de <strong>Media QA</strong> (chequea que no haya frames negros, congelados ni problemas de audio).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="step-card" data-step="s5-2">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s5-2" />
+          <label class="step-title" for="chk-s5-2">5.2 Pedir ajustes por timestamp O abrir el proyecto editable en Kdenlive</label>
+        </div>
+        <div class="step-body">
+          <p>Tenés control total de las dos maneras:</p>
+          <ul>
+            <li><strong>Pedir cambios por lenguaje natural</strong> (en el chat con el Creative Director):
+              <div class="code-wrap prompt-wrap">
+                <div class="code-bar"><span>Ejemplo de iteración por timestamp</span><button class="copy-btn" type="button">Copiar</button></div>
+                <pre><code>Revisé export/veasel-promo-16x9.mp4. Hacé estos 3 ajustes en edit/veasel-promo.kdenlive y volvé a renderizar + correr Media QA:
+1. En 0:04-0:08 dejá el texto del hook 1.5 segundos más en pantalla.
+2. En 0:28-0:36 cambiá la captura por desktop-world-creative.png con zoom suave.
+3. En el cierre (0:52-1:00) agregá el URL veasel.dev más grande y con mayor contraste.</code></pre>
+              </div>
+            </li>
+            <li><strong>Editar vos mismo a mano:</strong> Hacé click en <strong>Open in Native App</strong> sobre <code>edit/veasel-promo.kdenlive</code> (se abre en <strong>Kdenlive</strong>), <code>.blend</code> (en <strong>Blender</strong>) o <code>.svg</code> (en <strong>Inkscape</strong>). Todo queda editable de verdad, nunca encerrado en un formato propietario.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 6: SOCIAL STUDIO -->
+    <!-- ============================================================ -->
+    <section id="fase-6">
+      <div class="section-tag">Fase 6 · Distribución sin humo IA</div>
+      <h2>Social Studio: Preparar el lanzamiento en X y YouTube</h2>
+
+      <div class="step-card" data-step="s6-1">
+        <div class="step-header">
+          <input type="checkbox" class="step-check" id="chk-s6-1" />
+          <label class="step-title" for="chk-s6-1">6.1 Pedirle al Community Manager el paquete de lanzamiento</label>
+        </div>
+        <div class="step-body">
+          <p>En <code>/projects/veasel</code> → pestaña <strong>Social</strong> (o haciendo click en el NPC del <strong>Community Manager</strong> en <code>/world</code> → sala 4), pegale:</p>
+          <div class="code-wrap prompt-wrap">
+            <div class="code-bar"><span>Prompt para el Community Manager</span><button class="copy-btn" type="button">Copiar prompt</button></div>
+            <pre><code>El video promocional de Veasel Code ya está aprobado en ~/Videos/veasel-promo-2026/export/veasel-promo-16x9.mp4 (y versión vertical 9x16 + thumbnail).
+
+Prepará un paquete de lanzamiento siguiendo mi perfil de marca en ~/.ai-workspace/brands/ulises.yaml (tono técnico, directo, humano, SIN em dashes ni clichés de marketing IA, con datos reales verificables):
+1. Un post principal de X en inglés adjuntando el video 16:9.
+2. Un hilo corto de 3 posts explicando la arquitectura (runtime único en V, Desktop Vulpi nativo, World NPCs + paridad de harnesses con agy).
+3. Un post en español natural para la comunidad de Argentina/LatAm.
+4. Título, descripción, capítulos por timestamp y tags para YouTube.
+
+Dejá todo en estado review_pending en la Attention Inbox para mi revisión. NO publiques nada automáticamente.</code></pre>
+          </div>
+          <p><strong>Qué hace Veasel automáticamente por detrás:</strong> pasa el copy por el linter determinista de <code>brands/ulises.yaml</code> (rechaza em dashes y frases vacías), verifica que solo se citen fuentes de la allowlist pública y te deja los borradores listos en <strong>Mission Control → Attention</strong> para revisar, editar, exportar o publicar (cuando conectes X/YouTube).</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Botón de pánico global (Pause All Social)</strong>
+        Si alguna vez activás loops recurrentes de Social Studio y querés frenar todo en seco al instante, tenés el botón <strong>Pause All Social</strong> en la pestaña Social (o por API: <code>POST /v1/social/pause</code>).
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 7: TUI Y CLI -->
+    <!-- ============================================================ -->
+    <section id="fase-7">
+      <div class="section-tag">Fase 7 · Mismo poder desde la terminal</div>
+      <h2>Chuleta rápida de la TUI (<code>veasel</code>) y CLI</h2>
+      <p>Todo lo que hiciste en Desktop también vive en la terminal usando exactamente el mismo backend y la misma base SQLite:</p>
+
+      <table>
+        <thead>
+          <tr><th>Comando / Atajo en la TUI</th><th>Qué hace</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>veasel</code> o <code>veasel-tui</code></td><td>Arranca (o se conecta a) <code>veasel serve</code> y abre la TUI Obsidian &amp; Hearth.</td></tr>
+          <tr><td><code>/projects</code></td><td>Lista y abre tus proyectos universales (incluidos proyectos creativos sin Git).</td></tr>
+          <tr><td><code>/studios</code> y <code>/doctor</code></td><td>Prende/apaga <code>creative-studio</code> o <code>social-studio</code> y corre el diagnóstico en vivo.</td></tr>
+          <tr><td><code>/people</code></td><td>Abre el diálogo completo de configuración de People (harness, <code>agy</code>, flags, prompt, skills, MCPs, budget).</td></tr>
+          <tr><td><code>/settings</code></td><td>Inspecciona o cambia cualquier política o ajuste de runtime en vivo (ej. <code>/settings auto-edit on</code>, <code>/settings lazy-mcp on</code>).</td></tr>
+          <tr><td><code>/attention</code></td><td>Muestra la bandeja unificada de aprobaciones pendientes.</td></tr>
+          <tr><td><code>/intents</code></td><td>Ver y editar tus intents persistentes (ej. <em>"esta semana enfocá más en Veasel y HorneroOS"</em>).</td></tr>
+          <tr><td><code>/teamwork</code></td><td>Lanza una corrida multi-agente adaptativa en worktrees aislados.</td></tr>
+          <tr><td><span class="kbd">F4</span></td><td>Alterna la política de ejecución (<code>ask</code> → <code>auto-edit</code> → <code>sandbox-auto</code>) sincronizando en vivo con el backend.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- FASE 8: TROUBLESHOOTING Y PORTABILIDAD -->
+    <!-- ============================================================ -->
+    <section id="fase-8">
+      <div class="section-tag">Fase 8 · Solución rápida de problemas y otra PC</div>
+      <h2>Troubleshooting (sin pánico) y cómo replicar esto en otra compu</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Desktop dice "Disconnected" o quedó una instancia vieja</h4>
+          <p>Matá el proceso viejo del backend y relanzá Desktop (él levanta <code>veasel serve</code> solo):</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>pkill -TERM -x veasel 2>/dev/null || true
+veasel-desktop</code></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Una skill o MCP no aparece</h4>
+          <p>Verificá las raíces registradas y repará los enlaces sin perder datos:</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>veasel skills list | head -n 15
+veasel mcp list
+dots-creative-setup --repair</code></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Un agente dice que "auto-edit" está deshabilitado</h4>
+          <p>No cierres ni reinicies nada: en Desktop activá <strong>Allow Auto-Edit</strong> en <code>/providers</code> (o en el propio modal de Teamwork), o en TUI corré <code>/settings auto-edit on</code>.</p>
+        </div>
+
+        <div class="card">
+          <h4>Transcribir un audio/video en Python 3.14</h4>
+          <p>Usá siempre el wrapper que pre-decodifica a WAV 16 kHz mono PCM con <code>ffmpeg</code> antes de <code>faster-whisper</code>:</p>
+          <div class="code-wrap">
+            <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copiar</button></div>
+            <pre><code>~/.local/share/creative-tools/creative-transcribe.py mi-video.mp4</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <h3>¿Cómo replicar exactamente este ambiente en otra computadora?</h3>
+      <ol>
+        <li>Instalá la última versión de <strong>Veasel</strong> (AUR <code>veasel-desktop-bin</code> / Homebrew / binario de GitHub Releases).</li>
+        <li>Cloná tus repos personales <code>~/.dotfiles</code> (<code>chezmoi apply</code>) y <code>~/.ai-workspace</code> (<code>git pull</code>).</li>
+        <li>Corré <code>dots-creative-setup --verify</code> y <code>dots-creative-doctor --verify</code> para provisionar las herramientas locales de esa máquina.</li>
+        <li>Abrí <code>veasel-desktop</code>, cargá tus credenciales en el keychain local (nunca viajan por Git) y listo: tus People, Projects, Studios, Brand e Intents aparecen tal cual, con locks de lease multi-máquina para que nada se publique dos veces.</li>
+      </ol>
+
+      <div class="callout tip">
+        <strong>Dónde quedan todos tus archivos importantes en colibri</strong>
+        <ul>
+          <li>Binarios Veasel: <code>~/.local/share/veasel/releases/local-unified/</code> (enlazados en <code>~/.local/bin/veasel{,-tui,-desktop}</code>)</li>
+          <li>Base de datos y settings en vivo: <code>~/.local/share/veasel/</code> (<code>veasel.sqlite3</code>, <code>model-settings.json</code>, <code>execution-policy.json</code>, <code>runtime-settings.json</code>, <code>mcp-servers.json</code>)</li>
+          <li>Tu workspace personal: <code>~/.ai-workspace/</code> (<code>people/</code>, <code>projects/</code>, <code>studios/</code>, <code>brands/ulises.yaml</code>, <code>intents/</code>)</li>
+          <li>Tus videos producidos: <code>~/Videos/</code> (ej. <code>~/Videos/hornero-flagship-trailer/</code> y tu nuevo <code>~/Videos/veasel-promo-2026/</code>)</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  (function () {
+    const THEME_KEY = "veasel-guide-theme-v1";
+    const PROGRESS_KEY = "veasel-guide-progress-v1";
+
+    // Theme toggle
+    const root = document.documentElement;
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === "light" || savedTheme === "dark") {
+      root.setAttribute("data-theme", savedTheme);
+    }
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem(THEME_KEY, next);
+    });
+
+    // Interactive checklist with persistence
+    const cards = Array.from(document.querySelectorAll(".step-card[data-step]"));
+    let state = {};
+    try {
+      state = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}") || {};
+    } catch { state = {}; }
+
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+
+    function updateProgress() {
+      let done = 0;
+      for (const card of cards) {
+        const id = card.getAttribute("data-step");
+        const chk = card.querySelector(".step-check");
+        const checked = Boolean(state[id]);
+        chk.checked = checked;
+        card.classList.toggle("done", checked);
+        if (checked) done += 1;
+      }
+      const total = cards.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      progressText.textContent = `${done} / ${total} pasos (${pct}%)`;
+      progressFill.style.width = `${pct}%`;
+    }
+
+    for (const card of cards) {
+      const id = card.getAttribute("data-step");
+      const chk = card.querySelector(".step-check");
+      chk.addEventListener("change", () => {
+        state[id] = chk.checked;
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(state));
+        updateProgress();
+      });
+    }
+
+    document.getElementById("resetProgress").addEventListener("click", () => {
+      state = {};
+      localStorage.removeItem(PROGRESS_KEY);
+      updateProgress();
+    });
+
+    updateProgress();
+
+    // Copy buttons
+    for (const btn of document.querySelectorAll(".copy-btn")) {
+      btn.addEventListener("click", async () => {
+        const pre = btn.closest(".code-wrap").querySelector("pre");
+        const text = pre ? pre.innerText : "";
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btn.textContent;
+          btn.textContent = "¡Copiado!";
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        } catch {
+          btn.textContent = "Seleccioná y Ctrl+C";
+          setTimeout(() => { btn.textContent = "Copiar"; }, 1800);
+        }
+      });
+    }
+  })();
+</script>
+</body>
+</html>

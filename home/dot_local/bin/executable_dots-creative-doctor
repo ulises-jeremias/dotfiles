@@ -143,7 +143,10 @@ DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
 VEASEL_DATA="${VEASEL_DATA_DIR:-${DATA_HOME}/veasel}"
 CODEX_DIR="${CODEX_HOME:-${HOME}/.codex}"
-PLUGIN_SRC="${CREATIVE_STUDIO_PLUGIN_SRC:-${DATA_HOME}/agent-toolkits/agent-toolkit}"
+PLUGIN_SRC="${CREATIVE_STUDIO_PLUGIN_SRC:-${VEASEL_DATA}/repos/github.com/ulises-jeremias/agent-toolkit}"
+if [[ ! -d "${PLUGIN_SRC}/plugins/agent-toolkit-creative-studio" && -d "${DATA_HOME}/agent-toolkits/agent-toolkit/plugins/agent-toolkit-creative-studio" ]]; then
+  PLUGIN_SRC="${DATA_HOME}/agent-toolkits/agent-toolkit"
+fi
 PLUGIN_PKG="${PLUGIN_SRC}/plugins/agent-toolkit-creative-studio"
 
 PLUGIN_CHECKOUT_STATUS="missing"
@@ -190,9 +193,16 @@ if links_file.exists():
   except Exception:
     link_status = "invalid_json"
 
+def check_veasel_kdenlive(path: Path) -> str:
+  for key in ("kdenlive-mcp", "kdenlive"):
+    st = check_json(path, ["servers", key])
+    if st == "configured":
+      return st
+  return check_json(path, ["servers", "kdenlive-mcp"])
+
 results = [
   ("veasel_plugin_link", link_status, str(links_file)),
-  ("veasel_mcp", check_json(veasel_dir / "mcp-servers.json", ["servers", "kdenlive"]), str(veasel_dir / "mcp-servers.json")),
+  ("veasel_mcp", check_veasel_kdenlive(veasel_dir / "mcp-servers.json"), str(veasel_dir / "mcp-servers.json")),
   ("opencode_mcp", check_json(config_home / "opencode" / "opencode.json", ["mcp", "servers", "kdenlive"]), str(config_home / "opencode" / "opencode.json")),
   ("claude_mcp", check_json(home_dir / ".claude.json", ["mcpServers", "kdenlive"]), str(home_dir / ".claude.json")),
   ("codex_mcp", check_codex(codex_dir / "config.toml"), str(codex_dir / "config.toml")),

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Lightweight VTL smoke tests - avoids full `v test vtl` OOM on large machines.
+set -euo pipefail
+ROOT="${VTL_ROOT:-$HOME/.vmodules}"
+JOBS="${VJOBS:-2}"
+export VJOBS="$JOBS"
+
+echo "== vtl smoke (CPU, VJOBS=$JOBS) =="
+cd "$ROOT"
+v up >/dev/null
+v test vtl/nn/layers/layers_test.v vtl/nn/layers/linear_cuda_test.v vtl/nn/internal/conv2d_cuda_test.v
+v run vtl/examples/nn_cifar10_tiny_synth/main.v
+
+if [[ "${VTL_TEST_CUDA:-}" == "1" && "${VTL_USE_CUDA:-}" == "1" ]]; then
+  echo "== vtl CUDA linear test (single job) =="
+  VJOBS=1 v -d cuda test vtl/nn/layers/linear_cuda_test.v vtl/nn/internal/conv2d_cuda_test.v
+else
+  echo "Skip CUDA (set VTL_USE_CUDA=1 VTL_TEST_CUDA=1 to enable)"
+fi
+
+echo "OK"

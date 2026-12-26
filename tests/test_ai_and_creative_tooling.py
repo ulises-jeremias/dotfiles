@@ -311,13 +311,11 @@ def test_dots_ai_toolkits_sync_links_veasel_plugins(tmp_path: Path):
         "PATH": f"{fake_bin}:/usr/bin:/bin",
     }
 
-    # 1. Default run links ulises plugins globally and social-studio with --social-only
+    # 1. Default run leaves personal Veasel plugins to dots-veasel-sync (single owner per host-profile.json)
     subprocess.run(["bash", str(SYNC_SCRIPT), "--no-cursor-local"], env=env, check=True)
     calls = log_file.read_text(encoding="utf-8").splitlines()
 
-    for plugin in ulises_plugins:
-        assert f"veasel plugins links add --replace --scope global {mirror_dir}/plugins/{plugin}" in calls
-    assert f"veasel plugins links add --replace --social-only {mirror_dir}/plugins/agent-toolkit-social-studio" in calls
+    assert not any(line.startswith("veasel plugins links add") for line in calls)
     assert not any("nanlabs" in line for line in calls)
 
     # 2. --with-nanlabs links all 10 nanlabs plugins (including nanlabs-forge) to client-engineering group
@@ -330,8 +328,9 @@ def test_dots_ai_toolkits_sync_links_veasel_plugins(tmp_path: Path):
             f"veasel plugins links add --replace --group client-engineering {nanlabs_mirror_dir}/plugins/{plugin}"
             in with_nanlabs_calls
         )
+    assert not any("agent-toolkit-core" in line and line.startswith("veasel ") for line in with_nanlabs_calls)
 
-    # 3. Veasel --dry-run prints scoped link commands without invoking veasel
+    # 3. Veasel --dry-run prints client-engineering link commands without invoking veasel
     log_file.unlink()
     dry = subprocess.run(
         ["bash", str(SYNC_SCRIPT), "--with-nanlabs", "--dry-run"],
@@ -342,8 +341,6 @@ def test_dots_ai_toolkits_sync_links_veasel_plugins(tmp_path: Path):
     )
     assert not log_file.exists()
     assert "[dry-run]" in dry.stdout
-    assert f"veasel plugins links add --replace --scope global {mirror_dir}/plugins/agent-toolkit-core" in dry.stdout
-    assert f"veasel plugins links add --replace --social-only {mirror_dir}/plugins/agent-toolkit-social-studio" in dry.stdout
     assert (
         f"veasel plugins links add --replace --group client-engineering {nanlabs_mirror_dir}/plugins/nanlabs-forge"
         in dry.stdout
@@ -354,24 +351,26 @@ def test_dots_ai_toolkits_sync_links_veasel_plugins(tmp_path: Path):
     veasel_stub.write_text(
         "#!/usr/bin/env bash\n"
         f'printf "veasel %s\\n" "$*" >> "{log_file}"\n'
-        'if [[ "$*" == *"agent-toolkit-forge"* ]]; then exit 1; fi\n',
+        'if [[ "$*" == *"nanlabs-forge"* ]]; then exit 1; fi\n',
         encoding="utf-8",
     )
     veasel_stub.chmod(veasel_stub.stat().st_mode | stat.S_IXUSR)
 
     log_file.unlink(missing_ok=True)
     failed_proc = subprocess.run(
-        ["bash", str(SYNC_SCRIPT), "--no-cursor-local"],
+        ["bash", str(SYNC_SCRIPT), "--with-nanlabs", "--no-cursor-local"],
         env=env,
         text=True,
         capture_output=True,
         check=False,
     )
     assert failed_proc.returncode != 0
-    assert f"WARN: veasel plugins links add failed for {mirror_dir}/plugins/agent-toolkit-forge" in failed_proc.stderr
+    assert f"WARN: veasel plugins links add failed for {nanlabs_mirror_dir}/plugins/nanlabs-forge" in failed_proc.stderr
     failed_calls = log_file.read_text(encoding="utf-8").splitlines()
-    assert f"veasel plugins links add --replace --scope global {mirror_dir}/plugins/agent-toolkit-craft" in failed_calls
-    assert f"veasel plugins links add --replace --social-only {mirror_dir}/plugins/agent-toolkit-social-studio" in failed_calls
+    assert (
+        f"veasel plugins links add --replace --group client-engineering {nanlabs_mirror_dir}/plugins/nanlabs-core"
+        in failed_calls
+    )
 
 
 def test_creative_tools_use_unified_agent_toolkit_checkout_path(tmp_path: Path):
@@ -817,7 +816,12 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     assert len(personal_projects["veasel"]["repositories"]) == 7
     assert "/home/testuser/.dotfiles" in personal_projects["veasel"]["directories"]
     assert "/home/testuser/.dotfiles" in personal_projects["hornero-os"]["directories"]
-    assert sum(len(p["repositories"]) for p in personal_projects.values()) == 75
+    assert not any(
+        r["name"] in ("agentic-harness", "agentic-workstation")
+        for r in personal_projects["agent-toolkit"]["repositories"]
+    )
+    assert ".ai-workspace" not in rendered_personal
+    assert sum(len(p["repositories"]) for p in personal_projects.values()) == 73
     assert personal_projects["creative-social-hub"]["kind"] == "creative"
     assert personal_projects["creative-social-hub"]["group_id"] == "personal-ops"
     assert personal_projects["creative-social-hub"]["social_enabled"] is True
@@ -1284,9 +1288,11 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     config_veasel = fake_home / ".config" / "veasel"
     xdg_data = tmp_path / "xdg-data"
     data_veasel = xdg_data / "veasel"
-    workspace = fake_home / ".ai-workspace"
+    workspace = data_veasel / "workspace"
     config_veasel.mkdir(parents=True)
     data_veasel.mkdir(parents=True)
+    (config_veasel / "brands").mkdir(parents=True)
+    (config_veasel / "intents").mkdir(parents=True)
     fake_bin.mkdir()
 
     # Render real templates for pelicano
@@ -1310,6 +1316,18 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         _render_template("home/dot_config/veasel/creative-social-seed.json.tmpl", {"personal": True, "ephemeral": False}),
         encoding="utf-8",
     )
+    (config_veasel / "brands" / "ulises.yaml").write_text(
+        _render_template("home/dot_config/veasel/brands/ulises.yaml.tmpl", {"hostname": "pelicano", "personal": True, "ephemeral": False}),
+        encoding="utf-8",
+    )
+    for intent_name in ("hornero-flagship-launch", "personal-oss-brand", "vulpi-vlang-showcase"):
+        (config_veasel / "intents" / f"{intent_name}.json").write_text(
+            _render_template(
+                f"home/dot_config/veasel/intents/{intent_name}.json.tmpl",
+                {"hostname": "pelicano", "personal": True, "ephemeral": False},
+            ),
+            encoding="utf-8",
+        )
 
     # Seed runtime-settings.json with deprecated model + zero/empty defaults plus a non-empty user override
     (data_veasel / "runtime-settings.json").write_text(
@@ -1422,6 +1440,13 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
 
     people_files = sorted(p.name for p in (workspace / "people").glob("*.json"))
     assert len(people_files) == 14
+    assert (workspace / "brands" / "ulises.yaml").is_file()
+    intent_files = sorted(p.name for p in (workspace / "intents").glob("*.json"))
+    assert intent_files == [
+        "hornero-flagship-launch.json",
+        "personal-oss-brand.json",
+        "vulpi-vlang-showcase.json",
+    ]
     librarian_disk = json.loads((workspace / "people" / "local-librarian.json").read_text(encoding="utf-8"))
     assert librarian_disk["spec"] == "agent-toolkit/person@1"
     assert "harness" not in librarian_disk
@@ -1471,6 +1496,14 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
                 return
             if self.path == "/v1/governance/budgets":
                 self._send_json(200, {"ok": True, "policies": state["budgets"]})
+                return
+            if self.path.startswith("/v1/intents"):
+                recorded.append(("GET", self.path, self.headers.get("Authorization"), {}))
+                self._send_json(200, {"intents": []})
+                return
+            if self.path.startswith("/v1/social/brands"):
+                recorded.append(("GET", self.path, self.headers.get("Authorization"), {}))
+                self._send_json(200, {"brands": []})
                 return
             self.send_response(404)
             self.end_headers()
@@ -1822,8 +1855,9 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
     assert colibri_studios["/v1/studios/social-studio"]["enabled"] is True
     assert colibri_studios["/v1/studios/creative-studio"]["enabled"] is False
     assert "veasel studios disable creative-studio" in colibri["veasel_calls"]
-    assert not any("agent-toolkit-creative-studio" in c for c in colibri["veasel_calls"])
-    assert any("agent-toolkit-social-studio" in c for c in colibri["veasel_calls"])
+    assert not any("links add" in c and "agent-toolkit-creative-studio" in c for c in colibri["veasel_calls"])
+    assert "veasel plugins links remove agent-toolkit-creative-studio" in colibri["veasel_calls"]
+    assert any("links add" in c and "agent-toolkit-social-studio" in c for c in colibri["veasel_calls"])
     colibri_mcps = json.loads((colibri["data_veasel"] / "mcp-servers.json").read_text(encoding="utf-8"))["servers"]
     assert set(colibri_mcps.keys()) == {"eng-mcp"}
     assert any(m == "PUT" and p == "/v1/social-policy" for m, p, _ in colibri["recorded"])
@@ -1849,8 +1883,10 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
     assert "veasel studios enable research" in hornero["veasel_calls"]
     assert "veasel studios disable creative-studio" in hornero["veasel_calls"]
     assert "veasel studios disable social-studio" in hornero["veasel_calls"]
-    assert not any("agent-toolkit-creative-studio" in c for c in hornero["veasel_calls"])
-    assert not any("agent-toolkit-social-studio" in c for c in hornero["veasel_calls"])
+    assert not any("links add" in c and "agent-toolkit-creative-studio" in c for c in hornero["veasel_calls"])
+    assert not any("links add" in c and "agent-toolkit-social-studio" in c for c in hornero["veasel_calls"])
+    assert "veasel plugins links remove agent-toolkit-creative-studio" in hornero["veasel_calls"]
+    assert "veasel plugins links remove agent-toolkit-social-studio" in hornero["veasel_calls"]
     assert not any(p == "/v1/social-policy" for _, p, _ in hornero["recorded"])
     assert not any("/memories" in p for _, p, _ in hornero["recorded"])
     hornero_studios = {p: d for m, p, d in hornero["recorded"] if m == "PATCH" and p.startswith("/v1/studios/")}
@@ -1868,7 +1904,7 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
         )
     ]
     # Verify People disk records on hornero: 14 files, no top-level "harness" field
-    people_dir = hornero["home"] / ".ai-workspace" / "people"
+    people_dir = hornero["data_veasel"] / "workspace" / "people"
     people_files = sorted(people_dir.glob("*.json"))
     assert len(people_files) == 14
     for pf in people_files:
@@ -1883,8 +1919,13 @@ def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
         "home/dot_config/veasel/veasel.manifest.json.tmpl",
         "home/dot_config/veasel/people.seed.json.tmpl",
         "home/dot_config/veasel/creative-social-seed.json.tmpl",
+        "home/dot_config/veasel/brands/ulises.yaml.tmpl",
+        "home/dot_config/veasel/intents/hornero-flagship-launch.json.tmpl",
+        "home/dot_config/veasel/intents/personal-oss-brand.json.tmpl",
+        "home/dot_config/veasel/intents/vulpi-vlang-showcase.json.tmpl",
         "home/dot_local/bin/executable_dots-veasel-sync",
         "home/dot_local/bin/executable_dots-creative-setup",
+        "home/dot_local/bin/executable_vtl-smoke",
         "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl",
     )
     secret_patterns = ("sk-" + "ant-", "sk-" + "proj-", "ghp" + "_", "github_pat" + "_", "xoxb" + "-", "AKIA", "AIzaSy")

@@ -1,0 +1,59 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and $personal (not $ephemeral) (ne $hostname "hornero") -}}
+{
+  "spec": "agent-toolkit/intent@1",
+  "id": "hornero-flagship-launch",
+  "title": "Produce and prepare the HorneroOS flagship video and launch drafts",
+  "kind": "creative",
+  "scope": "studio:creative-studio",
+  "priority": 90,
+  "status": "active",
+  "natural_language_spec": "Coordinate Creative Studio production of the HorneroOS flagship trailer (16:9 master, vertical short, social cut, thumbnail, editable .kdenlive project, QA report) using genuine HorneroOS brand assets and isolated captures, then hand off review-gated launch drafts to Social Studio without auto-publishing.",
+  "constraints": {
+    "public_source_allowlist": [
+      "HorneroOS/hornero",
+      "HorneroOS/shell",
+      "HorneroOS/docs",
+      "HorneroOS/website",
+      "HorneroOS/config",
+      "HorneroOS/installer",
+      "HorneroOS/plugins",
+      "HorneroOS/greeter"
+    ],
+    "auto_reply_enabled": false,
+    "review_required": true,
+    "budget_caps": {
+      "max_cost_usd": 5.0,
+      "max_runs_per_day": 6,
+      "max_posts_per_day": 2
+    },
+    "cadence": "1d",
+    "channel_exclusions": []
+  },
+  "safety_invariants": {
+    "forbid_nl_disable_review": true,
+    "forbid_nl_enable_auto_reply": true,
+    "forbid_nl_weaken_allowlist": true,
+    "forbid_nl_raise_budget_ceiling": true
+  },
+  "linked_goal_ids": [],
+  "linked_loop_ids": [],
+  "revision_history": [
+    {
+      "revision": 1,
+      "at": "2026-12-16T00:00:00Z",
+      "actor": "ulisesjcf",
+      "source": "cli",
+      "summary": "Initial flagship creative and launch intent seeded for HorneroOS.",
+      "diff_approved": true
+    }
+  ]
+}
+{{ end -}}

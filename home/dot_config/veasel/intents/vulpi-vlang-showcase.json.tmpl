@@ -1,0 +1,60 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and $personal (not $ephemeral) (ne $hostname "hornero") -}}
+{
+  "spec": "agent-toolkit/intent@1",
+  "id": "vulpi-vlang-showcase",
+  "title": "Showcase Vulpi and Vlang Science releases with artifact-backed benchmarks",
+  "kind": "campaign",
+  "scope": "project:vulpi",
+  "priority": 70,
+  "status": "active",
+  "natural_language_spec": "Prepare a technical showcase campaign for Vulpi and Vlang Science modules using only verified repository benchmarks, examples, and release tags. Keep all copy review-gated with zero unverified claims.",
+  "constraints": {
+    "public_source_allowlist": [
+      "vulpi-apps/vulpi",
+      "vulpi-apps/website",
+      "vulpi-apps/benchmarks",
+      "vulpi-apps/examples",
+      "vlang-science/vsl",
+      "vlang-science/vtl",
+      "vlang-science/vql",
+      "vlang-science/vsciml",
+      "vlang-science/vlang-science.github.io"
+    ],
+    "auto_reply_enabled": false,
+    "review_required": true,
+    "budget_caps": {
+      "max_cost_usd": 2.0,
+      "max_runs_per_day": 3,
+      "max_posts_per_day": 2
+    },
+    "cadence": "1d",
+    "channel_exclusions": []
+  },
+  "safety_invariants": {
+    "forbid_nl_disable_review": true,
+    "forbid_nl_enable_auto_reply": true,
+    "forbid_nl_weaken_allowlist": true,
+    "forbid_nl_raise_budget_ceiling": true
+  },
+  "linked_goal_ids": [],
+  "linked_loop_ids": [],
+  "revision_history": [
+    {
+      "revision": 1,
+      "at": "2026-12-16T00:00:00Z",
+      "actor": "ulisesjcf",
+      "source": "cli",
+      "summary": "Initial campaign intent for Vulpi and Vlang Science.",
+      "diff_approved": true
+    }
+  ]
+}
+{{ end -}}

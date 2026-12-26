@@ -19,7 +19,7 @@ CLIENT_MANIFEST_FILE="${VEASEL_CLIENT_MANIFEST_PATH:-${VEASEL_DATA_DIR_RESOLVED}
 HOST_PROFILE_FILE="${VEASEL_HOST_PROFILE_PATH:-${VEASEL_CONFIG_DIR}/host-profile.json}"
 PEOPLE_SEED_FILE="${VEASEL_PEOPLE_SEED_PATH:-${VEASEL_CONFIG_DIR}/people.seed.json}"
 CREATIVE_SOCIAL_SEED_FILE="${VEASEL_CREATIVE_SOCIAL_SEED_PATH:-${VEASEL_CONFIG_DIR}/creative-social-seed.json}"
-WORKSPACE_DIR="${VEASEL_WORKSPACE_DIR:-${HOME}/.ai-workspace}"
+WORKSPACE_DIR="${VEASEL_WORKSPACE_DIR:-${VEASEL_DATA_DIR_RESOLVED}/workspace}"
 VEASEL_PORT="${VEASEL_PORT:-4097}"
 
 EXECUTION_POLICY_DEFAULT='{"allow_auto_edit":true,"allow_autonomous":false,"default_policy":"auto-edit"}'
@@ -475,6 +475,44 @@ PY
   log "Synced people disk records in ${people_dir}"
 }
 
+sync_brands_and_intents_disk_records() {
+  [[ $(host_profile_role) != "work-spoke" ]] || return 0
+  local social_flag=""
+  social_flag="$(host_profile_bool "social_seed_enabled" "true")"
+  [[ $social_flag == "true" ]] || return 0
+
+  local src_brands="${VEASEL_CONFIG_DIR}/brands"
+  local src_intents="${VEASEL_CONFIG_DIR}/intents"
+  if [[ ! -d $src_brands && ! -d $src_intents ]]; then
+    return 0
+  fi
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] sync personal brands and intents into %s/{brands,intents}\n' "$WORKSPACE_DIR"
+    return 0
+  fi
+
+  local f base dst
+  if [[ -d $src_brands ]]; then
+    mkdir -p "${WORKSPACE_DIR}/brands"
+    for f in "${src_brands}"/*.yaml; do
+      [[ -f $f ]] || continue
+      base="${f##*/}"
+      dst="${WORKSPACE_DIR}/brands/${base}"
+      cat "$f" >"$dst"
+    done
+  fi
+  if [[ -d $src_intents ]]; then
+    mkdir -p "${WORKSPACE_DIR}/intents"
+    for f in "${src_intents}"/*.json; do
+      [[ -f $f ]] || continue
+      base="${f##*/}"
+      dst="${WORKSPACE_DIR}/intents/${base}"
+      cat "$f" >"$dst"
+    done
+  fi
+}
+
 list_manifest_repos() {
   if command -v python3 >/dev/null 2>&1; then
     python3 - "$MANIFEST_FILE" <<'PY'
@@ -846,7 +884,12 @@ sync_studios_and_plugins() {
   done
 
   local creative_root="${HOME}/CreativeStudio"
-  local plugins_root="${XDG_DATA_HOME:-${HOME}/.local/share}/agent-toolkits/agent-toolkit/plugins"
+  local canonical_plugins_root="${VEASEL_DATA_DIR_RESOLVED}/repos/github.com/ulises-jeremias/agent-toolkit/plugins"
+  local mirror_plugins_root="${XDG_DATA_HOME:-${HOME}/.local/share}/agent-toolkits/agent-toolkit/plugins"
+  local plugins_root="$mirror_plugins_root"
+  if [[ -d $canonical_plugins_root ]]; then
+    plugins_root="$canonical_plugins_root"
+  fi
 
   if ((DRY_RUN)); then
     for studio in "${enabled_studios[@]}"; do
@@ -897,6 +940,14 @@ sync_studios_and_plugins() {
 
   for studio in "${disabled_studios[@]}"; do
     veasel studios disable "$studio" >/dev/null 2>&1 || warn "veasel studios disable ${studio} failed"
+    case "$studio" in
+      creative-studio)
+        veasel plugins links remove agent-toolkit-creative-studio >/dev/null 2>&1 || true
+        ;;
+      social-studio)
+        veasel plugins links remove agent-toolkit-social-studio >/dev/null 2>&1 || true
+        ;;
+    esac
   done
 
   if ((has_engineering_studio)); then
@@ -1062,6 +1113,9 @@ if (
         code, resp = api_call("POST", f"/v1/projects/{urllib.parse.quote(project_id)}/memories", mem)
         if code >= 400:
             sys.stderr.write(f"[dots-veasel-sync] WARN: memory sync failed for {mem.get('id')} (HTTP {code})\n")
+    ws_q = urllib.parse.urlencode({"workspace": workspace_dir})
+    api_call("GET", f"/v1/intents?{ws_q}")
+    api_call("GET", f"/v1/social/brands?{ws_q}")
 
 people_path = Path(people_seed_path)
 if people_path.is_file():
@@ -1312,6 +1366,7 @@ ensure_creative_directories
 deduplicate_mcp_servers
 restart_veasel_serve_if_mcp_changed
 sync_people_disk_records
+sync_brands_and_intents_disk_records
 clone_manifest_repos
 apply_manifest
 sync_studios_and_plugins

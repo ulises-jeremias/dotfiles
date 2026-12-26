@@ -63,20 +63,6 @@
           "remote_url": "https://github.com/ulises-jeremias/agent-toolkit.git"
         },
         {
-          "name": "agentic-harness",
-          "owner": "ulises-jeremias",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/agentic-harness" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/ulises-jeremias/agentic-harness.git"
-        },
-        {
-          "name": "agentic-workstation",
-          "owner": "ulises-jeremias",
-          "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/agentic-workstation" .chezmoi.homeDir | toJson }},
-          "default_branch": "main",
-          "remote_url": "https://github.com/ulises-jeremias/agentic-workstation.git"
-        },
-        {
           "name": "dotfiles",
           "owner": "ulises-jeremias",
           "path": {{ printf "%s/.local/share/veasel/repos/github.com/ulises-jeremias/dotfiles" .chezmoi.homeDir | toJson }},
@@ -98,9 +84,7 @@
           "remote_url": "https://github.com/ulises-jeremias/ulises-jeremias.git"
         }
       ],
-      "directories": [
-        {{ printf "%s/.ai-workspace" .chezmoi.homeDir | toJson }}
-      ],
+      "directories": [],
       "websites": [
         "https://www.ulises-jeremias.dev"
       ],
