@@ -35,7 +35,7 @@ When `codingAgents = true` on Arch Linux / HorneroOS (`run_onchange_after_instal
   - `github-copilot-cli`
   - `openai-codex`
   - `opencode`
-  - `pi-coding-agent`
+  - `pi-coding-agent-bin`
   - `rtk-bin`
   - `veasel-code-bin`
   - `veasel-desktop-bin` *(non-headless desktop hosts)*

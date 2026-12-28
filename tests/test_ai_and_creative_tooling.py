@@ -113,6 +113,7 @@ def test_ai_tools_script_respects_coding_agents_and_hornero_nanlabs_guards():
     assert "antigravity-cli" in personal_colibri
     assert "claude-code" in personal_colibri
     assert "opencode" in personal_colibri
+    assert "pi-coding-agent-bin" in personal_colibri
     assert "veasel-code-bin" in personal_colibri
     assert "veasel-desktop-bin" in personal_colibri
     assert "herdr.dev/install.sh" in personal_colibri
