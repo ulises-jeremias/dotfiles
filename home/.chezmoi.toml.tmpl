@@ -98,18 +98,18 @@
 {{-   $nanlabsToolkit = false -}}
 {{- end -}}
 
-{{- $userName := "" -}}
-{{- $userEmail := "" -}}
+{{- $userName := "Ulises Jeremias" -}}
+{{- $userEmail := "ulisescf.24@gmail.com" -}}
 {{- if $interactive -}}
-{{-   $userName = promptStringOnce . "userName" "What is your full name" -}}
-{{-   $userEmail = promptStringOnce . "userEmail" "What is your personal email account" -}}
+{{-   $userName = promptStringOnce . "profile.user.name" "What is your full name" $userName -}}
+{{-   $userEmail = promptStringOnce . "profile.user.email" "What is your personal email account" $userEmail -}}
 {{- end -}}
 
-{{- $gitUserName := "" -}}
-{{- $gitUserEmail := "" -}}
+{{- $gitUserName := "ulises-jeremias" -}}
+{{- $gitUserEmail := "ulisescf.24@gmail.com" -}}
 {{- if $interactive -}}
-{{-   $gitUserName = promptStringOnce . "gitUserName" "What is the name you use for git" -}}
-{{-   $gitUserEmail = promptStringOnce . "gitUserEmail" "What is the email you use for git" -}}
+{{-   $gitUserName = promptStringOnce . "gitconfig.user.name" "What is the name you use for git" $gitUserName -}}
+{{-   $gitUserEmail = promptStringOnce . "gitconfig.user.email" "What is the email you use for git" $gitUserEmail -}}
 {{- end -}}
 
 {{/* Native HorneroOS detection: the distribution owns Shell, Config,

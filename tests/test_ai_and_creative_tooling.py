@@ -87,10 +87,18 @@ def test_chezmoi_init_template_sets_coding_agents_and_hornero_nanlabs():
     assert "codingAgents = false" in e2e
     assert "nanlabsToolkit = false" in e2e
 
-    # Verify interactive prompt declarations exist in template
+    # Verify default profile and git identity values
+    assert '[data.profile.user]\n    name = "Ulises Jeremias"\n    email = "ulisescf.24@gmail.com"' in colibri
+    assert '[data.gitconfig.user]\n    name = "ulises-jeremias"\n    email = "ulisescf.24@gmail.com"' in colibri
+
+    # Verify interactive prompt declarations exist in template with matching nested keys and defaults
     raw = (ROOT / rel).read_text(encoding="utf-8")
     assert 'promptBoolOnce . "codingAgents"' in raw
     assert 'promptBoolOnce . "nanlabsToolkit"' in raw
+    assert 'promptStringOnce . "profile.user.name" "What is your full name" $userName' in raw
+    assert 'promptStringOnce . "profile.user.email" "What is your personal email account" $userEmail' in raw
+    assert 'promptStringOnce . "gitconfig.user.name" "What is the name you use for git" $gitUserName' in raw
+    assert 'promptStringOnce . "gitconfig.user.email" "What is the email you use for git" $gitUserEmail' in raw
 
 
 def test_ai_tools_script_respects_coding_agents_and_hornero_nanlabs_guards():
