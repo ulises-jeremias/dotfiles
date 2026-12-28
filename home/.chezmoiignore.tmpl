@@ -11,6 +11,11 @@
 .config/veasel/intents/**
 {{- end -}}
 
+{{- if or (not .personal) (.ephemeral) (ne .hostname "colibri") -}}
+.config/veasel/secrets/**
+.config/systemd/user/veasel-serve.service.d/social-secrets.conf
+{{- end -}}
+
 {{- if eq .hostname "hornero" -}}
 .config/veasel/creative-social-seed.json
 .config/veasel/oss-growth-inventory.json
