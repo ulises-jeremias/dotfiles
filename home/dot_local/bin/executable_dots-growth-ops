@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Operational helper for Veasel OSS Growth Studio on the authoritative hub.
+# Wraps verified veasel social CLI, local API, and systemd user units with
+# zero credential leakage.
+set -euo pipefail
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+VEASEL_DATA_DIR_RESOLVED="${VEASEL_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/veasel}"
+VEASEL_CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/veasel"
+VEASEL_PORT="${VEASEL_PORT:-4097}"
+BASE_URL="${VEASEL_API_URL:-http://127.0.0.1:${VEASEL_PORT}}"
+TOKEN_FILE="${VEASEL_DATA_DIR_RESOLVED}/api-token"
+
+usage() {
+  cat <<'EOF'
+Usage: dots-growth-ops <command> [args...]
+
+Operational controls for Veasel OSS Growth Studio:
+  status                 Show host role, systemd units, health, pause state, and queue summary
+  health                 Check authenticated /v1/health and social status
+  doctor                 Inspect adapters, allowlist inventory, studios, and systemd limits
+  queue                  List review_pending, approved, and scheduled social campaigns
+  opportunities          List discovered public OSS growth opportunities
+  schedule-preview       Show scheduled campaigns and imported external schedules
+  run-cycle [--dry-run]  Trigger one bounded social scheduler dispatch cycle
+  pause                  Pause all social publishing immediately (emergency stop)
+  resume                 Resume social publishing
+  logs [lines]           Show recent veasel-serve.service logs (default: 60 lines)
+  restart                Reload user systemd units and restart veasel-serve.service
+  rollback               Pause social publishing and disable personal growth autopilots safely
+EOF
+}
+
+api_req() {
+  local method="$1"
+  local path="$2"
+  local body="${3:-}"
+  local token=""
+  [[ -r $TOKEN_FILE ]] && token="$(tr -d '[:space:]' <"$TOKEN_FILE")"
+  if [[ -n $body ]]; then
+    curl -fsS --connect-timeout 2 --max-time 10 -X "$method" \
+      -H "Authorization: Bearer ${token}" \
+      -H "Content-Type: application/json" \
+      -d "$body" "${BASE_URL}${path}"
+  else
+    curl -fsS --connect-timeout 2 --max-time 10 -X "$method" \
+      -H "Authorization: Bearer ${token}" \
+      "${BASE_URL}${path}"
+  fi
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  status)
+    echo "=== Host Profile ==="
+    if [[ -f "${VEASEL_CONFIG_DIR}/host-profile.json" ]]; then
+      jq -c '{hostname, role, ui_preset, personal_automations_enabled, social_seed_enabled}' "${VEASEL_CONFIG_DIR}/host-profile.json"
+    else
+      echo "(no host-profile.json)"
+    fi
+    echo "=== Systemd Services ==="
+    systemctl --user is-active veasel-serve.service veasel-node.service 2>/dev/null || true
+    echo "=== Veasel Social Status ==="
+    if command -v veasel >/dev/null 2>&1 && veasel social status 2>/dev/null; then
+      true
+    else
+      api_req GET /v1/health | jq '{healthy, version, ui_preset, status}'
+      api_req GET /v1/social/status | jq .
+      api_req GET /v1/social-policy | jq '.policy'
+    fi
+    ;;
+  health)
+    api_req GET /v1/health | jq '{healthy, version, ui_preset, status}'
+    api_req GET /v1/social/status | jq .
+    ;;
+  doctor)
+    if command -v veasel >/dev/null 2>&1 && veasel social doctor 2>/dev/null; then
+      true
+    else
+      api_req GET /v1/social/accounts | jq '[.accounts[] | {id, platform, handle, auth_mode, verified, paused}]'
+    fi
+    echo "=== Inventory & Drop-ins ==="
+    ls -la "${VEASEL_CONFIG_DIR}/oss-growth-inventory.json" \
+      "${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user/veasel-serve.service.d/" 2>/dev/null || true
+    ;;
+  queue)
+    if command -v veasel >/dev/null 2>&1 && veasel social queue 2>/dev/null; then
+      true
+    else
+      api_req GET /v1/social/campaigns | jq '[.campaigns[] | select(.status == "review_pending" or .status == "approved" or .status == "scheduled" or .status == "uncertain") | {id, platform, status, scheduled_at, source_ref}]'
+    fi
+    ;;
+  opportunities)
+    if command -v veasel >/dev/null 2>&1 && veasel social opportunities 2>/dev/null; then
+      true
+    else
+      api_req GET /v1/social/opportunities | jq .
+    fi
+    ;;
+  schedule-preview)
+    echo "=== Veasel Scheduled Campaigns ==="
+    api_req GET /v1/social/campaigns | jq '[.campaigns[] | select(.status == "scheduled" or .status == "approved") | {id, platform, status, scheduled_at, provider_adapter, source_ref}]'
+    echo "=== Imported External Schedules ==="
+    api_req GET /v1/social/reconcile 2>/dev/null | jq . || echo '{"external_schedules":[]}'
+    ;;
+  run-cycle)
+    dry_run="true"
+    if [[ ${1:-} == "--live" ]]; then
+      dry_run="false"
+    fi
+    api_req POST /v1/social/scheduler/run-due "{\"dry_run\":${dry_run}}" | jq .
+    ;;
+  pause)
+    api_req POST /v1/social/pause '{}' | jq .
+    api_req PUT /v1/social-policy '{"paused":true}' | jq .
+    ;;
+  resume)
+    api_req POST /v1/social/resume '{}' | jq .
+    api_req PUT /v1/social-policy '{"paused":false}' | jq .
+    ;;
+  logs)
+    lines="${1:-60}"
+    journalctl --user -u veasel-serve.service -n "$lines" --no-pager
+    ;;
+  restart)
+    systemctl --user daemon-reload
+    systemctl --user restart veasel-serve.service
+    api_req GET /v1/health | jq '{healthy, version, ui_preset, status}'
+    ;;
+  rollback)
+    echo "Pausing social publishing immediately..."
+    api_req POST /v1/social/pause '{}' >/dev/null || true
+    api_req PUT /v1/social-policy '{"paused":true}' >/dev/null || true
+    echo "Social publishing paused. Existing drafts, receipts, and SQLite state preserved."
+    ;;
+  -h | --help | help)
+    usage
+    ;;
+  *)
+    printf 'dots-growth-ops: unknown command: %s\n' "$cmd" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

@@ -811,6 +811,7 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         "vulpi",
         "hornero-os",
         "vlang-science",
+        "witty",
         "agent-toolkit",
         "create-awesome-app",
         "creative-social-hub",
@@ -824,6 +825,7 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     assert len(personal_projects["create-awesome-app"]["repositories"]) == 25
     assert any(r["name"] == "veasel-self-hosted" for r in personal_projects["veasel"]["repositories"])
     assert len(personal_projects["veasel"]["repositories"]) == 7
+    assert len(personal_projects["witty"]["repositories"]) == 7
     assert "/home/testuser/.dotfiles" in personal_projects["veasel"]["directories"]
     assert "/home/testuser/.dotfiles" in personal_projects["hornero-os"]["directories"]
     assert not any(
@@ -831,7 +833,7 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         for r in personal_projects["agent-toolkit"]["repositories"]
     )
     assert ".ai-workspace" not in rendered_personal
-    assert sum(len(p["repositories"]) for p in personal_projects.values()) == 73
+    assert sum(len(p["repositories"]) for p in personal_projects.values()) == 84
     assert personal_projects["creative-social-hub"]["kind"] == "creative"
     assert personal_projects["creative-social-hub"]["group_id"] == "personal-ops"
     assert personal_projects["creative-social-hub"]["social_enabled"] is True
@@ -874,7 +876,7 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
     assert presets["ops-runner"]["harness"] == "muse"
     assert presets["ops-runner"]["preferred_model"] == "muse-spark-1.3"
 
-    # Verify 10 scheduled spawn_session automations covering all 7 projects
+    # Verify 13 scheduled spawn_session automations covering all 8 projects + OSS Growth loops
     autos = {a["id"]: a for a in personal_data["automations"]}
     expected_autos = {
         "weekly-repo-health",
@@ -887,6 +889,9 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         "oss-triage-agent-toolkit",
         "oss-triage-create-awesome-app",
         "creative-social-hub-readiness",
+        "oss-growth-github-radar",
+        "oss-growth-editorial-studio",
+        "oss-growth-competitor-weekly",
     }
     assert set(autos.keys()) == expected_autos
     for aid, auto in autos.items():
@@ -967,14 +972,14 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "colibri"})
     )
     assert "nanlabs" not in {p["id"] for p in legacy_colibri["projects"]}
-    assert len(legacy_colibri["automations"]) == 10
+    assert len(legacy_colibri["automations"]) == 13
     assert all(a["enabled"] is True for a in legacy_colibri["automations"])
 
     legacy_pelicano = json.loads(
         _render_template(rel, {"chezmoi": {"homeDir": "/home/testuser"}, "hostname": "pelicano"})
     )
     assert "nanlabs" not in {p["id"] for p in legacy_pelicano["projects"]}
-    assert len(legacy_pelicano["automations"]) == 10
+    assert len(legacy_pelicano["automations"]) == 13
     assert all(a["enabled"] is False for a in legacy_pelicano["automations"])
 
     # 4. Special characters in homeDir are JSON-encoded safely via toJson
@@ -1231,7 +1236,7 @@ def test_host_aware_veasel_templates_and_seeds():
     assert _render_template(host_rel, {"hostname": "colibri", "personal": False, "ephemeral": False}).strip() == ""
     assert _render_template(host_rel, {"hostname": "colibri", "personal": True, "ephemeral": True}).strip() == ""
 
-    # 2. people.seed.json.tmpl renders all 14 Org Chart People cleanly
+    # 2. people.seed.json.tmpl renders all 15 Org Chart People cleanly
     people_rel = "home/dot_config/veasel/people.seed.json.tmpl"
     people_data = json.loads(
         _render_template(people_rel, {"personal": True, "ephemeral": False})
@@ -1251,6 +1256,7 @@ def test_host_aware_veasel_templates_and_seeds():
         "creative-director",
         "av-producer",
         "community-manager",
+        "oss-growth-researcher",
         "local-librarian",
     )
     assert set(people.keys()) == set(expected_people)
@@ -1280,8 +1286,21 @@ def test_host_aware_veasel_templates_and_seeds():
     for pid, p in people.items():
         if pid in creative_ids:
             assert p["studio_bindings"] == ["creative-studio", "social-studio"]
+        elif pid == "oss-growth-researcher":
+            assert p["studio_bindings"] == ["research", "social-studio"]
         else:
             assert p["studio_bindings"] == ["engineering"]
+
+    # Verify oss-growth-inventory.json.tmpl renders for colibri/pelicano and omits hornero
+    inv_rel = "home/dot_config/veasel/oss-growth-inventory.json.tmpl"
+    inv_colibri = json.loads(
+        _render_template(inv_rel, {"hostname": "colibri", "personal": True, "ephemeral": False})
+    )
+    assert inv_colibri["operations"]["authoritative_hub"] == "colibri"
+    assert inv_colibri["operations"]["shadow_mode"] is True
+    assert {p["id"] for p in inv_colibri["projects"]} >= {"veasel", "vlang", "vulpi", "hornero-os", "vlang-science", "witty"}
+    assert _render_template(inv_rel, {"hostname": "hornero", "personal": True, "ephemeral": False}).strip() == ""
+    assert _render_template(inv_rel, {"hostname": "colibri", "personal": False, "ephemeral": False}).strip() == ""
     assert _render_template(people_rel, {"personal": False, "ephemeral": False}).strip() == ""
     assert _render_template(people_rel, {"personal": True, "ephemeral": True}).strip() == ""
 
@@ -1481,7 +1500,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert (fake_home / "Videos").is_dir()
 
     people_files = sorted(p.name for p in (workspace / "people").glob("*.json"))
-    assert len(people_files) == 14
+    assert len(people_files) == 15
     assert (workspace / "brands" / "ulises.yaml").is_file()
     intent_files = sorted(p.name for p in (workspace / "intents").glob("*.json"))
     assert intent_files == [
@@ -1663,14 +1682,14 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     memory_calls = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/projects/creative-social-hub/memories"]
     assert len(memory_calls) == 3
     people_posts = [item for item in first_calls if item[0] == "POST" and item[1].startswith("/v1/people?")]
-    assert len(people_posts) == 14
+    assert len(people_posts) == 15
     studio_patches = {item[1]: item[3] for item in first_calls if item[0] == "PATCH" and item[1].startswith("/v1/studios/")}
     assert len(studio_patches) == 5
     assert studio_patches["/v1/studios/creative-studio"]["creative_root"] == str(fake_home / "CreativeStudio")
     assert studio_patches["/v1/studios/creative-studio"]["mcp_refs"] == ["kdenlive-mcp", "blender-mcp"]
     assert studio_patches["/v1/studios/social-studio"]["default_policy"] == "ask"
     ap_posts = [item for item in first_calls if item[0] == "POST" and item[1] == "/v1/autopilots"]
-    assert len(ap_posts) == 10
+    assert len(ap_posts) == 13
     assert all(
         item[3]["mode"] == "spawn_session"
         and item[3]["timezone"] == "UTC"
@@ -1693,7 +1712,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
 
     assert not any(item[0] == "POST" and item[1] in ("/v1/autopilots", "/v1/governance/budgets") for item in rerun_calls)
     ap_puts = [item for item in rerun_calls if item[0] == "PUT" and item[1].startswith("/v1/autopilots/")]
-    assert len(ap_puts) == 10
+    assert len(ap_puts) == 13
     budget_puts = [item for item in rerun_calls if item[0] == "PUT" and item[1] == "/v1/governance/budgets"]
     assert len(budget_puts) == 4
     assert all("id" in item[3] for item in budget_puts)
@@ -1902,7 +1921,7 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
     # 1. colibri (hub): 10 enabled automations, social-studio draft-only, creative-studio disabled, prunes stale creative MCPs
     colibri = run_host_sync("colibri", nanlabs_toolkit=False, seed_stale_creative=True)
     colibri_ap_posts = [d for m, p, d in colibri["recorded"] if m == "POST" and p == "/v1/autopilots"]
-    assert len(colibri_ap_posts) == 10
+    assert len(colibri_ap_posts) == 13
     assert all(ap["enabled"] is True for ap in colibri_ap_posts)
     colibri_studios = {p: d for m, p, d in colibri["recorded"] if m == "PATCH" and p.startswith("/v1/studios/")}
     assert colibri_studios["/v1/studios/engineering"]["enabled"] is True
@@ -1965,13 +1984,16 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
     # Verify People disk records on hornero: 14 files, no top-level "harness" field
     people_dir = hornero["data_veasel"] / "workspace" / "people"
     people_files = sorted(people_dir.glob("*.json"))
-    assert len(people_files) == 14
+    assert len(people_files) == 15
     for pf in people_files:
         rec = json.loads(pf.read_text(encoding="utf-8"))
         assert "harness" not in rec
     hornero_dropin = hornero["home"] / ".config" / "systemd" / "user" / "veasel-serve.service.d" / "ui-preset.conf"
     assert hornero_dropin.is_file()
     assert 'Environment="VEASEL_UI_PRESET=executive"' in hornero_dropin.read_text(encoding="utf-8")
+    hornero_res = hornero["home"] / ".config" / "systemd" / "user" / "veasel-serve.service.d" / "resources.conf"
+    assert hornero_res.is_file()
+    assert "MemoryMax=2G" in hornero_res.read_text(encoding="utf-8")
 
 
 def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
@@ -1981,11 +2003,13 @@ def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
         "home/dot_config/veasel/veasel.manifest.json.tmpl",
         "home/dot_config/veasel/people.seed.json.tmpl",
         "home/dot_config/veasel/creative-social-seed.json.tmpl",
+        "home/dot_config/veasel/oss-growth-inventory.json.tmpl",
         "home/dot_config/veasel/brands/ulises.yaml.tmpl",
         "home/dot_config/veasel/intents/hornero-flagship-launch.json.tmpl",
         "home/dot_config/veasel/intents/personal-oss-brand.json.tmpl",
         "home/dot_config/veasel/intents/vulpi-vlang-showcase.json.tmpl",
         "home/dot_local/bin/executable_dots-veasel-sync",
+        "home/dot_local/bin/executable_dots-growth-ops",
         "home/dot_local/bin/executable_dots-creative-setup",
         "home/dot_local/bin/executable_vtl-smoke",
         "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl",
