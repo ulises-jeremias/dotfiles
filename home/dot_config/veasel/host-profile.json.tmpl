@@ -43,7 +43,8 @@
     "creative-studio"
   ],
   "creative_mcps_enabled": false,
-  "social_seed_enabled": true
+  "social_seed_enabled": true,
+  "ui_preset": "workshop"
 }
 {{-   else if eq $hostname "pelicano" }}
 {
@@ -71,7 +72,8 @@
   ],
   "disabled_studios": [],
   "creative_mcps_enabled": true,
-  "social_seed_enabled": true
+  "social_seed_enabled": true,
+  "ui_preset": "workshop"
 }
 {{-   else if eq $hostname "hornero" }}
 {
@@ -99,7 +101,8 @@
     "personal-ops"
   ],
   "creative_mcps_enabled": false,
-  "social_seed_enabled": false
+  "social_seed_enabled": false,
+  "ui_preset": "executive"
 }
 {{-   else }}
 {
@@ -123,7 +126,8 @@
     "social-studio"
   ],
   "creative_mcps_enabled": false,
-  "social_seed_enabled": false
+  "social_seed_enabled": false,
+  "ui_preset": {{ if $nanlabs }}"executive"{{ else }}"workshop"{{ end }}
 }
 {{-   end }}
 {{ end -}}

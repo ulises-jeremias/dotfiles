@@ -102,6 +102,7 @@ def test_ai_tools_script_respects_coding_agents_and_hornero_nanlabs_guards():
         {"osid": "linux-arch", "hostname": "colibri", "personal": True, "ephemeral": False, "headless": False},
     )
     assert "agent-toolkit-bin" in personal_colibri
+    assert "antigravity-cli" in personal_colibri
     assert "claude-code" in personal_colibri
     assert "opencode" in personal_colibri
     assert "veasel-code-bin" in personal_colibri
@@ -1133,6 +1134,7 @@ def test_host_aware_veasel_templates_and_seeds():
     assert colibri["disabled_studios"] == ["creative-studio"]
     assert colibri["creative_mcps_enabled"] is False
     assert colibri["social_seed_enabled"] is True
+    assert colibri["ui_preset"] == "workshop"
 
     pelicano_raw = _render_template(
         host_rel,
@@ -1157,6 +1159,7 @@ def test_host_aware_veasel_templates_and_seeds():
     assert pelicano["disabled_studios"] == []
     assert pelicano["creative_mcps_enabled"] is True
     assert pelicano["social_seed_enabled"] is True
+    assert pelicano["ui_preset"] == "workshop"
 
     # Also verify fallback to .chezmoi.hostname when top-level .hostname is absent (clean config)
     pelicano_fallback = json.loads(
@@ -1185,6 +1188,36 @@ def test_host_aware_veasel_templates_and_seeds():
     assert hornero["disabled_studios"] == ["creative-studio", "social-studio", "personal-ops"]
     assert hornero["creative_mcps_enabled"] is False
     assert hornero["social_seed_enabled"] is False
+    assert hornero["ui_preset"] == "executive"
+
+    standalone_personal = json.loads(
+        _render_template(
+            host_rel,
+            {"hostname": "box", "personal": True, "ephemeral": False, "nanlabsToolkit": False},
+        )
+    )
+    assert standalone_personal["ui_preset"] == "workshop"
+    standalone_work = json.loads(
+        _render_template(
+            host_rel,
+            {"hostname": "box", "personal": True, "ephemeral": False, "nanlabsToolkit": True},
+        )
+    )
+    assert standalone_work["ui_preset"] == "executive"
+
+    # Brand and personal-oss-brand intent allowlist include veasel-labs/veasel-self-hosted
+    brand_rendered = _render_template(
+        "home/dot_config/veasel/brands/ulises.yaml.tmpl",
+        {"hostname": "colibri", "personal": True, "ephemeral": False},
+    )
+    assert "veasel-labs/veasel-self-hosted" in brand_rendered
+    intent_rendered = json.loads(
+        _render_template(
+            "home/dot_config/veasel/intents/personal-oss-brand.json.tmpl",
+            {"hostname": "colibri", "personal": True, "ephemeral": False},
+        )
+    )
+    assert "veasel-labs/veasel-self-hosted" in intent_rendered["constraints"]["public_source_allowlist"]
 
     assert _render_template(host_rel, {"hostname": "colibri", "personal": False, "ephemeral": False}).strip() == ""
     assert _render_template(host_rel, {"hostname": "colibri", "personal": True, "ephemeral": True}).strip() == ""
@@ -1590,11 +1623,25 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
         sys_calls_1 = systemctl_log.read_text(encoding="utf-8").splitlines()
         assert "systemctl --user restart veasel-serve.service" in sys_calls_1
 
-        # Fourth run with unchanged mcp-servers.json must NOT restart veasel-serve.service
+        # Fourth run with unchanged mcp-servers.json and ui-preset.conf must NOT restart veasel-serve.service
         systemctl_log.unlink()
         subprocess.run(["bash", str(script), "--apply-only"], env=live_env, text=True, capture_output=True, check=True)
         sys_calls_2 = systemctl_log.read_text(encoding="utf-8").splitlines()
         assert "systemctl --user restart veasel-serve.service" not in sys_calls_2
+
+        # Fifth run switching ui_preset in host-profile.json writes drop-in, daemon-reloads, and restarts veasel-serve
+        hp_path = config_veasel / "host-profile.json"
+        hp_data = json.loads(hp_path.read_text(encoding="utf-8"))
+        hp_data["ui_preset"] = "executive"
+        hp_path.write_text(json.dumps(hp_data), encoding="utf-8")
+        systemctl_log.unlink()
+        subprocess.run(["bash", str(script), "--apply-only"], env=live_env, text=True, capture_output=True, check=True)
+        dropin_path = fake_home / ".config" / "systemd" / "user" / "veasel-serve.service.d" / "ui-preset.conf"
+        assert dropin_path.is_file()
+        assert 'Environment="VEASEL_UI_PRESET=executive"' in dropin_path.read_text(encoding="utf-8")
+        sys_calls_3 = systemctl_log.read_text(encoding="utf-8").splitlines()
+        assert "systemctl --user daemon-reload" in sys_calls_3
+        assert "systemctl --user restart veasel-serve.service" in sys_calls_3
     finally:
         server.shutdown()
         server.server_close()
@@ -1861,6 +1908,9 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
     colibri_mcps = json.loads((colibri["data_veasel"] / "mcp-servers.json").read_text(encoding="utf-8"))["servers"]
     assert set(colibri_mcps.keys()) == {"eng-mcp"}
     assert any(m == "PUT" and p == "/v1/social-policy" for m, p, _ in colibri["recorded"])
+    colibri_dropin = colibri["home"] / ".config" / "systemd" / "user" / "veasel-serve.service.d" / "ui-preset.conf"
+    assert colibri_dropin.is_file()
+    assert 'Environment="VEASEL_UI_PRESET=workshop"' in colibri_dropin.read_text(encoding="utf-8")
 
     # 2. hornero (work-spoke): 0 personal projects/automations, client-engineering overlay applied,
     #    engineering+research only, no creative/social seeding or creative MCPs, disables stale personal autopilots.
@@ -1910,6 +1960,9 @@ def test_dots_veasel_sync_three_host_zero_duplication_topology(tmp_path: Path):
     for pf in people_files:
         rec = json.loads(pf.read_text(encoding="utf-8"))
         assert "harness" not in rec
+    hornero_dropin = hornero["home"] / ".config" / "systemd" / "user" / "veasel-serve.service.d" / "ui-preset.conf"
+    assert hornero_dropin.is_file()
+    assert 'Environment="VEASEL_UI_PRESET=executive"' in hornero_dropin.read_text(encoding="utf-8")
 
 
 def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():

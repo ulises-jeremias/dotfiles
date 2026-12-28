@@ -1,6 +1,6 @@
 # Ulises's 10-Point Unified Veasel & Studios Quickstart Guide
 
-Practical reference for operating unified **Veasel** (`0.141.0-unified` / V `0.5.3`), **Agent Toolkit** (`1.51.1`), **HorneroOS** (`horneroctl studio`), and `~/.ai-workspace` on `colibri`. For full step-by-step journeys across all 20 workflows, see `veasel/docs/guides/README.md`.
+Practical reference for operating unified **Veasel** (`0.170.0-next.0+`), **Agent Toolkit** (`1.52.0`), **HorneroOS** (`horneroctl studio`), and declarative Veasel workspace config (`~/.config/veasel/` + `~/.local/share/veasel/workspace/`) across `colibri`, `pelicano`, and `hornero`. For full step-by-step journeys across all workflows, see `veasel/docs/guides/README.md`.
 
 ---
 
@@ -39,11 +39,11 @@ dots-creative-doctor --verify
 
 ## 3. Start Durable People & World Studio
 
-Durable collaborators live in `~/.ai-workspace/people/<id>.json` (`agent-toolkit/person@1`) with role priorities in `people/bindings.yaml`:
+Durable collaborators live in `~/.local/share/veasel/workspace/people/<id>.json` (`agent-toolkit/person@1`), seeded declaratively from `~/.config/veasel/people.seed.json` via `dots-veasel-sync`:
 
 - **Creative & Social Team:** `creative-director`, `community-manager`, `video-editor`, `motion-designer`, `audio-engineer`, `visual-designer`, `media-qa-reviewer`.
 - **Start a real session:** Open **People** (`/people` in Desktop, **Project Workbench -> People**, or `/studios` -> People in TUI) and click **Start**. Veasel spawns a canonical `PersonSession` (`POST /v1/people/:id/start`) bound to `preferred_provider`, `preferred_model`, `skills`, `mcp_servers`, and `budget`. Adaptive `/teamwork` chooses between `single_direct`, `single_agent_multi_role`, `subagent_team`, and `full_teamwork` according to task scope.
-- **Truthful World presence:** Open `/world` and switch to **Creative & Social Studio** (`4`). Workstations (`Director's Desk`, `Edit Suite`, `Motion & Sound Booth`, `Social Dispatch Desk`) show characters **only** while a real `PersonSession` or `/teamwork` run is active. Idle People stay in the roster.
+- **Truthful World presence & Dual Visual Register:** Open `/world` and switch to **Creative & Social Studio** (`4`). Workstations (`Director's Desk`, `Edit Suite`, `Motion & Sound Booth`, `Social Dispatch Desk`) show characters **only** while a real `PersonSession` or `/teamwork` run is active. Idle People stay in the roster. Toggle between `Workshop` (Atelier portraits + World) and `Executive` (geometric role emblems, `/world` hidden from the primary rail) in **Theme Studio** or `Ctrl+K` -> `Toggle visual register`. `dots-veasel-sync` defaults `colibri`/`pelicano` to `VEASEL_UI_PRESET=workshop` and `hornero` to `VEASEL_UI_PRESET=executive`.
 
 ## 4. Creative Studio Lifecycle & Native Apps
 
@@ -58,7 +58,7 @@ Creative projects follow the 11-stage `project.json` (`schema: 2`, auto-migratin
 
 ## 5. Flagship HorneroOS & Creative Asset Discovery
 
-Your public flagship projects are registered in `~/.ai-workspace/projects.yaml` (`HorneroOS`, `Vulpi`, `Vlang Science`, `Veasel`, `Agent Toolkit`, plus verified public OSS repos):
+Your public flagship projects are registered in `~/.config/veasel/veasel.manifest.json` (`HorneroOS`, `Vulpi`, `Vlang Science`, `Veasel`, `Agent Toolkit`, `Create Awesome App`, and `Creative & Social Studio Hub`):
 
 - **Flagship trailer root:** `~/Videos/hornero-flagship-trailer/` (uses official HorneroOS SVG/brand assets from `HorneroOS/{config,shell,website}` and `horneroctl studio` captures; outputs `16:9` master, `1080x1920` vertical short, social cut, layered thumbnail, `.kdenlive`, `.blend`, `project.json`, `qa/`, and `REPRO.md`).
 - **Asset discovery:** `/creative` indexes explicitly enabled `discovery_roots` into `store.v` SQLite FTS5 (`creative_assets`) with SHA-256 deduplication, thumbnail cache, origin repo/URL provenance, and rights tags (`first-party-oss`, `authorized-capture`, `cc-licensed`, `unverified-hold`). Zero background watchers run when Creative Studio is off.
@@ -75,7 +75,7 @@ X retired legacy Free/Basic ($200/mo)/Pro ($5,000/mo) tiers for new signups and 
 
 ## 7. Personal Brand (`brands/ulises.yaml`) & Public Allowlist
 
-Your editorial profile lives at `~/.ai-workspace/brands/ulises.yaml` (`agent-toolkit/social-brand@1`):
+Your editorial profile lives at `~/.local/share/veasel/workspace/brands/ulises.yaml` (`agent-toolkit/social-brand@1`, sourced from `~/.config/veasel/brands/ulises.yaml`):
 
 - **Voice & languages:** Technical, direct, concise, artifact-grounded (`en` primary for international devs; `es-AR` natural Rioplatense/LatAm technical Spanish when appropriate).
 - **Deterministic pre-publish linter:** Rejects generic AI hype (`delve`, `game-changer`, `revolutionize`, `tapestry`, `unlock the power`, `seamless`, etc.) and enforces **zero em dashes (`\u2014`) and zero `--` em-dash substitutes** in personal social copy. Every technical or benchmark claim requires an artifact citation (`repo_file`, `commit_sha`, `pr_url`, `release_tag`, `test_output`, `benchmark_artifact`).
@@ -83,7 +83,7 @@ Your editorial profile lives at `~/.ai-workspace/brands/ulises.yaml` (`agent-too
 
 ## 8. Unified Mission Control Attention, Intents & Feedback Loop
 
-Manage long-lived priorities and approvals in `~/.ai-workspace/intents/*.json`, Desktop (`/mission-control` Attention tab & **Project Workbench -> Feedback / Social**), or TUI (`/attention` & `/intents`):
+Manage long-lived priorities and approvals in `~/.local/share/veasel/workspace/intents/*.json` (sourced from `~/.config/veasel/intents/`), Desktop (`/mission-control` Attention tab & **Project Workbench -> Feedback / Social**), or TUI (`/attention` & `/intents`):
 
 - **Unified Attention inbox (`GET /v1/attention`):** Aggregates pending edit/shell/MCP approvals, social review drafts, external community feedback escalations, lease alerts, and paused loops in one prioritized queue.
 - **Feedback-to-Engineering loop:** Triage ingested GitHub Discussions, YouTube comments, or X mentions inside **Feedback** (`/v1/feedback/*`) and promote verified items directly into project Goals (`goals.v` supports both Git worktree goals and non-git project goals).
@@ -105,9 +105,12 @@ Continuous loops share host-local SQLite (`XDG_DATA_HOME/veasel/`) while coordin
 
 ## 10. Non-Destructive Upgrade, Repair, Uninstall & Verification
 
-All setup and teardown operations preserve `~/.ai-workspace/{people,brands,intents,projects.yaml}`, `~/Videos/`, native `.kdenlive`/`.blend`/`.xcf`/`.kra`/`.svg`/`.rpp` files, and `project.json`:
+All setup and teardown operations preserve `~/.config/veasel/`, `~/.local/share/veasel/workspace/{people,brands,intents}`, `~/Videos/`, native `.kdenlive`/`.blend`/`.xcf`/`.kra`/`.svg`/`.rpp` files, and `project.json`:
 
 ```bash
+# Re-apply declarative Veasel host profile, manifest, UI preset, seeds, and studios
+dots-veasel-sync --apply-only
+
 # Upgrade or repair creative workstation links & MCP wiring
 dots-creative-setup --verify
 dots-creative-setup --repair
@@ -115,10 +118,4 @@ dots-creative-setup --repair
 # Non-destructive disable/uninstall (stops MCP children/loops, removes managed MCP entries, keeps all user data)
 veasel studios uninstall creative-studio
 dots-creative-setup --uninstall
-
-# Validate workspace schemas, People, Studios, Brands, Intents, and Registry safety
-cd ~/.ai-workspace
-python3 scripts/validate-people.py --workspace .
-python3 scripts/validate-studios.py --workspace .
-./scripts/validate-context.sh --surface all
 ```

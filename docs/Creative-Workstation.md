@@ -35,7 +35,7 @@ MCP across detected harnesses (never runs silent `sudo`):
 dots-creative-setup --dry-run                 # preview without touching files
 dots-creative-setup --verify                  # apply + run dots-creative-doctor --verify
 dots-creative-setup --repair                  # re-verify/repair wrapper, links, and MCP wiring
-dots-creative-setup --uninstall               # remove studio MCP wiring & plugin links (preserves ~/.ai-workspace, ~/Videos, project.json, brands/, intents/)
+dots-creative-setup --uninstall               # remove studio MCP wiring & plugin links (preserves ~/.config/veasel, ~/.local/share/veasel/workspace, ~/Videos, project.json, brands/, intents/)
 dots-creative-setup --allowed-roots ~/Videos  # restrict KDENLIVE_MCP_ALLOWED_ROOTS
 dots-creative-setup --rollback                # restore latest .bak-<timestamp> backups
 ```

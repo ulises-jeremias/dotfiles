@@ -30,12 +30,15 @@ When `codingAgents = true` on Arch Linux / HorneroOS (`run_onchange_after_instal
 
 - **AUR packages (`yay -S --noconfirm --needed`):**
   - `agent-toolkit-bin` (native V CLI)
+  - `antigravity-cli` (`agy`)
   - `claude-code`
   - `github-copilot-cli`
   - `openai-codex`
   - `opencode`
   - `pi-coding-agent`
   - `rtk-bin`
+  - `veasel-code-bin`
+  - `veasel-desktop-bin` *(non-headless desktop hosts)*
 - **Python & companion CLIs:** `jira-as` and `confluence-as` (`uv tool install --upgrade`), `herdr` (+ `opencode` integration), `muse`, and `rtk init --global`.
 
 ---
@@ -70,3 +73,15 @@ Per `ulises-jeremias/agent-toolkit`'s `docs/MIGRATION.md`, mixing native plugin 
 - **`nanlabs/agent-toolkit` (`nanlabs-agent-toolkit`, `hornero` only):** `nanlabs-core`, `nanlabs-data`, `nanlabs-delivery`, `nanlabs-design`, `nanlabs-forge`, `nanlabs-integrations`, `nanlabs-ops`, `nanlabs-tooling`, `nanlabs-workflow`, `nanlabs-agents`.
 
 Both marketplaces use distinct namespaces (`agent-toolkit` vs. `nanlabs-agent-toolkit`), so they coexist cleanly on `hornero` without collisions.
+
+---
+
+## Veasel 3-Host Topology & Visual Register (`dots-veasel-sync`)
+
+`dots-veasel-sync` applies `~/.config/veasel/host-profile.json`, `~/.config/veasel/veasel.manifest.json`, People seeds, Studios, plugin links, budgets, and the `veasel-serve.service.d/ui-preset.conf` systemd drop-in (`VEASEL_UI_PRESET`) with zero cross-host schedule duplication:
+
+| Host | Role | Projects & Automations | Studios | Visual Register (`VEASEL_UI_PRESET`) |
+|---|---|---|---|---|
+| `colibri` | `hub` | 7 personal/OSS projects, 10 scheduled automations (`enabled = true`) | `engineering`, `research`, `personal-ops`, `social-studio` | `workshop` |
+| `pelicano` | `spoke-runner` | 7 personal/OSS projects, 10 automations (`enabled = false`, manual trigger only) | All 5 studios including GPU `creative-studio` + creative MCPs | `workshop` |
+| `hornero` | `work-spoke` | `client-engineering` (`nanlabs` + local private overlay), 0 personal projects/automations | `engineering`, `research` only (`nanlabs_isolated = true`) | `executive` |
