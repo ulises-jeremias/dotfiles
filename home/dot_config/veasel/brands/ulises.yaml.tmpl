@@ -12,7 +12,7 @@ id: ulises
 owner:
   name: "Ulises Jeremias Cornejo Fandos"
   handle: "@ulisesjcf"
-  bio: "Software engineer building HorneroOS, Veasel, Vulpi, Vlang Science, and Agent Toolkit."
+  bio: "Software engineer building Veasel, Vulpi, HorneroOS, Vlang Science, Witty, and Agent Toolkit."
   website: "https://www.ulises-jeremias.dev"
 voice_traits:
   - technical
@@ -21,6 +21,23 @@ voice_traits:
   - artifact-grounded
   - natural
   - no-hype
+  - dev-humor-capable
+editorial_mix_pct:
+  dev_humor_shitpost: 40
+  benchmarks_comparisons: 25
+  trends_opinions: 15
+  demos_releases: 10
+  oss_stories: 10
+humor_register:
+  enabled: true
+  style: "lowercase conversational developer humor, technical absurdity, self-deprecation, scope creep jokes, honest benchmark caveats"
+  forbid:
+    - personal_attacks
+    - fabricated_experiences
+    - misleading_benchmarks
+    - corporate_marketing
+    - excessive_hashtags
+    - em_dashes
 languages:
   - code: en
     audience: "International developers, OSS maintainers, and systems engineers"
@@ -64,6 +81,26 @@ claim_policy:
     - benchmark_artifact
 public_source_allowlist:
   repositories:
+    - veasel-labs/veasel
+    - veasel-labs/agent-toolkit
+    - veasel-labs/website
+    - veasel-labs/veasel-self-hosted
+    - veasel-labs/aur-package
+    - veasel-labs/homebrew-tap
+    - veasel-labs/.github
+    - vlang/v
+    - vulpi-apps/vulpi
+    - vulpi-apps/website
+    - vulpi-apps/benchmarks
+    - vulpi-apps/conformance
+    - vulpi-apps/examples
+    - vulpi-apps/action
+    - vulpi-apps/js
+    - vulpi-apps/dez
+    - vulpi-apps/aur-package
+    - vulpi-apps/homebrew-tap
+    - vulpi-apps/vulpi-apps.github.io
+    - vulpi-apps/.github
     - HorneroOS/hornero
     - HorneroOS/shell
     - HorneroOS/docs
@@ -73,45 +110,72 @@ public_source_allowlist:
     - HorneroOS/qa
     - HorneroOS/plugins
     - HorneroOS/greeter
-    - vulpi-apps/vulpi
-    - vulpi-apps/website
-    - vulpi-apps/benchmarks
-    - vulpi-apps/examples
+    - HorneroOS/playground
+    - HorneroOS/org-template
+    - HorneroOS/.github
     - vlang-science/vsl
     - vlang-science/vtl
+    - vlang-science/vdl
     - vlang-science/vql
     - vlang-science/vpqc
-    - vlang-science/vdl
     - vlang-science/vsciml
     - vlang-science/vsim
+    - vlang-science/llama.v
+    - vlang-science/langchainv
+    - vlang-science/studio
     - vlang-science/science-mcp
+    - vlang-science/jupyter-v-kernel
     - vlang-science/vlang-science.github.io
-    - veasel-labs/veasel
-    - veasel-labs/agent-toolkit
-    - veasel-labs/website
-    - veasel-labs/veasel-self-hosted
-    - veasel-labs/aur-package
-    - veasel-labs/homebrew-tap
+    - vlang-science/aur-package
+    - vlang-science/homebrew-tap
+    - vlang-science/.github
+    - witty-terminal/witty
+    - witty-terminal/benchmarks
+    - witty-terminal/website
+    - witty-terminal/aur-package
+    - witty-terminal/homebrew-tap
+    - witty-terminal/witty-terminal.github.io
+    - witty-terminal/.github
     - ulises-jeremias/agent-toolkit
     - ulises-jeremias/dotfiles
     - ulises-jeremias/website
+    - ulises-jeremias/ulises-jeremias
     - ulises-jeremias/recoil-devtools
     - ulises-jeremias/rxv
     - Create-Vlang-App/create-vlang-app
     - Create-Vlang-App/cva-templates
+    - Create-Vlang-App/website
+    - Create-Vlang-App/aur-package
+    - Create-Vlang-App/homebrew-tap
     - Create-Node-App/create-node-app
     - Create-Node-App/cna-templates
     - Create-Node-App/nextjs-saas-ai-template
+    - Create-Node-App/website
+    - Create-Node-App/aur-package
+    - Create-Node-App/homebrew-tap
     - Create-Python-App/create-python-app
     - Create-Python-App/cpa-templates
+    - Create-Python-App/website
+    - Create-Python-App/aur-package
+    - Create-Python-App/homebrew-tap
     - Create-Rust-App/create-rust-app
     - Create-Rust-App/cra-templates
+    - Create-Rust-App/website
+    - Create-Rust-App/aur-package
+    - Create-Rust-App/homebrew-tap
   websites:
-    - "https://www.ulises-jeremias.dev"
-    - "https://www.horneroos.com"
     - "https://www.veasel.dev"
+    - "https://www.veasel.dev/try/"
+    - "https://vlang.io"
     - "https://vulpi-apps.github.io"
+    - "https://www.horneroos.com"
     - "https://vlang-science.github.io"
+    - "https://witty-terminal.github.io"
+    - "https://www.ulises-jeremias.dev"
+    - "https://create-vlang-app.dev"
+    - "https://create-node-app.dev"
+    - "https://create-python-app.dev"
+    - "https://create-rust-app.dev"
   blocked_patterns:
     - nanlabs
     - skypiea

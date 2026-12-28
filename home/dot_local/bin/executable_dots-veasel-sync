@@ -490,16 +490,21 @@ sync_brands_and_intents_disk_records() {
 
   local src_brands="${VEASEL_CONFIG_DIR}/brands"
   local src_intents="${VEASEL_CONFIG_DIR}/intents"
-  if [[ ! -d $src_brands && ! -d $src_intents ]]; then
+  local src_inventory="${VEASEL_CONFIG_DIR}/oss-growth-inventory.json"
+  if [[ ! -d $src_brands && ! -d $src_intents && ! -f $src_inventory ]]; then
     return 0
   fi
 
   if ((DRY_RUN)); then
-    printf '[dry-run] sync personal brands and intents into %s/{brands,intents}\n' "$WORKSPACE_DIR"
+    printf '[dry-run] sync personal brands, intents, and oss-growth-inventory into %s\n' "$WORKSPACE_DIR"
     return 0
   fi
 
   local f base dst
+  if [[ -f $src_inventory ]]; then
+    mkdir -p "$WORKSPACE_DIR"
+    cat "$src_inventory" >"${WORKSPACE_DIR}/oss-growth-inventory.json"
+  fi
   if [[ -d $src_brands ]]; then
     mkdir -p "${WORKSPACE_DIR}/brands"
     for f in "${src_brands}"/*.yaml; do
@@ -865,6 +870,54 @@ sync_ui_preset_dropin() {
   SYSTEMD_DAEMON_RELOAD_NEEDED=1
 }
 
+sync_resource_limits_dropin() {
+  [[ -f $HOST_PROFILE_FILE ]] || return 0
+  local role=""
+  role="$(host_profile_role)"
+  local mem_high="3G" mem_max="4G" cpu_quota="200%" tasks_max="512"
+  case "$role" in
+    hub)
+      mem_high="3G"
+      mem_max="4G"
+      cpu_quota="200%"
+      tasks_max="512"
+      ;;
+    spoke-runner | work-spoke)
+      mem_high="4G"
+      mem_max="6G"
+      cpu_quota="300%"
+      tasks_max="1024"
+      ;;
+  esac
+  local dropin_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user/veasel-serve.service.d"
+  local dropin_file="${dropin_dir}/resources.conf"
+  local desired
+  desired="$(printf '[Service]\nMemoryHigh=%s\nMemoryMax=%s\nCPUQuota=%s\nTasksMax=%s' "$mem_high" "$mem_max" "$cpu_quota" "$tasks_max")"
+
+  if [[ -f $dropin_file && ! -L $dropin_file ]]; then
+    local existing=""
+    existing="$(cat "$dropin_file" 2>/dev/null || true)"
+    if [[ $existing == "$desired" ]]; then
+      return 0
+    fi
+  fi
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] write resource-limit systemd drop-in (%s/%s, %s, tasks=%s) to %s\n' "$mem_high" "$mem_max" "$cpu_quota" "$tasks_max" "$dropin_file"
+    return 0
+  fi
+
+  if [[ -L $dropin_file ]]; then
+    warn "Refusing to overwrite symlinked systemd drop-in: ${dropin_file}"
+    return 0
+  fi
+
+  log "Writing resource-limit systemd drop-in (${mem_high}/${mem_max}, ${cpu_quota}) at ${dropin_file}"
+  write_file_atomic_mode "$dropin_file" "$desired" 644
+  VEASEL_SERVE_NEEDS_RESTART=1
+  SYSTEMD_DAEMON_RELOAD_NEEDED=1
+}
+
 restart_veasel_serve_if_needed() {
   ((MCP_SERVERS_CHANGED || VEASEL_SERVE_NEEDS_RESTART)) || return 0
   ((DRY_RUN)) && return 0
@@ -1224,6 +1277,7 @@ PERSONAL_PROJECT_IDS = {
     "vulpi",
     "hornero-os",
     "vlang-science",
+    "witty",
     "agent-toolkit",
     "create-awesome-app",
     "creative-social-hub",
@@ -1413,6 +1467,7 @@ sync_configs
 ensure_creative_directories
 deduplicate_mcp_servers
 sync_ui_preset_dropin
+sync_resource_limits_dropin
 restart_veasel_serve_if_needed
 sync_people_disk_records
 sync_brands_and_intents_disk_records

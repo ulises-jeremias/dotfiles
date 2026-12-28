@@ -1,0 +1,287 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- if and $personal (not $ephemeral) (ne $hostname "hornero") -}}
+{
+  "schema_version": 1,
+  "owner": {
+    "name": "Ulises Jeremias Cornejo Fandos",
+    "github": "ulises-jeremias",
+    "x": "@ulisesjcf",
+    "linkedin": "Ulises Jeremias Cornejo Fandos",
+    "timezone": "America/Argentina/Buenos_Aires"
+  },
+  "operations": {
+    "authoritative_hub": "colibri",
+    "creative_gpu_spoke": "pelicano",
+    "isolated_work_hosts": [
+      "hornero"
+    ],
+    "shadow_mode": true,
+    "require_approval": true,
+    "auto_reply_enabled": false,
+    "editorial_mix_pct": {
+      "dev_humor_shitpost": 40,
+      "benchmarks_comparisons": 25,
+      "trends_opinions": 15,
+      "demos_releases": 10,
+      "oss_stories": 10
+    },
+    "channels": {
+      "x": {
+        "handle": "@ulisesjcf",
+        "language": "en",
+        "target_posts_per_day": 2,
+        "max_posts_per_day": 3,
+        "queue_days": 3,
+        "windows_art": [
+          "09:30",
+          "14:30",
+          "19:30"
+        ],
+        "preferred_adapter": "buffer",
+        "fallback_adapter": "xurl"
+      },
+      "linkedin": {
+        "profile": "Ulises Jeremias Cornejo Fandos",
+        "language": "en",
+        "target_posts_per_week": 3,
+        "max_posts_per_week": 4,
+        "preferred_adapter": "linkedin",
+        "fallback_adapter": "buffer"
+      },
+      "discord": {
+        "mode": "showcase_only",
+        "auto_publish": false
+      }
+    }
+  },
+  "denied_patterns": [
+    "nanlabs/*",
+    "skypiea*",
+    "Skypiea-Home",
+    ".audit-private",
+    "private-client",
+    "internal-workstation"
+  ],
+  "projects": [
+    {
+      "id": "veasel",
+      "name": "Veasel Labs",
+      "priority": "primary",
+      "rank": 1,
+      "owned": true,
+      "public_verified": true,
+      "issue_creation_allowed": true,
+      "websites": [
+        "https://www.veasel.dev/",
+        "https://www.veasel.dev/try/"
+      ],
+      "repositories": [
+        "veasel-labs/veasel",
+        "veasel-labs/website",
+        "veasel-labs/veasel-self-hosted",
+        "veasel-labs/agent-toolkit",
+        "veasel-labs/aur-package",
+        "veasel-labs/homebrew-tap",
+        "veasel-labs/.github"
+      ]
+    },
+    {
+      "id": "vlang",
+      "name": "The V Programming Language",
+      "priority": "primary",
+      "rank": 2,
+      "owned": false,
+      "public_verified": true,
+      "issue_creation_allowed": false,
+      "websites": [
+        "https://vlang.io/"
+      ],
+      "repositories": [
+        "vlang/v"
+      ]
+    },
+    {
+      "id": "vulpi",
+      "name": "Vulpi Apps",
+      "priority": "primary",
+      "rank": 3,
+      "owned": true,
+      "public_verified": true,
+      "issue_creation_allowed": true,
+      "websites": [
+        "https://vulpi-apps.github.io/"
+      ],
+      "repositories": [
+        "vulpi-apps/vulpi",
+        "vulpi-apps/website",
+        "vulpi-apps/benchmarks",
+        "vulpi-apps/conformance",
+        "vulpi-apps/examples",
+        "vulpi-apps/action",
+        "vulpi-apps/js",
+        "vulpi-apps/dez",
+        "vulpi-apps/aur-package",
+        "vulpi-apps/homebrew-tap",
+        "vulpi-apps/vulpi-apps.github.io",
+        "vulpi-apps/.github"
+      ]
+    },
+    {
+      "id": "hornero-os",
+      "name": "HorneroOS",
+      "priority": "primary",
+      "rank": 4,
+      "owned": true,
+      "public_verified": true,
+      "issue_creation_allowed": true,
+      "websites": [
+        "https://www.horneroos.com/"
+      ],
+      "repositories": [
+        "HorneroOS/hornero",
+        "HorneroOS/shell",
+        "HorneroOS/docs",
+        "HorneroOS/website",
+        "HorneroOS/config",
+        "HorneroOS/installer",
+        "HorneroOS/qa",
+        "HorneroOS/plugins",
+        "HorneroOS/greeter",
+        "HorneroOS/playground",
+        "HorneroOS/org-template",
+        "HorneroOS/.github"
+      ]
+    },
+    {
+      "id": "vlang-science",
+      "name": "Vlang Science",
+      "priority": "primary",
+      "rank": 5,
+      "owned": true,
+      "public_verified": true,
+      "issue_creation_allowed": true,
+      "websites": [
+        "https://vlang-science.github.io/"
+      ],
+      "repositories": [
+        "vlang-science/vsl",
+        "vlang-science/vtl",
+        "vlang-science/vdl",
+        "vlang-science/vql",
+        "vlang-science/vpqc",
+        "vlang-science/vsciml",
+        "vlang-science/vsim",
+        "vlang-science/llama.v",
+        "vlang-science/langchainv",
+        "vlang-science/studio",
+        "vlang-science/science-mcp",
+        "vlang-science/jupyter-v-kernel",
+        "vlang-science/vlang-science.github.io",
+        "vlang-science/aur-package",
+        "vlang-science/homebrew-tap",
+        "vlang-science/.github"
+      ]
+    },
+    {
+      "id": "witty",
+      "name": "Witty Terminal",
+      "priority": "primary",
+      "rank": 6,
+      "owned": true,
+      "public_verified": true,
+      "issue_creation_allowed": true,
+      "websites": [
+        "https://witty-terminal.github.io/"
+      ],
+      "repositories": [
+        "witty-terminal/witty",
+        "witty-terminal/benchmarks",
+        "witty-terminal/website",
+        "witty-terminal/aur-package",
+        "witty-terminal/homebrew-tap",
+        "witty-terminal/witty-terminal.github.io",
+        "witty-terminal/.github"
+      ]
+    },
+    {
+      "id": "agent-toolkit",
+      "name": "Agent Toolkit & Workstation",
+      "priority": "secondary",
+      "rank": 7,
+      "owned": true,
+      "public_verified": true,
+      "issue_creation_allowed": true,
+      "websites": [
+        "https://www.ulises-jeremias.dev/"
+      ],
+      "repositories": [
+        "ulises-jeremias/agent-toolkit",
+        "ulises-jeremias/dotfiles",
+        "ulises-jeremias/website",
+        "ulises-jeremias/ulises-jeremias",
+        "ulises-jeremias/recoil-devtools",
+        "ulises-jeremias/rxv"
+      ]
+    },
+    {
+      "id": "create-awesome-app",
+      "name": "Create Awesome App",
+      "priority": "secondary",
+      "rank": 8,
+      "owned": true,
+      "public_verified": true,
+      "issue_creation_allowed": true,
+      "websites": [
+        "https://create-vlang-app.dev/",
+        "https://create-node-app.dev/",
+        "https://create-python-app.dev/",
+        "https://create-rust-app.dev/"
+      ],
+      "repositories": [
+        "Create-Vlang-App/create-vlang-app",
+        "Create-Vlang-App/cva-templates",
+        "Create-Vlang-App/website",
+        "Create-Vlang-App/aur-package",
+        "Create-Vlang-App/homebrew-tap",
+        "Create-Node-App/create-node-app",
+        "Create-Node-App/cna-templates",
+        "Create-Node-App/nextjs-saas-ai-template",
+        "Create-Node-App/website",
+        "Create-Node-App/aur-package",
+        "Create-Node-App/homebrew-tap",
+        "Create-Python-App/create-python-app",
+        "Create-Python-App/cpa-templates",
+        "Create-Python-App/website",
+        "Create-Python-App/aur-package",
+        "Create-Python-App/homebrew-tap",
+        "Create-Rust-App/create-rust-app",
+        "Create-Rust-App/cra-templates",
+        "Create-Rust-App/website",
+        "Create-Rust-App/aur-package",
+        "Create-Rust-App/homebrew-tap"
+      ]
+    }
+  ],
+  "archived_references": [
+    {
+      "repository": "ulises-jeremias/agentic-harness",
+      "archived": true,
+      "replaced_by": "veasel-labs/veasel",
+      "monitor_only": false
+    },
+    {
+      "repository": "ulises-jeremias/my-ai-workspace",
+      "archived": true,
+      "replaced_by": "ulises-jeremias/dotfiles",
+      "monitor_only": false
+    }
+  ]
+}
+{{ end -}}

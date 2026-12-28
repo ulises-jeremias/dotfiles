@@ -1,5 +1,12 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
 {{- $personal := and (hasKey . "personal") .personal -}}
 {{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- $isWorkSpoke := eq $hostname "hornero" -}}
 {{- if and $personal (not $ephemeral) -}}
 {
   "schema_version": 1,
@@ -12,7 +19,7 @@
       "role": "management-assistant",
       "department": "executive",
       "reports_to": "ulises",
-      "goal": "Coordinate cross-project priorities, reviews, and multi-agent delegation across all 7 canonical Veasel projects.",
+      "goal": "Coordinate cross-project priorities, reviews, and multi-agent delegation across all 8 canonical Veasel projects.",
       "notes": "effort: medium; coordinates cross-project priorities, scheduling, and delegation",
       "archived": false,
       "harness": "muse",
@@ -366,6 +373,7 @@
         "engineering"
       ]
     },
+{{- if not $isWorkSpoke }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "creative-director",
@@ -436,12 +444,12 @@
       "spec": "agent-toolkit/person@1",
       "id": "community-manager",
       "name": "Community Manager",
-      "title": "Social, Discord & Growth",
+      "title": "Growth Director & Social",
       "role": "community-manager",
       "department": "creative",
       "reports_to": "creative-director",
-      "goal": "Draft release launch packs, social updates, and community announcements under fail-closed human approval.",
-      "notes": "effort: low; prepares fail-closed social drafts, launch packs, and community updates",
+      "goal": "Direct OSS growth strategy, original developer humor, technical storytelling, and launch packs under fail-closed human approval.",
+      "notes": "effort: low; owns editorial diversity (40/25/15/10/10), Review Inbox drafts, and shadow-mode campaigns",
       "archived": false,
       "harness": "muse",
       "preferred_provider": "muse",
@@ -456,10 +464,20 @@
         "max_cost_usd": 2.5
       },
       "skills": [
+        "social-studio",
+        "dev-humor-storytelling",
+        "buffer-linkedin-publishing",
         "unslop",
         "output-handshake"
       ],
       "project_bindings": [
+        "veasel",
+        "vulpi",
+        "hornero-os",
+        "vlang-science",
+        "witty",
+        "agent-toolkit",
+        "create-awesome-app",
         "creative-social-hub"
       ],
       "studio_bindings": [
@@ -467,6 +485,47 @@
         "social-studio"
       ]
     },
+    {
+      "spec": "agent-toolkit/person@1",
+      "id": "oss-growth-researcher",
+      "name": "OSS Growth Researcher",
+      "title": "GitHub, Trends & Competitor Intel",
+      "role": "growth-researcher",
+      "department": "research",
+      "reports_to": "chief-of-staff",
+      "goal": "Monitor public OSS repositories, developer trends, competitor releases, and verified growth analytics with strict citation provenance.",
+      "notes": "effort: medium; read-only intelligence across public allowlisted repos and trends",
+      "archived": false,
+      "harness": "muse",
+      "preferred_provider": "muse",
+      "preferred_model": "muse-spark-1.3",
+      "cli_flags": [],
+      "permission_mode": "ask",
+      "budget": {
+        "max_tokens": 300000,
+        "max_cost_usd": 2.5
+      },
+      "skills": [
+        "github-intelligence",
+        "trend-competitor-intel",
+        "growth-analytics"
+      ],
+      "project_bindings": [
+        "veasel",
+        "vulpi",
+        "hornero-os",
+        "vlang-science",
+        "witty",
+        "agent-toolkit",
+        "create-awesome-app",
+        "creative-social-hub"
+      ],
+      "studio_bindings": [
+        "research",
+        "social-studio"
+      ]
+    },
+{{- end }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "local-librarian",

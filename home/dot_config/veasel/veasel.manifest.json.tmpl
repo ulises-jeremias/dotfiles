@@ -692,6 +692,34 @@
           "path": {{ printf "%s/.vmodules/langchainv" .chezmoi.homeDir | toJson }},
           "default_branch": "main",
           "remote_url": "https://github.com/vlang-science/langchainv.git"
+        },
+        {
+          "name": "jupyter-v-kernel",
+          "owner": "vlang-science",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vlang-science/jupyter-v-kernel" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/vlang-science/jupyter-v-kernel.git"
+        },
+        {
+          "name": "vlang-science.github.io",
+          "owner": "vlang-science",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vlang-science/vlang-science.github.io" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/vlang-science/vlang-science.github.io.git"
+        },
+        {
+          "name": "aur-package",
+          "owner": "vlang-science",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vlang-science/aur-package" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/vlang-science/aur-package.git"
+        },
+        {
+          "name": "homebrew-tap",
+          "owner": "vlang-science",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/vlang-science/homebrew-tap" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/vlang-science/homebrew-tap.git"
         }
       ],
       "directories": [],
@@ -829,6 +857,95 @@
       "person_ids": [
         "community-manager",
         "creative-director"
+      ],
+      "permission_scope": [
+        "repository.read",
+        "workspace.read",
+        "creative.edit",
+        "social.draft"
+      ],
+      "denied_patterns": [
+        "nanlabs",
+        "skypiea",
+        ".audit-private"
+      ]
+    },
+    {
+      "id": "witty",
+      "name": "Witty Terminal",
+      "target": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/witty" .chezmoi.homeDir | toJson }},
+      "kind": "product",
+      "group_id": "core-platforms",
+      "public_visibility": "public",
+      "social_enabled": true,
+      "memory_enabled": true,
+      "memory_file_sync": false,
+      "repositories": [
+        {
+          "name": "witty",
+          "owner": "witty-terminal",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/witty" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/witty-terminal/witty.git"
+        },
+        {
+          "name": "benchmarks",
+          "owner": "witty-terminal",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/benchmarks" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/witty-terminal/benchmarks.git"
+        },
+        {
+          "name": "website",
+          "owner": "witty-terminal",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/website" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/witty-terminal/website.git"
+        },
+        {
+          "name": "aur-package",
+          "owner": "witty-terminal",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/aur-package" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/witty-terminal/aur-package.git"
+        },
+        {
+          "name": "homebrew-tap",
+          "owner": "witty-terminal",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/homebrew-tap" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/witty-terminal/homebrew-tap.git"
+        },
+        {
+          "name": "witty-terminal.github.io",
+          "owner": "witty-terminal",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/witty-terminal.github.io" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/witty-terminal/witty-terminal.github.io.git"
+        },
+        {
+          "name": ".github",
+          "owner": "witty-terminal",
+          "path": {{ printf "%s/.local/share/veasel/repos/github.com/witty-terminal/.github" .chezmoi.homeDir | toJson }},
+          "default_branch": "main",
+          "remote_url": "https://github.com/witty-terminal/.github.git"
+        }
+      ],
+      "directories": [],
+      "websites": [
+        "https://witty-terminal.github.io"
+      ],
+      "brand_id": "ulises",
+      "social_accounts": [
+        "x:@ulisesjcf"
+      ],
+      "intent_ids": [
+        "personal-oss-brand"
+      ],
+      "person_ids": [
+        "community-manager",
+        "creative-director",
+        "oss-growth-researcher"
       ],
       "permission_scope": [
         "repository.read",
@@ -1157,8 +1274,47 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Audit ~/CreativeStudio drafts, assets, and recent personal OSS release/triage readiness across veasel, vulpi, hornero-os, vlang-science, agent-toolkit, and create-awesome-app, and write concise local draft readiness notes in ~/CreativeStudio/social-drafts/. Inspect files and project state directly using read_file, write_file, veasel_get_project, and veasel_overview MCP tools rather than invoking inline python3 -c scripts. Enforce require_approval=true, auto_reply_enabled=false, zero external social posts, zero em-dashes, and strictly exclude any private, client, or non-project repositories and domains.",
+      "prompt": "Audit ~/CreativeStudio drafts, assets, and recent personal OSS release/triage readiness across veasel, vulpi, hornero-os, vlang-science, witty, agent-toolkit, and create-awesome-app, and write concise local draft readiness notes in ~/CreativeStudio/social-drafts/. Inspect files and project state directly using read_file, write_file, veasel_get_project, and veasel_overview MCP tools rather than invoking inline python3 -c scripts. Enforce require_approval=true, auto_reply_enabled=false, zero external social posts, zero em-dashes, and strictly exclude any private, client, or non-project repositories and domains.",
       "preset_id": "creative-director",
+      "enabled": {{ $enablePersonalAutomations }}
+    },
+    {
+      "id": "oss-growth-github-radar",
+      "project_id": "creative-social-hub",
+      "name": "OSS Growth GitHub Intelligence Radar",
+      "schedule": "0 */6 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "plan",
+      "prompt": "Read ~/.local/share/veasel/workspace/oss-growth-inventory.json and discover new public releases, merged PRs, benchmarks, and notable commits across allowlisted primary and secondary OSS repositories (veasel-labs/*, vlang/v, vulpi-apps/*, HorneroOS/*, vlang-science/*, witty-terminal/*, ulises-jeremias/{agent-toolkit,dotfiles,website}, Create-*-App/*). Execute each gh read-only query cleanly and record verified opportunities with exact URLs and commit SHAs via Veasel Social Studio opportunities API. Strictly exclude private/client repos (nanlabs/*, skypiea*, .audit-private) and archived repos; never post externally or modify repositories.",
+      "preset_id": "ops-runner",
+      "enabled": {{ $enablePersonalAutomations }}
+    },
+    {
+      "id": "oss-growth-editorial-studio",
+      "project_id": "creative-social-hub",
+      "name": "OSS Growth Editorial & Humor Studio (Shadow)",
+      "schedule": "0 12,20 * * *",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "accept-edits",
+      "prompt": "Review newly discovered public opportunities in Veasel Social Studio and ~/.local/share/veasel/workspace/brands/ulises.yaml. Draft original X (English, 40% developer humor/shitpost, 25% benchmarks/comparisons, 15% trends/opinions, 10% demos/releases, 10% OSS stories) and LinkedIn candidates with verified citations, zero em-dashes, zero AI hype, and duplicate checks against existing campaigns and imported external schedules. Submit every candidate into the Review Inbox in shadow/draft-only mode (require_approval=true, auto_reply_enabled=false); never auto-publish live.",
+      "preset_id": "creative-director",
+      "enabled": {{ $enablePersonalAutomations }}
+    },
+    {
+      "id": "oss-growth-competitor-weekly",
+      "project_id": "creative-social-hub",
+      "name": "OSS Growth Competitor & Analytics Weekly Digest",
+      "schedule": "0 14 * * 3",
+      "timezone": "UTC",
+      "trigger_kind": "cron",
+      "mode": "spawn_session",
+      "permission_mode": "plan",
+      "prompt": "Generate a weekly read-only competitor intelligence and growth analytics digest for Veasel, Vulpi, Witty, HorneroOS, and Vlang Science using public releases, GitHub star/release telemetry, and recorded Social Studio metrics (strictly separating direct_api from estimates and never treating missing data as zero). Propose non-duplicate GitHub issue drafts for human review without auto-creating issues or mutating external services.",
+      "preset_id": "reviewer",
       "enabled": {{ $enablePersonalAutomations }}
     }
 {{- end }}
