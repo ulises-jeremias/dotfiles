@@ -17,7 +17,7 @@
       "skypiea*",
       ".audit-private"
     ],
-    "paused": false
+    "paused": {{ ne $hostname "colibri" }}
   },
   "pinned_memories": [
     {
@@ -38,7 +38,7 @@
       "id": "creative-social-hub-social-workflow",
       "kind": "decision",
       "title": "Fail-Closed Social & Launch Pack Workflow",
-      "body_md": "Consume release milestones from the 6 technical projects (veasel, hornero-os, vulpi, vlang-science, agent-toolkit, create-awesome-app) to build Launch Packs gated by Attention Queue approval (require_approval: true). Enforce strict blocked_patterns [\"nanlabs/*\", \"skypiea*\", \".audit-private\"] so private work never leaks into creative or social drafts.",
+      "body_md": "Consume release milestones from the 7 technical projects (veasel, hornero-os, vulpi, vlang-science, witty, agent-toolkit, create-awesome-app) to build Launch Packs gated by Attention Queue approval (require_approval: true). Enforce strict blocked_patterns [\"nanlabs/*\", \"skypiea*\", \".audit-private\"] so private work never leaks into creative or social drafts.",
       "pinned": true
     }
   ]

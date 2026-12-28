@@ -12,9 +12,11 @@
 {{- end -}}
 
 {{- if eq .hostname "hornero" -}}
+.config/veasel/creative-social-seed.json
 .config/veasel/oss-growth-inventory.json
 .config/veasel/brands/**
 .config/veasel/intents/**
+.local/bin/dots-growth-ops
 {{- end -}}
 
 {{- if ne .chezmoi.os "linux" -}}

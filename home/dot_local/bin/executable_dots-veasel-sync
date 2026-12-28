@@ -872,10 +872,27 @@ sync_ui_preset_dropin() {
 
 sync_resource_limits_dropin() {
   [[ -f $HOST_PROFILE_FILE ]] || return 0
+  local role=""
+  role="$(host_profile_role)"
+  local mem_high="3G" mem_max="4G" cpu_quota="200%" tasks_max="512"
+  case "$role" in
+    hub)
+      mem_high="3G"
+      mem_max="4G"
+      cpu_quota="200%"
+      tasks_max="512"
+      ;;
+    spoke-runner | work-spoke)
+      mem_high="4G"
+      mem_max="6G"
+      cpu_quota="300%"
+      tasks_max="1024"
+      ;;
+  esac
   local dropin_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/systemd/user/veasel-serve.service.d"
   local dropin_file="${dropin_dir}/resources.conf"
   local desired
-  desired="$(printf '[Service]\nMemoryHigh=1536M\nMemoryMax=2G\nCPUQuota=150%%\nTasksMax=256')"
+  desired="$(printf '[Service]\nMemoryHigh=%s\nMemoryMax=%s\nCPUQuota=%s\nTasksMax=%s' "$mem_high" "$mem_max" "$cpu_quota" "$tasks_max")"
 
   if [[ -f $dropin_file && ! -L $dropin_file ]]; then
     local existing=""
@@ -886,7 +903,7 @@ sync_resource_limits_dropin() {
   fi
 
   if ((DRY_RUN)); then
-    printf '[dry-run] write resource-limit systemd drop-in to %s\n' "$dropin_file"
+    printf '[dry-run] write resource-limit systemd drop-in (%s/%s, %s, tasks=%s) to %s\n' "$mem_high" "$mem_max" "$cpu_quota" "$tasks_max" "$dropin_file"
     return 0
   fi
 
@@ -895,7 +912,7 @@ sync_resource_limits_dropin() {
     return 0
   fi
 
-  log "Writing resource-limit systemd drop-in at ${dropin_file}"
+  log "Writing resource-limit systemd drop-in (${mem_high}/${mem_max}, ${cpu_quota}) at ${dropin_file}"
   write_file_atomic_mode "$dropin_file" "$desired" 644
   VEASEL_SERVE_NEEDS_RESTART=1
   SYSTEMD_DAEMON_RELOAD_NEEDED=1

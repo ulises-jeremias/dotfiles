@@ -1,5 +1,12 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
 {{- $personal := and (hasKey . "personal") .personal -}}
 {{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- $isWorkSpoke := eq $hostname "hornero" -}}
 {{- if and $personal (not $ephemeral) -}}
 {
   "schema_version": 1,
@@ -12,7 +19,7 @@
       "role": "management-assistant",
       "department": "executive",
       "reports_to": "ulises",
-      "goal": "Coordinate cross-project priorities, reviews, and multi-agent delegation across all 7 canonical Veasel projects.",
+      "goal": "Coordinate cross-project priorities, reviews, and multi-agent delegation across all 8 canonical Veasel projects.",
       "notes": "effort: medium; coordinates cross-project priorities, scheduling, and delegation",
       "archived": false,
       "harness": "muse",
@@ -366,6 +373,7 @@
         "engineering"
       ]
     },
+{{- if not $isWorkSpoke }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "creative-director",
@@ -517,6 +525,7 @@
         "social-studio"
       ]
     },
+{{- end }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "local-librarian",

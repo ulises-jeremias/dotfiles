@@ -66,13 +66,14 @@
 {{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" true -}}
 {{-     end -}}
 {{-   else if eq $hostname "pelicano" -}}
-{{/* pelicano is the HorneroOS Studio production/streaming laptop:
-     personal, but Docker, coding agents and background services stay opt-in
-     so the event machine runs nothing it does not need. */}}
+{{/* pelicano is the personal GPU workstation + Creative Studio spoke:
+     personal with coding agents & Veasel Desktop enabled by default,
+     while Docker and background OSS schedulers stay off (colibri is hub). */}}
 {{-     $personal = true -}}
 {{-     $docker = false -}}
+{{-     $codingAgents = true -}}
 {{-     if $interactive -}}
-{{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" false -}}
+{{-       $codingAgents = promptBoolOnce . "codingAgents" "Install coding agent tools and ulises-jeremias/agent-toolkit plugins" true -}}
 {{-     end -}}
 {{-   else if $interactive -}}
 {{-     $headless = promptBoolOnce . "headless" "headless" -}}
