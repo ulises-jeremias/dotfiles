@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Guia completa paso a paso para operar Veasel Desktop, TUI, Studios, People y los 3 hosts." />
+  <meta name="keywords" content="Veasel, HorneroOS, Creative Studio, Social Studio, Vulpi, AI coding agents" />
   <title>Veasel Code · Guía Completa Paso a Paso Desde Cero (colibri)</title>
   <style>
     :root {
@@ -540,18 +542,18 @@
         <div class="brand-mark">V</div>
         <div>Veasel · Manual Total</div>
       </div>
-      <button class="theme-btn" id="themeToggle" type="button">Claro / Oscuro</button>
+      <button class="theme-btn" id="theme-toggle" type="button">Claro / Oscuro</button>
     </div>
 
     <div class="progress-box">
       <div class="progress-head">
         <span>Tu progreso</span>
-        <span id="progressText">0 / 0 pasos</span>
+        <span id="progress-text">0 / 0 pasos</span>
       </div>
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
       <div class="progress-actions">
         <span>Se guarda solo en tu navegador</span>
-        <button class="reset-btn" id="resetProgress" type="button">Reiniciar</button>
+        <button class="reset-btn" id="reset-progress" type="button">Reiniciar</button>
       </div>
     </div>
 
@@ -619,8 +621,12 @@
         <div class="card gold">
           <h4>Veasel Desktop vs TUI vs CLI <span class="badge gold">Las 3 interfaces</span></h4>
           <p>
-            <strong><code>veasel-desktop</code></strong> es la app gráfica nativa (Vulpi). Usala para el día a día visual: Proyectos, Creative Studio, Social Studio, World con NPCs, previews de video/audio y configuración.<br/><br/>
-            <strong><code>veasel</code> / <code>veasel-tui</code></strong> es la interfaz en terminal. Tiene las mismas capacidades y comandos (<code>/projects</code>, <code>/people</code>, <code>/settings</code>).<br/><br/>
+            <strong><code>veasel-desktop</code></strong> es la app gráfica nativa (Vulpi). Usala para el día a día visual: Proyectos, Creative Studio, Social Studio, World con NPCs, previews de video/audio y configuración.
+          </p>
+          <p>
+            <strong><code>veasel</code> / <code>veasel-tui</code></strong> es la interfaz en terminal. Tiene las mismas capacidades y comandos (<code>/projects</code>, <code>/people</code>, <code>/settings</code>).
+          </p>
+          <p>
             <strong><code>veasel &lt;comando&gt;</code></strong> es la CLI para diagnósticos rápidos (<code>veasel skills list</code>, <code>veasel mcp list</code>, <code>veasel studios doctor</code>).
           </p>
         </div>
@@ -628,7 +634,9 @@
         <div class="card">
           <h4>Project vs Studio <span class="badge cyan">Cómo se organiza el trabajo</span></h4>
           <p>
-            Un <strong>Project</strong> (ej. <code>veasel</code>, <code>hornero-os</code>) es una iniciativa tuya. Puede tener código, carpetas de video, capturas, marca y redes sociales (o <em>nada de código</em>).<br/><br/>
+            Un <strong>Project</strong> (ej. <code>veasel</code>, <code>hornero-os</code>) es una iniciativa tuya. Puede tener código, carpetas de video, capturas, marca y redes sociales (o <em>nada de código</em>).
+          </p>
+          <p>
             Un <strong>Studio</strong> (<code>engineering</code>, <code>creative-studio</code>, <code>social-studio</code>, <code>research</code>) es un conjunto de capacidades que prendés o apagás en vivo sin reiniciar. Si apagás Creative Studio, Veasel no gasta RAM en cosas multimedia.
           </p>
         </div>
@@ -636,7 +644,9 @@
         <div class="card">
           <h4>Person vs Agent efímero <span class="badge ok">Quién trabaja</span></h4>
           <p>
-            Una <strong>Person</strong> (ej. <em>Creative Director</em>, <em>Community Manager</em>) es un colaborador duradero con su propia configuración guardada: qué harness usa (<code>agy</code>, Claude, etc.), flags, system prompt, skills, MCPs, budget y apariencia NPC en <code>/world</code>.<br/><br/>
+            Una <strong>Person</strong> (ej. <em>Creative Director</em>, <em>Community Manager</em>) es un colaborador duradero con su propia configuración guardada: qué harness usa (<code>agy</code>, Claude, etc.), flags, system prompt, skills, MCPs, budget y apariencia NPC en <code>/world</code>.
+          </p>
+          <p>
             Un <strong>Especialista efímero</strong> es un trabajador temporal que Teamwork crea solo para una tarea puntual y se apaga al terminar.
           </p>
         </div>
@@ -644,8 +654,12 @@
         <div class="card">
           <h4>Skill vs Plugin vs MCP <span class="badge gold">Las herramientas</span></h4>
           <p>
-            <strong>Skill (<code>SKILL.md</code>)</strong>: instrucciones expertas paso a paso que el agente carga cuando las necesita (ej. <code>video-editing</code>, <code>media-qa</code>, <code>creative-studio</code>).<br/><br/>
-            <strong>MCP Server</strong>: el "cable" real para operar programas externos (ej. <code>kdenlive</code>, <code>blender</code>, <code>inkscape</code>).<br/><br/>
+            <strong>Skill (<code>SKILL.md</code>)</strong>: instrucciones expertas paso a paso que el agente carga cuando las necesita (ej. <code>video-editing</code>, <code>media-qa</code>, <code>creative-studio</code>).
+          </p>
+          <p>
+            <strong>MCP Server</strong>: el "cable" real para operar programas externos (ej. <code>kdenlive</code>, <code>blender</code>, <code>inkscape</code>).
+          </p>
+          <p>
             <strong>Plugin</strong>: un paquete que agrupa skills + MCPs juntos (ej. <code>agent-toolkit-creative-studio</code>).
           </p>
         </div>
@@ -653,7 +667,9 @@
         <div class="card">
           <h4>Harness vs AI Provider <span class="badge cyan">Qué cerebro corre</span></h4>
           <p>
-            <strong>AI Provider</strong>: API directa con tu API key (Anthropic, OpenAI, Gemini HTTP, OpenRouter, Ollama, +210 más).<br/><br/>
+            <strong>AI Provider</strong>: API directa con tu API key (Anthropic, OpenAI, Gemini HTTP, OpenRouter, Ollama, +210 más).
+          </p>
+          <p>
             <strong>Harness CLI</strong>: una herramienta instalada en tu PC con su propia suscripción/login, como <strong>Antigravity CLI (<code>agy</code>)</strong>, Claude Code, Codex, OpenCode, Copilot CLI o Cursor. En Veasel podés elegir cualquiera por sesión o por Person.
           </p>
         </div>
@@ -661,7 +677,9 @@
         <div class="card">
           <h4>Attention Inbox vs World <span class="badge ok">Supervisión</span></h4>
           <p>
-            <strong>Mission Control → Attention</strong> es tu bandeja única de cosas que necesitan tu OK: ediciones, comandos, borradores de X/YouTube, feedback externo o alertas.<br/><br/>
+            <strong>Mission Control → Attention</strong> es tu bandeja única de cosas que necesitan tu OK: ediciones, comandos, borradores de X/YouTube, feedback externo o alertas.
+          </p>
+          <p>
             <strong>World (<code>/world</code>)</strong> es el mapa HD-2D jugable con <strong>4 salas dedicadas</strong> (<em>Engineering Village</em>, <em>Guild Studio</em>, <em>Refinery Forge</em> y el nuevo <em>Creative Atelier</em> con Video &amp; Color Bay, Sound &amp; Foley Booth, Design Workbench y Social Broadcast Deck) y <strong>motor de físicas 2D</strong>: tus People se mueven como NPCs de cuerpo completo con steering, separación y partículas por estación; hacé click en cualquier punto del piso para mandarlos caminar con ripple isométrico, o hacé click en un NPC para hacerlo saltar y abrir su chat directo.
           </p>
         </div>
@@ -1136,7 +1154,7 @@ Dejá todo en estado review_pending en la Attention Inbox para mi revisión. NO 
           <p>Matá el proceso viejo del backend y relanzá Desktop (él levanta <code>veasel serve</code> solo):</p>
           <div class="code-wrap">
             <div class="code-bar"><span>bash</span><button class="copy-btn" type="button">Copiar</button></div>
-            <pre><code>pkill -TERM -x veasel 2>/dev/null || true
+            <pre><code>pkill -TERM -x veasel 2&gt;/dev/null || true
 veasel-desktop</code></pre>
           </div>
         </div>
@@ -1199,7 +1217,7 @@ dots-creative-setup --repair</code></pre>
     if (savedTheme === "light" || savedTheme === "dark") {
       root.setAttribute("data-theme", savedTheme);
     }
-    document.getElementById("themeToggle").addEventListener("click", () => {
+    document.getElementById("theme-toggle").addEventListener("click", () => {
       const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       localStorage.setItem(THEME_KEY, next);
@@ -1212,8 +1230,8 @@ dots-creative-setup --repair</code></pre>
       state = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}") || {};
     } catch { state = {}; }
 
-    const progressText = document.getElementById("progressText");
-    const progressFill = document.getElementById("progressFill");
+    const progressText = document.getElementById("progress-text");
+    const progressFill = document.getElementById("progress-fill");
 
     function updateProgress() {
       let done = 0;
@@ -1241,7 +1259,7 @@ dots-creative-setup --repair</code></pre>
       });
     }
 
-    document.getElementById("resetProgress").addEventListener("click", () => {
+    document.getElementById("reset-progress").addEventListener("click", () => {
       state = {};
       localStorage.removeItem(PROGRESS_KEY);
       updateProgress();

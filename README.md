@@ -175,7 +175,7 @@ On early preview installs whose `/etc/os-release` still reports `ID=arch`, expor
 
 ### 🤖 AI Coding Agents & Native Plugins
 
-When `codingAgents` is enabled, `run_onchange_after_install-ai-tools.sh.tmpl` provisions the coding agent CLIs (`agent-toolkit-bin`, `claude-code`, `github-copilot-cli`, `openai-codex`, `opencode`, `pi-coding-agent`, `rtk-bin`, `herdr`, `muse`, `jira-as`, `confluence-as`) and runs **`dots-ai-toolkits-sync`**:
+When `codingAgents` is enabled, `run_onchange_after_install-ai-tools.sh.tmpl` provisions the coding agent CLIs (`agent-toolkit-bin`, `antigravity-cli`, `claude-code`, `github-copilot-cli`, `openai-codex`, `opencode`, `pi-coding-agent-bin`, `rtk-bin`, `veasel-code-bin`, `veasel-desktop-bin`, `herdr`, `muse`, `jira-as`, `confluence-as`) and runs **`dots-ai-toolkits-sync`**:
 
 ```bash
 dots-ai-toolkits-sync --dry-run        # Preview plugin sync across detected clients
