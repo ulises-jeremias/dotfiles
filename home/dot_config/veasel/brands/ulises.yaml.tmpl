@@ -11,9 +11,47 @@ spec: agent-toolkit/social-brand@1
 id: ulises
 owner:
   name: "Ulises Jeremias Cornejo Fandos"
+  alias: "Uli"
+  location: "La Plata, Argentina"
   handle: "@ulisesjcf"
-  bio: "Software engineer building Veasel, Vulpi, HorneroOS, Vlang Science, Witty, and Agent Toolkit."
+  github: "https://github.com/ulises-jeremias"
+  x: "https://x.com/ulisesjcf"
+  linkedin: "https://www.linkedin.com/in/ulisesjcf/"
+  bio: "Argentine software engineer (La Plata), V Core Team Member, ML & Scientific Computing roadmap lead in V, AI4Devs La Plata co-organizer, building Veasel, Vulpi, HorneroOS, Vlang Science, Witty, and Agent Toolkit."
   website: "https://www.ulises-jeremias.dev"
+campaign_window:
+  start: "2026-12-26"
+  end: "2027-03-25"
+  timezone: "America/Argentina/Buenos_Aires"
+  forbid_schedule_past_end: true
+cadence:
+  x_max_posts_per_day: 2
+  x_experiment_windows_art:
+    - "10:00"
+    - "16:00"
+    - "21:00"
+  linkedin_max_posts_per_week: 4
+  linkedin_experiment_window_art: "11:00-13:00"
+  rolling_queue_days: "2-3"
+  weekly_report_day: "Wednesday"
+  weekly_report_language: "es"
+active_publishing:
+  provider: "buffer"
+  monthly_budget_usd: 0
+  channels:
+    x:
+      account_id: "buffer-x-ulisesjcf"
+      buffer_channel_id: "6b2ff3e401be4a856c0b34b0"
+    linkedin:
+      account_id: "buffer-linkedin-ulises"
+      buffer_channel_id: "6b32e108ff36e1dda21b6e4b"
+  legacy_preserved:
+    - "upload-post (4 existing reservations through 2027-01-11; no new posts)"
+    - "buffer (4 existing X reservations through 2026-12-30)"
+  disabled_automations:
+    - "ChatGPT social automations (paused)"
+    - "Grok Bot (not used)"
+    - "Discord automatic posting (unchanged/off)"
 voice_traits:
   - technical
   - concise
@@ -22,15 +60,24 @@ voice_traits:
   - natural
   - no-hype
   - dev-humor-capable
+  - first-person-engineer
+project_distribution_pct:
+  veasel_labs: 30
+  vlang: 20
+  vulpi: 15
+  hornero_os: 15
+  vlang_science: 15
+  agent_toolkit: 5
 editorial_mix_pct:
-  dev_humor_shitpost: 40
-  benchmarks_comparisons: 25
-  trends_opinions: 15
-  demos_releases: 10
-  oss_stories: 10
+  educational_technical: 30
+  dev_humor_relatable: 20
+  build_in_public: 20
+  demos_releases: 15
+  technical_opinions: 10
+  contributor_invitations: 5
 humor_register:
   enabled: true
-  style: "lowercase conversational developer humor, technical absurdity, self-deprecation, scope creep jokes, honest benchmark caveats"
+  style: "spontaneous lowercase developer humor, ambitious slightly chaotic engineering stories, self-deprecation, scope creep jokes, honest benchmark caveats, relatable AI agent pain"
   forbid:
     - personal_attacks
     - fabricated_experiences
@@ -38,6 +85,8 @@ humor_register:
     - corporate_marketing
     - excessive_hashtags
     - em_dashes
+    - en_dashes
+    - verbatim_x_to_linkedin_copy
 languages:
   - code: en
     audience: "International developers, OSS maintainers, and systems engineers"
@@ -65,9 +114,11 @@ banned_phrases:
   - "seamless"
 banned_punctuation:
   forbid_em_dash: true
+  forbid_en_dash: true
   forbid_double_hyphen: true
   patterns:
     - "\u2014"
+    - "\u2013"
     - "--"
 claim_policy:
   require_artifact_citation: true
