@@ -10,6 +10,7 @@ DRY_RUN=0
 CLONE_REPOS=0
 APPLY_ONLY=0
 SYNC_FAILED=0
+LIVE_SYNC_SKIPPED=0
 MCP_SERVERS_CHANGED=0
 VEASEL_SERVE_NEEDS_RESTART=0
 SYSTEMD_DAEMON_RELOAD_NEEDED=0
@@ -25,7 +26,7 @@ WORKSPACE_DIR="${VEASEL_WORKSPACE_DIR:-${VEASEL_DATA_DIR_RESOLVED}/workspace}"
 VEASEL_PORT="${VEASEL_PORT:-4097}"
 
 EXECUTION_POLICY_DEFAULT='{"allow_auto_edit":true,"allow_autonomous":true,"default_policy":"auto-edit"}'
-RUNTIME_SETTINGS_DEFAULT='{"sandbox_provider":"os","shell_sandbox_network":"allow","mcp_stdio_sandbox":"auto","architect_model":"claude-opus-5-6","editor_model":"gpt-6-sol","prompt_caching":true,"session_compaction_summarizer":true,"parent_token_budget":1200000,"child_token_budget":300000,"parent_cost_budget_usd":15.0,"child_cost_budget_usd":2.5,"allow_unpriced_models":true,"mcp_lazy_discovery":true,"mcp_lazy_threshold":16,"exthost_runtime":"auto","include_legacy_user_skill_roots":true}'
+RUNTIME_SETTINGS_DEFAULT='{"sandbox_provider":"os","shell_sandbox_network":"allow","mcp_stdio_sandbox":"auto","architect_model":"claude-opus-5-5-high","editor_model":"gpt-6-sol","prompt_caching":true,"session_compaction_summarizer":true,"parent_token_budget":1200000,"child_token_budget":300000,"parent_cost_budget_usd":15.0,"child_cost_budget_usd":2.5,"allow_unpriced_models":true,"mcp_lazy_discovery":true,"mcp_lazy_threshold":16,"exthost_runtime":"auto","include_legacy_user_skill_roots":true}'
 
 usage() {
   cat <<'EOF'
@@ -150,7 +151,7 @@ UPGRADE_ZERO_KEYS = {
 }
 
 DEPRECATED_MODEL_VALUES = {
-    "architect_model": {"claude-opus-5-5", "claude-opus-4-6", "claude-opus-4-5"},
+    "architect_model": {"claude-opus-5-6", "claude-opus-5-5", "claude-opus-4-6", "claude-opus-4-5"},
 }
 
 try:
@@ -204,7 +205,7 @@ PY
             "include_legacy_user_skill_roots"
           ) as $k (
             .;
-            if (.[$k] == "" or .[$k] == 0 or .[$k] == false or .[$k] == null or ($k == "architect_model" and (.[$k] == "claude-opus-5-5" or .[$k] == "claude-opus-4-6" or .[$k] == "claude-opus-4-5"))) then
+            if (.[$k] == "" or .[$k] == 0 or .[$k] == false or .[$k] == null or ($k == "architect_model" and (.[$k] == "claude-opus-5-6" or .[$k] == "claude-opus-5-5" or .[$k] == "claude-opus-4-6" or .[$k] == "claude-opus-4-5"))) then
               .[$k] = $defaults[$k]
             else
               .
@@ -934,21 +935,6 @@ restart_veasel_serve_if_needed() {
   log "Restarting veasel-serve.service to apply updated Veasel runtime/MCP configuration"
   if ! systemctl --user restart veasel-serve.service >/dev/null 2>&1; then
     warn "failed to restart veasel-serve.service"
-    return 0
-  fi
-
-  if command -v curl >/dev/null 2>&1; then
-    local base_url="http://127.0.0.1:${VEASEL_PORT}"
-    local attempt health_json=""
-    for ((attempt = 0; attempt < 20; attempt++)); do
-      if health_json="$(curl -fsS --connect-timeout 1 --max-time 2 "${base_url}/v1/health" 2>/dev/null)"; then
-        if [[ $health_json == *'"healthy":true'* || $health_json == *'"healthy": true'* ]]; then
-          return 0
-        fi
-      fi
-      sleep 0.5
-    done
-    warn "veasel-serve.service did not report healthy at ${base_url}/v1/health after restart"
   fi
 }
 
@@ -1106,13 +1092,25 @@ sync_live_backend() {
     return 0
   fi
 
-  local health_json=""
-  if ! health_json="$(curl -fsS --connect-timeout 2 --max-time 4 "${base_url}/v1/health" 2>/dev/null)"; then
-    warn "Veasel backend not reachable at ${base_url}/v1/health; skipping live API sync"
-    return 0
-  fi
-  if [[ $health_json != *'"healthy":true'* && $health_json != *'"healthy": true'* ]]; then
-    warn "Veasel backend at ${base_url} reported unhealthy; skipping live API sync"
+  local health_json="" health_status="unreachable" attempt
+  for ((attempt = 1; attempt <= 5; attempt++)); do
+    if health_json="$(curl -fsS --connect-timeout 2 --max-time 4 "${base_url}/v1/health" 2>/dev/null)"; then
+      if [[ $health_json =~ \"healthy\"[[:space:]]*:[[:space:]]*true ]]; then
+        health_status="healthy"
+        break
+      fi
+      health_status="unhealthy"
+    fi
+    ((attempt == 5)) || sleep 0.5
+  done
+
+  if [[ $health_status != "healthy" ]]; then
+    if [[ $health_status == "unreachable" ]]; then
+      warn "Veasel backend not reachable at ${base_url}/v1/health after five attempts; skipping live API sync"
+    else
+      warn "Veasel backend at ${base_url} did not report healthy after five attempts; skipping live API sync"
+    fi
+    LIVE_SYNC_SKIPPED=1
     return 0
   fi
 
@@ -1540,12 +1538,16 @@ sync_brands_and_intents_disk_records
 clone_manifest_repos
 apply_manifest
 sync_studios_and_plugins
-sync_live_backend
 sync_systemd_services
+sync_live_backend
 
 if ((SYNC_FAILED)); then
   warn "Veasel sync completed with warnings/errors."
   exit 1
 fi
 
-log "Veasel sync complete."
+if ((LIVE_SYNC_SKIPPED)); then
+  log "Veasel configuration synced. Live API sync skipped."
+else
+  log "Veasel sync complete."
+fi
