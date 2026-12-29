@@ -861,16 +861,18 @@ def test_veasel_manifest_template_renders_valid_json_and_gates_nanlabs():
         assert preset["preferred_model"]
         assert "-c" not in preset["cli_flags"], f"{pid} must not use -c protocol flag"
         assert all('"' not in flag for flag in preset["cli_flags"]), f"{pid} cli_flags must not embed quotes"
-    assert presets["architect"]["preferred_model"] == "claude-opus-5-6"
-    assert presets["architect"]["cli_flags"] == ["--effort", "high"]
+    assert presets["architect"]["harness"] == "agy"
+    assert presets["architect"]["preferred_model"] == "claude-opus-5-5-high"
+    assert presets["architect"]["cli_flags"] == []
     assert presets["implementer"]["harness"] == "codex"
     assert presets["implementer"]["cli_flags"] == ["--config", "model_reasoning_effort=medium"]
     assert presets["reviewer"]["harness"] == "copilot-cli"
     assert presets["reviewer"]["preferred_model"] == "claude-sonnet-5.6"
     assert presets["debugger"]["harness"] == "codex"
     assert presets["debugger"]["cli_flags"] == ["--config", "model_reasoning_effort=medium"]
-    assert presets["technical-writer"]["harness"] == "claude-code"
-    assert presets["technical-writer"]["preferred_model"] == "claude-fable-5-2"
+    assert presets["technical-writer"]["harness"] == "agy"
+    assert presets["technical-writer"]["preferred_model"] == "claude-sonnet-5-5-medium"
+    assert presets["technical-writer"]["cli_flags"] == []
     assert presets["creative-director"]["harness"] == "agy"
     assert presets["creative-director"]["preferred_model"] == "gemini-4-neon-medium"
     assert presets["ops-runner"]["harness"] == "muse"
@@ -1268,13 +1270,16 @@ def test_host_aware_veasel_templates_and_seeds():
     assert people["local-librarian"]["harness"] == "muse"
     assert people["local-librarian"]["preferred_provider"] == "muse"
     assert people["local-librarian"]["preferred_model"] == "muse-spark-1.3"
-    assert people["staff-architect"]["preferred_provider"] == "claude-code"
-    assert people["staff-architect"]["preferred_model"] == "claude-opus-5-6"
-    assert people["security-auditor"]["preferred_provider"] == "claude-code"
-    assert people["security-auditor"]["preferred_model"] == "claude-sonnet-5-6"
+    assert people["staff-architect"]["preferred_provider"] == "agy"
+    assert people["staff-architect"]["preferred_model"] == "claude-opus-5-5-high"
+    assert people["staff-architect"]["cli_flags"] == []
+    assert people["security-auditor"]["preferred_provider"] == "copilot-cli"
+    assert people["security-auditor"]["preferred_model"] == "claude-sonnet-5.6"
     assert people["toolkit-curator"]["preferred_provider"] == "copilot-cli"
     assert people["toolkit-curator"]["preferred_model"] == "claude-sonnet-5.6"
-    assert people["creative-director"]["preferred_model"] == "claude-fable-5-2"
+    assert people["creative-director"]["preferred_provider"] == "agy"
+    assert people["creative-director"]["preferred_model"] == "gemini-4-neon-high"
+    assert people["creative-director"]["cli_flags"] == []
     assert people["ui-craft-eng"]["preferred_model"] == "composer-2.5"
     assert people["ui-craft-eng"]["permission_mode"] == "ask"
     assert people["swarm-worker"]["preferred_model"] == "gemini-4-hydrogen-low"
@@ -1337,6 +1342,89 @@ def test_host_aware_veasel_templates_and_seeds():
     assert _render_template(sync_tmpl, {"osid": "linux-arch", "personal": False, "ephemeral": False}).strip() == ""
     assert _render_template(sync_tmpl, {"osid": "linux-arch", "personal": True, "ephemeral": True}).strip() == ""
     assert _render_template(sync_tmpl, {"osid": "darwin", "personal": True, "ephemeral": False}).strip() == ""
+
+
+@pytest.mark.parametrize("backend_becomes_ready", [True, False])
+def test_dots_veasel_sync_waits_for_backend_on_first_service_start(tmp_path: Path, backend_becomes_ready: bool):
+    import http.server
+    import threading
+
+    fake_home = tmp_path / "home"
+    fake_bin = tmp_path / "bin"
+    config_veasel = fake_home / ".config" / "veasel"
+    config_veasel.mkdir(parents=True)
+    fake_bin.mkdir()
+    (config_veasel / "host-profile.json").write_text(
+        json.dumps({"hostname": "colibri", "role": "hub", "enabled_studios": ["engineering"]}),
+        encoding="utf-8",
+    )
+    token_path = fake_home / ".local" / "share" / "veasel" / "api-token"
+    _install_fake_cli(fake_bin, "veasel", tmp_path / "veasel_calls.log")
+    _install_fake_cli(fake_bin, "sleep", tmp_path / "sleep_calls.log")
+    systemctl = fake_bin / "systemctl"
+    systemctl.write_text(
+        "#!/usr/bin/env bash\n"
+        'case "$*" in\n'
+        f'  "--user show-environment") printf "HOME=%s\\n" "{fake_home}" ;;\n'
+        f'  "--user is-active --quiet veasel-serve.service") [[ -f "{token_path}" ]] ;;\n'
+        f'  "--user enable --now veasel-serve.service") printf "test-local-token-only\\n" > "{token_path}" ;;\n'
+        "esac\n",
+        encoding="utf-8",
+    )
+    systemctl.chmod(0o755)
+    health_checks = []
+    studio_writes = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            return
+
+        def do_GET(self):
+            if self.path != "/v1/health":
+                self.send_error(404)
+                return
+
+            started = token_path.is_file()
+            health_checks.append(started)
+            self.send_response(200)
+            self.end_headers()
+            healthy = started and backend_becomes_ready and len(health_checks) > 1
+            self.wfile.write(json.dumps({"healthy": healthy}).encode())
+
+        def do_PATCH(self):
+            studio_writes.append((self.path, self.headers.get("Authorization")))
+            self.send_response(200)
+            self.end_headers()
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            proc = subprocess.run(
+                ["bash", str(ROOT / "home/dot_local/bin/executable_dots-veasel-sync"), "--apply-only"],
+                env={
+                    "HOME": str(fake_home),
+                    "PATH": f"{fake_bin}:/usr/bin:/bin",
+                    "VEASEL_PORT": str(server.server_port),
+                },
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+        finally:
+            server.shutdown()
+            thread.join()
+
+    if backend_becomes_ready:
+        assert health_checks == [True, True]
+        assert ("/v1/studios/engineering", "Bearer test-local-token-only") in studio_writes
+        assert "Veasel sync complete." in proc.stdout
+    else:
+        assert health_checks == [True] * 5
+        assert not studio_writes
+        assert "did not report healthy after five attempts" in proc.stderr
+        assert "Live API sync skipped." in proc.stdout
+        assert "Veasel sync complete." not in proc.stdout
 
 
 def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs_live_api(tmp_path: Path):
@@ -1480,7 +1568,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
     assert "WARN: Veasel backend not reachable" in offline_proc.stderr
 
     rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
-    assert rt["architect_model"] == "claude-opus-5-6"
+    assert rt["architect_model"] == "claude-opus-5-5-high"
     assert rt["editor_model"] == "custom-editor-model"
     assert rt["parent_token_budget"] == 1200000
     assert rt["child_token_budget"] == 300000
@@ -1747,7 +1835,7 @@ def test_dots_veasel_sync_upgrades_zero_defaults_creates_creative_dirs_and_syncs
             check=True,
         )
         jq_rt = json.loads((data_veasel / "runtime-settings.json").read_text(encoding="utf-8"))
-        assert jq_rt["architect_model"] == "claude-opus-5-6"
+        assert jq_rt["architect_model"] == "claude-opus-5-5-high"
         assert jq_rt["editor_model"] == "keep-me"
         assert jq_rt["parent_token_budget"] == 1200000
         assert jq_rt["include_legacy_user_skill_roots"] is True
