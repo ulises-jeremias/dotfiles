@@ -308,6 +308,11 @@
         "repository.read",
         "repository.write",
         "workspace.read"
+      ],
+      "denied_patterns": [
+        "nanlabs",
+        "skypiea",
+        ".audit-private"
       ]
     },
     {
@@ -1285,7 +1290,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Read ~/.local/share/veasel/workspace/oss-growth-inventory.json and discover new public releases, merged PRs, benchmarks, and notable commits across allowlisted primary and secondary OSS repositories (veasel-labs/*, vlang/v, vulpi-apps/*, HorneroOS/*, vlang-science/*, witty-terminal/*, ulises-jeremias/{agent-toolkit,dotfiles,website}, Create-*-App/*). Execute each gh read-only query cleanly and record verified opportunities with exact URLs and commit SHAs via Veasel Social Studio opportunities API. Strictly exclude private/client repos (nanlabs/*, skypiea*, .audit-private) and archived repos; never post externally or modify repositories.",
+      "prompt": "Read ~/.local/share/veasel/workspace/oss-growth-inventory.json and inspect existing opportunities via veasel_list_social_opportunities MCP tool. Discover new public releases, merged PRs, benchmarks, and notable commits across allowlisted primary and secondary OSS repositories (veasel-labs/*, vlang/v, vulpi-apps/*, HorneroOS/*, vlang-science/*, witty-terminal/*, ulises-jeremias/{agent-toolkit,dotfiles,website}, Create-*-App/*). Execute each gh read-only query cleanly and record verified non-duplicate opportunities with exact URLs and commit SHAs directly via the veasel_create_social_opportunity MCP tool (brand_id=ulises). Strictly exclude private/client repos (nanlabs/*, skypiea*, .audit-private) and archived repos; never post externally or modify repositories.",
       "preset_id": "ops-runner",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1298,7 +1303,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Read ~/.local/share/veasel/workspace/brands/ulises.yaml, ~/.local/share/veasel/workspace/intents/personal-oss-brand.json, ~/.local/share/veasel/workspace/oss-growth-backlog-14d.json, and newly discovered public opportunities in Veasel Social Studio. Follow the 2026-12-26 to 2027-03-25 ART campaign strategy: project weights 30% Veasel Labs (CTA https://www.veasel.dev/try/), 20% V, 15% Vulpi, 15% HorneroOS, 15% Vlang Science, 5% Agent Toolkit; content mix 30% educational/technical, 20% dev humor/relatable, 20% build-in-public, 15% demos/releases, 10% technical opinions, 5% contributor invitations. Draft original natural-English X (up to 2/day, windows 10:00/16:00/21:00 ART, account buffer-x-ulisesjcf) and LinkedIn (up to 4/week, 11:00-13:00 ART, account buffer-linkedin-ulises, never copied verbatim from X) candidates with provider_adapter=buffer, verified citations, zero em dashes, zero en dashes, zero AI hype, and duplicate checks against /v1/social/reconcile (preserving all Buffer and Upload-Post reservations). Never schedule past 2027-03-25, never exceed $0 additional budget, enforce require_approval=true and auto_reply_enabled=false, and submit candidates into Review Inbox.",
+      "prompt": "Read ~/.local/share/veasel/workspace/brands/ulises.yaml, ~/.local/share/veasel/workspace/intents/personal-oss-brand.json, ~/.local/share/veasel/workspace/growth/editorial-calendar-30d.json, and live opportunities via veasel_list_social_opportunities MCP tool. Always call veasel_reconcile_social first to preserve all Buffer and Upload-Post reservations without slot overlaps. Follow the 2026-12-26 to 2027-03-25 ART campaign strategy: project weights 30% Veasel Labs (CTA https://www.veasel.dev/try/), 20% V, 15% Vulpi, 15% HorneroOS, 15% Vlang Science, 5% Agent Toolkit; pair technical posts with zero-gate blueprints at https://ulises-jeremias.dev/resources/ where relevant. Draft original natural-English X (up to 2/day, windows 10:00/16:00/21:00 ART, account buffer-x-ulisesjcf) and LinkedIn (up to 4/week, 11:00-13:00 ART, account buffer-linkedin-ulises, never copied verbatim from X) candidates with provider_adapter=buffer, brand_id=ulises, verified citations, zero em dashes, zero en dashes, and zero AI hype. Submit candidates strictly via veasel_create_social_campaign with submit_for_review=true so they enter the Review Inbox; never auto-publish, never schedule past 2027-03-25, never exceed $0 additional budget, and enforce auto_reply_enabled=false.",
       "preset_id": "ops-runner",
       "enabled": {{ $enablePersonalAutomations }}
     },
@@ -1311,7 +1316,7 @@
       "trigger_kind": "cron",
       "mode": "spawn_session",
       "permission_mode": "accept-edits",
-      "prompt": "Every Wednesday (11:00 ART / 14:00 UTC), write a concise weekly report in Spanish for Ulises comparing current GitHub/social telemetry against ~/.local/share/veasel/workspace/oss-growth-baseline-2026-12-28.json (strictly separating direct_api from estimates and never treating missing data as zero). Cover all 12 items: (1) what was published with direct links, (2) top performers at 24h/72h, (3) underperformers, (4) follower growth, (5) verified GitHub stars/traffic/adoption signals, (6) relevant comments and conversations, (7) potential contributors and collaborations, (8) emerging trends (GitHub Trending, HN, Reddit, X, V/Rust/Zig/Go/Tauri/Hyprland/coding agents), (9) upcoming scheduled publications across Buffer and Upload-Post reservations, (10) planned experiments for next week, (11) concrete product/website improvement recommendations, and (12) operational issues or limitations. Propose non-duplicate GitHub issues for human review only; never auto-create issues, never post externally, and never use em dashes or en dashes.",
+      "prompt": "Every Wednesday (11:00 ART / 14:00 UTC), inspect live campaigns via veasel_list_social_campaigns and veasel_reconcile_social and write a concise weekly report in Spanish for Ulises comparing current GitHub/social telemetry against ~/.local/share/veasel/workspace/oss-growth-baseline-2026-12-28.json and ~/.local/share/veasel/workspace/growth/ (strictly separating direct_api from estimates and never treating missing data as zero). Cover all 12 items: (1) what was published with direct links, (2) top performers at 24h/72h, (3) underperformers, (4) follower growth, (5) verified GitHub stars/traffic/adoption signals, (6) relevant comments and conversations, (7) potential contributors and collaborations, (8) emerging trends (GitHub Trending, HN, Reddit, X, V/Rust/Zig/Go/Tauri/Hyprland/coding agents), (9) upcoming scheduled publications across Buffer and Upload-Post reservations, (10) planned experiments for next week, (11) concrete product/website improvement recommendations, and (12) operational issues or limitations. Propose non-duplicate GitHub issues for human review only; never auto-create issues, never post externally, and never use em dashes or en dashes.",
       "preset_id": "ops-runner",
       "enabled": {{ $enablePersonalAutomations }}
     }
