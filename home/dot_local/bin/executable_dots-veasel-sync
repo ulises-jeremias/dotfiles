@@ -1437,6 +1437,71 @@ PY
   log "Live Veasel API sync finished against ${base_url}"
 }
 
+sync_desktop_harness_pointer() {
+  local desktop_data_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/veasel-desktop"
+  local harness_file="${desktop_data_dir}/harness.json"
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] point Veasel Desktop harness %s -> %s\n' "$harness_file" "$WORKSPACE_DIR"
+    return 0
+  fi
+
+  if ! command -v python3 >/dev/null 2>&1; then
+    warn "python3 not available; skipping desktop harness pointer sync"
+    return 0
+  fi
+
+  mkdir -p "$desktop_data_dir"
+  python3 - "$harness_file" "$WORKSPACE_DIR" <<'PY'
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+harness_path = Path(sys.argv[1])
+workspace_dir = str(Path(sys.argv[2]).expanduser())
+
+recent = []
+if harness_path.is_file():
+    try:
+        existing = json.loads(harness_path.read_text(encoding="utf-8"))
+        if isinstance(existing, dict) and isinstance(existing.get("recent"), list):
+            for entry in existing["recent"]:
+                if isinstance(entry, str) and entry and entry != workspace_dir and entry not in recent:
+                    recent.append(entry)
+    except Exception:
+        pass
+
+payload = {
+    "version": 1,
+    "current": workspace_dir,
+    "recent": [workspace_dir, *recent[:7]],
+}
+raw = json.dumps(payload, indent=2) + "\n"
+if harness_path.is_file():
+    try:
+        if harness_path.read_text(encoding="utf-8") == raw:
+            raise SystemExit(0)
+    except OSError:
+        pass
+
+fd, tmp_name = tempfile.mkstemp(prefix=".harness.", suffix=".tmp", dir=str(harness_path.parent))
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(raw)
+    os.chmod(tmp_name, 0o600)
+    os.replace(tmp_name, harness_path)
+except Exception:
+    try:
+        os.unlink(tmp_name)
+    except OSError:
+        pass
+    raise
+PY
+  log "Pointed Veasel Desktop workspace harness -> ${WORKSPACE_DIR}"
+}
+
 sync_systemd_services() {
   if ! manifest_has_project "creative-social-hub" && [[ ! -f $HOST_PROFILE_FILE ]]; then
     return 0
@@ -1470,6 +1535,7 @@ sync_ui_preset_dropin
 sync_resource_limits_dropin
 restart_veasel_serve_if_needed
 sync_people_disk_records
+sync_desktop_harness_pointer
 sync_brands_and_intents_disk_records
 clone_manifest_repos
 apply_manifest
