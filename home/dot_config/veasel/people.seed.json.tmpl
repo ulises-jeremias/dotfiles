@@ -7,6 +7,7 @@
 {{- $personal := and (hasKey . "personal") .personal -}}
 {{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
 {{- $isWorkSpoke := eq $hostname "hornero" -}}
+{{- $workProjectBindings := `["nanlabs", "nanlabs-oss", "nanlabs-signals", "nanlabs-workbench", "nanlabs-internal", "access-sage"]` -}}
 {{- if and $personal (not $ephemeral) -}}
 {
   "schema_version": 1,
@@ -19,7 +20,7 @@
       "role": "management-assistant",
       "department": "executive",
       "reports_to": "ulises",
-      "goal": "Coordinate cross-project priorities, reviews, and multi-agent delegation across all 8 canonical Veasel projects.",
+      "goal": {{ if $isWorkSpoke }}"Coordinate cross-project priorities, reviews, and multi-agent delegation across NaNLABS and client engineering projects."{{ else }}"Coordinate cross-project priorities, reviews, and multi-agent delegation across all 8 canonical Veasel projects."{{ end }},
       "notes": "effort: medium; coordinates cross-project priorities, scheduling, and delegation",
       "archived": false,
       "harness": "muse",
@@ -38,7 +39,7 @@
         "planning",
         "development-workflow"
       ],
-      "project_bindings": [
+      "project_bindings": {{ if $isWorkSpoke }}{{ $workProjectBindings }}{{ else }}[
         "veasel",
         "hornero-os",
         "vulpi",
@@ -46,7 +47,7 @@
         "agent-toolkit",
         "create-awesome-app",
         "creative-social-hub"
-      ],
+      ]{{ end }},
       "studio_bindings": [
         "engineering"
       ]
@@ -76,15 +77,16 @@
         "deep-review",
         "c4-model"
       ],
-      "project_bindings": [
+      "project_bindings": {{ if $isWorkSpoke }}{{ $workProjectBindings }}{{ else }}[
         "veasel",
         "vulpi",
         "hornero-os"
-      ],
+      ]{{ end }},
       "studio_bindings": [
         "engineering"
       ]
     },
+{{- if not $isWorkSpoke }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "v-runtime-eng",
@@ -121,6 +123,7 @@
         "engineering"
       ]
     },
+{{- end }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "ui-craft-eng",
@@ -130,7 +133,7 @@
       "department": "engineering",
       "reports_to": "staff-architect",
       "goal": "Build polished desktop, TUI, and web interfaces with strong accessibility and responsive ergonomics.",
-      "notes": "effort: medium; crafts Veasel Desktop, TUI, and web interface polish",
+      "notes": {{ if $isWorkSpoke }}"effort: medium; crafts desktop and web interface polish for NaNLABS and client products"{{ else }}"effort: medium; crafts Veasel Desktop, TUI, and web interface polish"{{ end }},
       "archived": false,
       "harness": "cursor-agent",
       "preferred_provider": "cursor-agent",
@@ -146,11 +149,11 @@
         "design-improvement",
         "review"
       ],
-      "project_bindings": [
+      "project_bindings": {{ if $isWorkSpoke }}{{ $workProjectBindings }}{{ else }}[
         "veasel",
         "vulpi",
         "create-awesome-app"
-      ],
+      ]{{ end }},
       "studio_bindings": [
         "engineering"
       ]
@@ -184,7 +187,7 @@
         "threat-modeling",
         "codeql"
       ],
-      "project_bindings": [
+      "project_bindings": {{ if $isWorkSpoke }}{{ $workProjectBindings }}{{ else }}[
         "veasel",
         "hornero-os",
         "vulpi",
@@ -192,7 +195,7 @@
         "agent-toolkit",
         "create-awesome-app",
         "creative-social-hub"
-      ],
+      ]{{ end }},
       "studio_bindings": [
         "engineering"
       ]
@@ -204,13 +207,13 @@
       "title": "Parallel Fan-out Pool",
       "role": "swarm-worker",
       "department": "engineering",
-      "reports_to": "v-runtime-eng",
+      "reports_to": {{ if $isWorkSpoke }}"staff-architect"{{ else }}"v-runtime-eng"{{ end }},
       "goal": "Execute fast parallel cleanup, lint remediation, and focused implementation subtasks.",
-      "notes": "effort: low; parallel fan-out worker using Gemini Hydrogen / OpenCode Free alt",
+      "notes": "effort: low; parallel fan-out worker using Gemini Helium / OpenCode Free alt",
       "archived": false,
       "harness": "agy",
       "preferred_provider": "agy",
-      "preferred_model": "gemini-4-hydrogen-low",
+      "preferred_model": "gemini-4-helium-low",
       "cli_flags": [],
       "permission_mode": "accept-edits",
       "budget": {
@@ -221,7 +224,7 @@
         "deslop",
         "megalinter-fix"
       ],
-      "project_bindings": [
+      "project_bindings": {{ if $isWorkSpoke }}{{ $workProjectBindings }}{{ else }}[
         "veasel",
         "hornero-os",
         "vulpi",
@@ -229,11 +232,12 @@
         "agent-toolkit",
         "create-awesome-app",
         "creative-social-hub"
-      ],
+      ]{{ end }},
       "studio_bindings": [
         "engineering"
       ]
     },
+{{- if not $isWorkSpoke }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "hornero-os-lead",
@@ -370,7 +374,6 @@
         "engineering"
       ]
     },
-{{- if not $isWorkSpoke }}
     {
       "spec": "agent-toolkit/person@1",
       "id": "creative-director",
@@ -543,7 +546,7 @@
       "skills": [
         "docs-generator"
       ],
-      "project_bindings": [
+      "project_bindings": {{ if $isWorkSpoke }}{{ $workProjectBindings }}{{ else }}[
         "veasel",
         "hornero-os",
         "vulpi",
@@ -551,7 +554,7 @@
         "agent-toolkit",
         "create-awesome-app",
         "creative-social-hub"
-      ],
+      ]{{ end }},
       "studio_bindings": [
         "engineering"
       ]
