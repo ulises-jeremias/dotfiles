@@ -423,7 +423,9 @@ sync_people_disk_records() {
   fi
   mkdir -p "$people_dir"
 
-  python3 - "$PEOPLE_SEED_FILE" "$people_dir" <<'PY'
+  local host_role=""
+  host_role="$(host_profile_role)"
+  python3 - "$PEOPLE_SEED_FILE" "$people_dir" "$host_role" <<'PY'
 import json
 import os
 import sys
@@ -432,6 +434,19 @@ from pathlib import Path
 
 seed_path = Path(sys.argv[1])
 people_dir = Path(sys.argv[2])
+host_role = (sys.argv[3] if len(sys.argv) > 3 else "").strip()
+
+WORK_SPOKE_PRUNE_IDS = {
+    "hornero-os-lead",
+    "v-runtime-eng",
+    "science-researcher",
+    "scaffolding-lead",
+    "toolkit-curator",
+    "creative-director",
+    "av-producer",
+    "community-manager",
+    "oss-growth-researcher",
+}
 
 DISK_FIELDS = (
     "spec",
@@ -454,6 +469,11 @@ DISK_FIELDS = (
 )
 
 data = json.loads(seed_path.read_text(encoding="utf-8"))
+if host_role == "work-spoke":
+    for stale_id in WORK_SPOKE_PRUNE_IDS:
+        stale_path = people_dir / f"{stale_id}.json"
+        if stale_path.exists() and not stale_path.is_symlink():
+            stale_path.unlink()
 for person in data.get("people", []):
     pid = (person.get("id") or "").strip()
     if not pid:
