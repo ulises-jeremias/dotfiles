@@ -2120,3 +2120,213 @@ def test_veasel_m4_files_have_zero_secrets_and_zero_em_dashes():
         assert "ollama" not in (ROOT / rel).read_text(encoding="utf-8").lower(), f"unexpected ollama reference in {rel}"
 
 
+def test_colibri_hub_and_pelicano_remote_templates_and_hornero_isolation(tmp_path):
+    tailscale_rel = "home/dot_config/systemd/user/veasel-serve.service.d/tailscale-hub.conf.tmpl"
+    hub_bin_rel = "home/dot_local/bin/executable_veasel-hub.tmpl"
+    desktop_rel = "home/dot_local/share/applications/veasel-hub-colibri.desktop.tmpl"
+    ignore_rel = "home/.chezmoiignore.tmpl"
+    sync_script_rel = "home/.chezmoiscripts/linux/run_onchange_after_sync-veasel-ecosystem.sh.tmpl"
+
+    # Zero em-dashes, en-dashes, or hardcoded secrets in new templates
+    secret_patterns = ("sk-" + "ant-", "sk-" + "proj-", "ghp" + "_", "github_pat" + "_", "xoxb" + "-", "AKIA", "AIzaSy")
+    for rel in (tailscale_rel, hub_bin_rel, desktop_rel):
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        assert "\u2014" not in text, f"unexpected em-dash in {rel}"
+        assert "\u2013" not in text, f"unexpected en-dash in {rel}"
+        for pat in secret_patterns:
+            assert pat not in text, f"unexpected secret pattern {pat!r} in {rel}"
+
+    # colibri: gets VEASEL_WEB_DIR drop-in + veasel-hub CLI + web dir mkdir in sync script, NO desktop launcher
+    colibri_data = {"hostname": "colibri", "personal": True, "ephemeral": False, "headless": False, "osid": "linux-arch"}
+    colibri_dropin = _render_template(tailscale_rel, colibri_data)
+    assert 'Environment="VEASEL_SELF_HOSTED=1"' in colibri_dropin
+    assert 'Environment="VEASEL_PUBLIC_URL=https://colibri.tail25a61e.ts.net"' in colibri_dropin
+    assert 'Environment="VEASEL_WEB_DIR=%h/.local/share/veasel/web"' in colibri_dropin
+
+    colibri_hub_bin = _render_template(hub_bin_rel, colibri_data)
+    assert "#!/usr/bin/env bash" in colibri_hub_bin
+    assert "https://colibri.tail25a61e.ts.net" in colibri_hub_bin
+
+    assert _render_template(desktop_rel, colibri_data).strip() == ""
+
+    colibri_sync_script = _render_template(sync_script_rel, colibri_data)
+    assert 'mkdir -p "${HOME}/.local/share/veasel/web"' in colibri_sync_script
+    assert "systemctl --user restart veasel-serve.service" in colibri_sync_script
+
+    colibri_ignore = _render_template(ignore_rel, colibri_data)
+    assert "tailscale-hub.conf" not in colibri_ignore
+    assert ".local/bin/veasel-hub" not in colibri_ignore
+    assert "veasel-hub-colibri.desktop" in colibri_ignore
+
+    # pelicano: gets veasel-hub CLI + desktop launcher with resolved Exec path, NO tailscale-hub drop-in
+    pelicano_data = {"hostname": "pelicano", "personal": True, "ephemeral": False, "headless": False, "osid": "linux-arch"}
+    assert _render_template(tailscale_rel, pelicano_data).strip() == ""
+
+    pelicano_hub_bin = _render_template(hub_bin_rel, pelicano_data)
+    assert "#!/usr/bin/env bash" in pelicano_hub_bin
+    assert "veasel auth login --server" in pelicano_hub_bin
+
+    pelicano_desktop = _render_template(desktop_rel, pelicano_data)
+    assert "Name=Veasel Hub (Colibri)" in pelicano_desktop
+    assert "Comment=Connect to the always-on Veasel Hub on Colibri over Tailscale" in pelicano_desktop
+    assert f"Exec={Path.home()}/.local/bin/veasel-hub" in pelicano_desktop
+    assert "%h" not in pelicano_desktop
+    assert "Icon=veasel-desktop" in pelicano_desktop
+    assert "Categories=Development;IDE;" in pelicano_desktop
+
+    pelicano_sync_script = _render_template(sync_script_rel, pelicano_data)
+    assert 'mkdir -p "${HOME}/.local/share/veasel/web"' not in pelicano_sync_script
+    assert "systemctl --user restart veasel-serve.service" not in pelicano_sync_script
+
+    pelicano_ignore = _render_template(ignore_rel, pelicano_data)
+    assert "tailscale-hub.conf" in pelicano_ignore
+    assert ".local/bin/veasel-hub" not in pelicano_ignore
+    assert "veasel-hub-colibri.desktop" not in pelicano_ignore
+
+    # hornero: 100% isolated (empty output and ignored for all personal hub templates)
+    hornero_data = {"hostname": "hornero", "personal": True, "ephemeral": False, "headless": False, "nanlabsToolkit": True, "osid": "linux-arch"}
+    assert _render_template(tailscale_rel, hornero_data).strip() == ""
+    assert _render_template(hub_bin_rel, hornero_data).strip() == ""
+    assert _render_template(desktop_rel, hornero_data).strip() == ""
+    hornero_ignore = _render_template(ignore_rel, hornero_data)
+    assert "tailscale-hub.conf" in hornero_ignore
+    assert ".local/bin/veasel-hub" in hornero_ignore
+    assert "veasel-hub-colibri.desktop" in hornero_ignore
+
+    # Also isolated when ephemeral, non-personal, or non-linux
+    for data in (
+        {"hostname": "colibri", "personal": False, "ephemeral": False},
+        {"hostname": "colibri", "personal": True, "ephemeral": True},
+        {"hostname": "pelicano", "personal": False, "ephemeral": False},
+        {"hostname": "pelicano", "personal": True, "ephemeral": True},
+        {"hostname": "pelicano", "personal": True, "ephemeral": False, "chezmoi": {"os": "darwin", "hostname": "pelicano"}},
+    ):
+        assert _render_template(tailscale_rel, data).strip() == ""
+        assert _render_template(hub_bin_rel, data).strip() == ""
+        assert _render_template(desktop_rel, data).strip() == ""
+
+    # Validate rendered veasel-hub shell syntax and desktop fallback / --remote detection
+    hub_script = tmp_path / "veasel-hub"
+    hub_script.write_text(pelicano_hub_bin, encoding="utf-8")
+    hub_script.chmod(0o755)
+    subprocess.run(["bash", "-n", str(hub_script)], check=True)
+
+    help_res = subprocess.run([str(hub_script), "--help"], text=True, capture_output=True, check=True)
+    assert "VEASEL_HUB_URL" in help_res.stdout
+
+    stub_bin = tmp_path / "bin"
+    stub_bin.mkdir()
+    call_log = tmp_path / "calls.log"
+    base_env = {"PATH": f"{stub_bin}:/usr/bin:/bin", "HOME": str(tmp_path), "CALL_LOG": str(call_log)}
+
+    chromium_stub = stub_bin / "chromium"
+    chromium_stub.write_text('#!/usr/bin/env bash\nprintf "chromium %s\\n" "$*" >> "$CALL_LOG"\n', encoding="utf-8")
+    chromium_stub.chmod(0o755)
+
+    # Without --remote support, desktop falls back to chromium --app=...
+    desktop_old = stub_bin / "veasel-desktop"
+    desktop_old.write_text('#!/usr/bin/env bash\nif [[ "${1:-}" == "--help" ]]; then echo "Usage: veasel-desktop [--version | --help]"; fi\n', encoding="utf-8")
+    desktop_old.chmod(0o755)
+    subprocess.run([str(hub_script), "desktop"], env=base_env, text=True, capture_output=True, check=True)
+    assert "chromium --app=https://colibri.tail25a61e.ts.net" in call_log.read_text(encoding="utf-8")
+
+    # With --remote support, desktop launches veasel-desktop --remote <url>
+    call_log.unlink()
+    desktop_new = stub_bin / "veasel-desktop"
+    desktop_new.write_text(
+        '#!/usr/bin/env bash\nif [[ "${1:-}" == "--help" ]]; then echo "Usage: veasel-desktop [--remote <url>]"; exit 0; fi\n'
+        'printf "veasel-desktop %s\\n" "$*" >> "$CALL_LOG"\n',
+        encoding="utf-8",
+    )
+    desktop_new.chmod(0o755)
+    subprocess.run([str(hub_script)], env={**base_env, "VEASEL_HUB_URL": "https://hub.example.ts.net/"}, text=True, capture_output=True, check=True)
+    assert "veasel-desktop --remote https://hub.example.ts.net" in call_log.read_text(encoding="utf-8")
+
+    # login delegates to veasel auth login --server <url>
+    call_log.unlink()
+    veasel_stub = stub_bin / "veasel"
+    veasel_stub.write_text('#!/usr/bin/env bash\nprintf "veasel %s\\n" "$*" >> "$CALL_LOG"\n', encoding="utf-8")
+    veasel_stub.chmod(0o755)
+    subprocess.run([str(hub_script), "login", "--remote"], env=base_env, text=True, capture_output=True, check=True)
+    assert "veasel auth login --server https://colibri.tail25a61e.ts.net --remote" in call_log.read_text(encoding="utf-8")
+
+    # status uses --until-direct=false and matches short peer name fallback
+    call_log.unlink()
+    ts_stub = stub_bin / "tailscale"
+    ts_stub.write_text(
+        '#!/usr/bin/env bash\n'
+        'printf "tailscale %s\\n" "$*" >> "$CALL_LOG"\n'
+        'if [[ "${1:-}" == "ping" ]]; then exit 1; fi\n'
+        'if [[ "${1:-}" == "status" ]]; then echo "100.64.0.10 colibri ulises@ linux -"; exit 0; fi\n',
+        encoding="utf-8",
+    )
+    ts_stub.chmod(0o755)
+    curl_stub = stub_bin / "curl"
+    curl_stub.write_text('#!/usr/bin/env bash\necho "{\\"healthy\\":true}"\n', encoding="utf-8")
+    curl_stub.chmod(0o755)
+    status_res = subprocess.run([str(hub_script), "status"], env=base_env, text=True, capture_output=True, check=True)
+    assert "--until-direct=false" in call_log.read_text(encoding="utf-8")
+    assert "Tailscale: peer present" in status_res.stdout
+    assert "Health: ok" in status_res.stdout
+
+
+def test_dots_veasel_sync_web_dir_extraction_on_hub(tmp_path):
+    script = ROOT / "home/dot_local/bin/executable_dots-veasel-sync"
+    fake_home = tmp_path / "home"
+    fake_bin = tmp_path / "bin"
+    config_veasel = fake_home / ".config" / "veasel"
+    data_veasel = fake_home / ".local" / "share" / "veasel"
+    config_veasel.mkdir(parents=True)
+    data_veasel.mkdir(parents=True)
+    fake_bin.mkdir(parents=True)
+
+    (config_veasel / "host-profile.json").write_text(
+        json.dumps({"hostname": "colibri", "role": "hub", "ui_preset": "workshop"}),
+        encoding="utf-8",
+    )
+    env = {
+        "PATH": f"{fake_bin}:/usr/bin:/bin",
+        "HOME": str(fake_home),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
+    }
+
+    # 1. Without --extract-web-dir support, web dir is still created so veasel-serve can start
+    desktop_stub = fake_bin / "veasel-desktop"
+    desktop_stub.write_text(
+        '#!/usr/bin/env bash\nif [[ "${1:-}" == "--help" ]]; then echo "Usage: veasel-desktop [--version | --help]"; fi\n',
+        encoding="utf-8",
+    )
+    desktop_stub.chmod(0o755)
+    subprocess.run(["bash", str(script), "--apply-only"], env=env, text=True, capture_output=True, check=True)
+    web_dir = data_veasel / "web"
+    assert web_dir.is_dir() and not web_dir.is_symlink()
+
+    # 2. With --extract-web-dir support, web dir is populated atomically
+    desktop_stub.write_text(
+        '#!/usr/bin/env bash\n'
+        'if [[ "${1:-}" == "--help" ]]; then echo "Usage: veasel-desktop [--extract-web-dir <path>]"; exit 0; fi\n'
+        'if [[ "${1:-}" == "--extract-web-dir" ]]; then\n'
+        '  mkdir -p "$2"\n'
+        '  printf "<html><body>veasel hub</body></html>\\n" > "$2/index.html"\n'
+        '  exit 0\n'
+        'fi\n',
+        encoding="utf-8",
+    )
+    desktop_stub.chmod(0o755)
+    subprocess.run(["bash", str(script), "--apply-only"], env=env, text=True, capture_output=True, check=True)
+    assert "veasel hub" in (web_dir / "index.html").read_text(encoding="utf-8")
+
+    # 3. Failing extraction preserves existing populated web dir
+    desktop_stub.write_text(
+        '#!/usr/bin/env bash\n'
+        'if [[ "${1:-}" == "--help" ]]; then echo "Usage: veasel-desktop [--extract-web-dir <path>]"; exit 0; fi\n'
+        'if [[ "${1:-}" == "--extract-web-dir" ]]; then exit 1; fi\n',
+        encoding="utf-8",
+    )
+    desktop_stub.chmod(0o755)
+    subprocess.run(["bash", str(script), "--apply-only"], env=env, text=True, capture_output=True, check=True)
+    assert "veasel hub" in (web_dir / "index.html").read_text(encoding="utf-8")
+
+
+
