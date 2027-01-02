@@ -2151,6 +2151,7 @@ def test_colibri_hub_and_pelicano_remote_templates_and_hornero_isolation(tmp_pat
 
     colibri_sync_script = _render_template(sync_script_rel, colibri_data)
     assert 'mkdir -p "${HOME}/.local/share/veasel/web"' in colibri_sync_script
+    assert "systemctl --user restart veasel-serve.service" in colibri_sync_script
 
     colibri_ignore = _render_template(ignore_rel, colibri_data)
     assert "tailscale-hub.conf" not in colibri_ignore
@@ -2175,6 +2176,7 @@ def test_colibri_hub_and_pelicano_remote_templates_and_hornero_isolation(tmp_pat
 
     pelicano_sync_script = _render_template(sync_script_rel, pelicano_data)
     assert 'mkdir -p "${HOME}/.local/share/veasel/web"' not in pelicano_sync_script
+    assert "systemctl --user restart veasel-serve.service" not in pelicano_sync_script
 
     pelicano_ignore = _render_template(ignore_rel, pelicano_data)
     assert "tailscale-hub.conf" in pelicano_ignore
@@ -2247,6 +2249,25 @@ def test_colibri_hub_and_pelicano_remote_templates_and_hornero_isolation(tmp_pat
     veasel_stub.chmod(0o755)
     subprocess.run([str(hub_script), "login", "--remote"], env=base_env, text=True, capture_output=True, check=True)
     assert "veasel auth login --server https://colibri.tail25a61e.ts.net --remote" in call_log.read_text(encoding="utf-8")
+
+    # status uses --until-direct=false and matches short peer name fallback
+    call_log.unlink()
+    ts_stub = stub_bin / "tailscale"
+    ts_stub.write_text(
+        '#!/usr/bin/env bash\n'
+        'printf "tailscale %s\\n" "$*" >> "$CALL_LOG"\n'
+        'if [[ "${1:-}" == "ping" ]]; then exit 1; fi\n'
+        'if [[ "${1:-}" == "status" ]]; then echo "100.64.0.10 colibri ulises@ linux -"; exit 0; fi\n',
+        encoding="utf-8",
+    )
+    ts_stub.chmod(0o755)
+    curl_stub = stub_bin / "curl"
+    curl_stub.write_text('#!/usr/bin/env bash\necho "{\\"healthy\\":true}"\n', encoding="utf-8")
+    curl_stub.chmod(0o755)
+    status_res = subprocess.run([str(hub_script), "status"], env=base_env, text=True, capture_output=True, check=True)
+    assert "--until-direct=false" in call_log.read_text(encoding="utf-8")
+    assert "Tailscale: peer present" in status_res.stdout
+    assert "Health: ok" in status_res.stdout
 
 
 def test_dots_veasel_sync_web_dir_extraction_on_hub(tmp_path):

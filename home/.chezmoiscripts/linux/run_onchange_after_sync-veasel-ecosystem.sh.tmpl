@@ -36,6 +36,11 @@ fi
 
 if command -v systemctl >/dev/null 2>&1; then
   systemctl --user daemon-reload >/dev/null 2>&1 || true
+{{- if eq $hostname "colibri" }}
+  if systemctl --user is-active --quiet veasel-serve.service >/dev/null 2>&1; then
+    systemctl --user restart veasel-serve.service >/dev/null 2>&1 || echo "WARN: failed to restart veasel-serve.service" >&2
+  fi
+{{- end }}
 fi
 
 if [[ -x "${HOME}/.local/bin/dots-veasel-sync" ]]; then

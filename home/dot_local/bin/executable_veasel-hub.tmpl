@@ -109,12 +109,13 @@ cmd_status() {
   printf 'Hub URL: %s\n' "$HUB_URL"
 
   if command -v tailscale >/dev/null 2>&1; then
-    local ts_out="" ts_status=""
-    if ts_out="$(tailscale ping -c 1 --timeout 3s "$host" 2>&1)"; then
+    local ts_out="" ts_status="" short_host=""
+    short_host="${host%%.*}"
+    if ts_out="$(tailscale ping --until-direct=false -c 1 --timeout 3s "$host" 2>&1)"; then
       printf 'Tailscale: reachable (%s)\n' "${ts_out%%$'\n'*}"
     else
       ts_status="$(tailscale status --peers 2>/dev/null || true)"
-      if [[ $ts_status == *"$host"* ]]; then
+      if [[ $ts_status == *"$host"* || ( -n $short_host && $ts_status == *"$short_host"* ) ]]; then
         printf 'Tailscale: peer present (ping failed: %s)\n' "${ts_out%%$'\n'*}"
       else
         printf 'Tailscale: host not found in peer status (%s)\n' "$host"
