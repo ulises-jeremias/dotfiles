@@ -1,0 +1,34 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $os := "linux" -}}
+{{- if and (hasKey . "chezmoi") (hasKey .chezmoi "os") -}}
+{{-   $os = .chezmoi.os -}}
+{{- end -}}
+{{- $homeDir := "" -}}
+{{- if and (hasKey . "chezmoi") (hasKey .chezmoi "homeDir") -}}
+{{-   $homeDir = .chezmoi.homeDir -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- $nanlabs := false -}}
+{{- if hasKey . "nanlabsToolkit" -}}
+{{-   $nanlabs = .nanlabsToolkit -}}
+{{- else if eq $hostname "hornero" -}}
+{{-   $nanlabs = true -}}
+{{- end -}}
+{{- if and (eq $os "linux") $personal (not $ephemeral) (not $nanlabs) (eq $hostname "pelicano") -}}
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Veasel Hub (Colibri)
+Comment=Connect to the always-on Veasel Hub on Colibri over Tailscale
+Exec={{ $homeDir }}/.local/bin/veasel-hub
+Icon=veasel-desktop
+Terminal=false
+Categories=Development;IDE;
+StartupNotify=true
+{{- end -}}

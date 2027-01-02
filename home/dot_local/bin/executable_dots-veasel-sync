@@ -939,6 +939,81 @@ sync_resource_limits_dropin() {
   SYSTEMD_DAEMON_RELOAD_NEEDED=1
 }
 
+sync_web_dir() {
+  [[ $(host_profile_role) == "hub" ]] || return 0
+
+  local web_dir="${VEASEL_WEB_DIR:-${VEASEL_DATA_DIR_RESOLVED}/web}"
+  local parent
+  parent="$(dirname "$web_dir")"
+
+  if [[ -L $web_dir ]]; then
+    warn "Refusing to manage symlinked VEASEL_WEB_DIR: ${web_dir}"
+    SYNC_FAILED=1
+    return 0
+  fi
+
+  local can_extract=0
+  if command -v veasel-desktop >/dev/null 2>&1; then
+    local desktop_help=""
+    desktop_help="$(veasel-desktop --help 2>&1 || true)"
+    if [[ $desktop_help == *--extract-web-dir* ]]; then
+      can_extract=1
+    fi
+  fi
+
+  if ((DRY_RUN)); then
+    printf '[dry-run] mkdir -p %q\n' "$web_dir"
+    if ((can_extract)); then
+      printf '[dry-run] refresh %s via veasel-desktop --extract-web-dir\n' "$web_dir"
+    else
+      printf '[dry-run] veasel-desktop --extract-web-dir unavailable; leaving %s as-is\n' "$web_dir"
+    fi
+    return 0
+  fi
+
+  mkdir -p "$web_dir"
+  if ((!can_extract)); then
+    log "veasel-desktop does not advertise --extract-web-dir; ensured ${web_dir}"
+    return 0
+  fi
+
+  local stage_dir="" backup_dir=""
+  stage_dir="$(mktemp -d "${parent}/.web-extract.XXXXXX")"
+  if ! veasel-desktop --extract-web-dir "$stage_dir"; then
+    warn "veasel-desktop --extract-web-dir failed; keeping existing ${web_dir}"
+    rm -rf "$stage_dir"
+    return 0
+  fi
+  if [[ ! -s "${stage_dir}/index.html" ]]; then
+    warn "veasel-desktop --extract-web-dir produced no index.html; keeping existing ${web_dir}"
+    rm -rf "$stage_dir"
+    return 0
+  fi
+
+  chmod 755 "$stage_dir"
+  if [[ -d $web_dir ]]; then
+    backup_dir="$(mktemp -d "${parent}/.web-prev.XXXXXX")"
+    rmdir "$backup_dir"
+    if ! mv "$web_dir" "$backup_dir"; then
+      warn "failed to stage previous ${web_dir} for atomic web UI refresh"
+      rm -rf "$stage_dir"
+      return 0
+    fi
+  fi
+
+  if mv "$stage_dir" "$web_dir"; then
+    [[ -n $backup_dir ]] && rm -rf "$backup_dir"
+    log "Refreshed Veasel hub web UI assets in ${web_dir}"
+  else
+    warn "failed to move extracted web UI assets into ${web_dir}; restoring previous directory"
+    if [[ -n $backup_dir && -d $backup_dir ]]; then
+      mv "$backup_dir" "$web_dir" || true
+    fi
+    rm -rf "$stage_dir"
+    SYNC_FAILED=1
+  fi
+}
+
 restart_veasel_serve_if_needed() {
   ((MCP_SERVERS_CHANGED || VEASEL_SERVE_NEEDS_RESTART)) || return 0
   ((DRY_RUN)) && return 0
@@ -1551,6 +1626,7 @@ ensure_creative_directories
 deduplicate_mcp_servers
 sync_ui_preset_dropin
 sync_resource_limits_dropin
+sync_web_dir
 restart_veasel_serve_if_needed
 sync_people_disk_records
 sync_desktop_harness_pointer

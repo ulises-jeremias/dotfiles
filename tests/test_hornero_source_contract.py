@@ -22,7 +22,6 @@ def test_hornero_owns_configs_assets_launchers_and_fonts_not_dotfiles():
         "home/dot_local/bin/remove_horneroctl",
         "home/dot_local/share/fonts",
         "home/dot_local/share/hornero/wallpapers/README.md",
-        "home/dot_local/share/applications",
         "home/dot_config/veasel/tui-theme",
         "home/dot_config/copyq/copyq.conf.tmpl",
         "home/dot_config/autostart/thunar-daemon.desktop",
@@ -44,7 +43,7 @@ def test_hornero_owns_configs_assets_launchers_and_fonts_not_dotfiles():
     assert not (ROOT / ("home/dot_local/share/" + "dots")).exists()
     assert not (ROOT / ("home/dot_local/lib/" + "dots")).exists()
     assert not (ROOT / "home/dot_local/lib/hornero/switcher-theme.sh").exists()
-    assert not list((ROOT / "home").glob("dot_local/share/applications/hornero-*.desktop"))
+    assert not list((ROOT / "home").glob("dot_local/share/applications/hornero-*"))
 
 
 def test_personal_and_minimal_hornero_user_hooks_are_preserved():

@@ -1,0 +1,182 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $os := "linux" -}}
+{{- if and (hasKey . "chezmoi") (hasKey .chezmoi "os") -}}
+{{-   $os = .chezmoi.os -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- $nanlabs := false -}}
+{{- if hasKey . "nanlabsToolkit" -}}
+{{-   $nanlabs = .nanlabsToolkit -}}
+{{- else if eq $hostname "hornero" -}}
+{{-   $nanlabs = true -}}
+{{- end -}}
+{{- if and (eq $os "linux") $personal (not $ephemeral) (not $nanlabs) (or (eq $hostname "pelicano") (eq $hostname "colibri")) -}}
+#!/usr/bin/env bash
+# Launch or manage the personal Veasel Hub on Colibri over Tailscale.
+# Never deployed on isolated work hosts.
+set -euo pipefail
+
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+HUB_URL="${VEASEL_HUB_URL:-https://colibri.tail25a61e.ts.net}"
+HUB_URL="${HUB_URL%/}"
+
+usage() {
+  cat <<EOF
+Usage: veasel-hub [command] [args...]
+
+Connect to the always-on Veasel Hub (${HUB_URL}) over Tailscale.
+
+Commands:
+  desktop [args...]  Launch veasel-desktop --remote <url> when supported;
+                     otherwise fall back to standalone browser app mode
+  web                Open the hub web UI in standalone browser app mode
+  login [args...]    Pair this machine via: veasel auth login --server <url>
+  status             Check Tailscale reachability, hub /v1/health, and auth state
+  -h, --help         Show this help message
+
+Environment:
+  VEASEL_HUB_URL     Override the default hub URL (default: https://colibri.tail25a61e.ts.net)
+EOF
+}
+
+hub_host_from_url() {
+  local raw="${1#http://}"
+  raw="${raw#https://}"
+  raw="${raw%%/*}"
+  raw="${raw%%\?*}"
+  raw="${raw%%#*}"
+  raw="${raw%%:*}"
+  printf '%s\n' "$raw"
+}
+
+find_app_browser() {
+  local candidate
+  for candidate in chromium chromium-browser brave brave-browser google-chrome google-chrome-stable; do
+    if command -v "$candidate" >/dev/null 2>&1; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+open_web_app() {
+  local browser=""
+  if browser="$(find_app_browser)"; then
+    exec "$browser" --app="$HUB_URL"
+  fi
+  if command -v xdg-open >/dev/null 2>&1; then
+    exec xdg-open "$HUB_URL"
+  fi
+  printf 'veasel-hub: no Chromium/Brave/Chrome browser or xdg-open found for %s\n' "$HUB_URL" >&2
+  return 1
+}
+
+cmd_desktop() {
+  if command -v veasel-desktop >/dev/null 2>&1; then
+    local desktop_help=""
+    desktop_help="$(veasel-desktop --help 2>&1 || true)"
+    if [[ $desktop_help == *--remote* ]]; then
+      exec veasel-desktop --remote "$HUB_URL" "$@"
+    fi
+  fi
+  if (($# > 0)); then
+    printf 'veasel-hub: veasel-desktop --remote unavailable; ignoring extra args and falling back to web app mode\n' >&2
+  else
+    printf 'veasel-hub: veasel-desktop --remote unavailable; falling back to web app mode\n' >&2
+  fi
+  open_web_app
+}
+
+cmd_login() {
+  if ! command -v veasel >/dev/null 2>&1; then
+    printf 'veasel-hub: veasel CLI not found on PATH\n' >&2
+    return 1
+  fi
+  exec veasel auth login --server "$HUB_URL" "$@"
+}
+
+cmd_status() {
+  local host rc=0
+  host="$(hub_host_from_url "$HUB_URL")"
+  printf 'Hub URL: %s\n' "$HUB_URL"
+
+  if command -v tailscale >/dev/null 2>&1; then
+    local ts_out="" ts_status=""
+    if ts_out="$(tailscale ping -c 1 --timeout 3s "$host" 2>&1)"; then
+      printf 'Tailscale: reachable (%s)\n' "${ts_out%%$'\n'*}"
+    else
+      ts_status="$(tailscale status --peers 2>/dev/null || true)"
+      if [[ $ts_status == *"$host"* ]]; then
+        printf 'Tailscale: peer present (ping failed: %s)\n' "${ts_out%%$'\n'*}"
+      else
+        printf 'Tailscale: host not found in peer status (%s)\n' "$host"
+        rc=1
+      fi
+    fi
+  else
+    printf 'Tailscale: CLI not installed\n'
+  fi
+
+  if command -v curl >/dev/null 2>&1; then
+    local health_out=""
+    if health_out="$(curl -fsS --connect-timeout 3 --max-time 6 "${HUB_URL}/v1/health" 2>&1)"; then
+      printf 'Health: ok (%s)\n' "$health_out"
+    else
+      printf 'Health: unreachable (%s)\n' "${health_out%%$'\n'*}"
+      rc=1
+    fi
+  else
+    printf 'Health: curl not installed\n'
+    rc=1
+  fi
+
+  if command -v veasel >/dev/null 2>&1; then
+    local auth_out=""
+    if auth_out="$(veasel auth status 2>&1)"; then
+      printf 'Auth: %s\n' "${auth_out//$'\n'/ | }"
+    else
+      printf 'Auth: not authenticated (%s)\n' "${auth_out%%$'\n'*}"
+    fi
+  else
+    printf 'Auth: veasel CLI not installed\n'
+  fi
+
+  return "$rc"
+}
+
+cmd="${1:-desktop}"
+if (($# > 0)); then
+  shift
+fi
+
+case "$cmd" in
+  desktop)
+    cmd_desktop "$@"
+    ;;
+  web)
+    open_web_app
+    ;;
+  login)
+    cmd_login "$@"
+    ;;
+  status)
+    cmd_status
+    ;;
+  -h | --help | help)
+    usage
+    ;;
+  *)
+    printf 'veasel-hub: unknown command: %s\n' "$cmd" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+{{- end -}}

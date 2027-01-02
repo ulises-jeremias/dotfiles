@@ -14,6 +14,15 @@
 {{- if or (not .personal) (.ephemeral) (ne .hostname "colibri") -}}
 .config/veasel/secrets/**
 .config/systemd/user/veasel-serve.service.d/social-secrets.conf
+.config/systemd/user/veasel-serve.service.d/tailscale-hub.conf
+{{- end -}}
+
+{{- if or (ne .chezmoi.os "linux") (not .personal) (.ephemeral) (eq .hostname "hornero") (and (ne .hostname "pelicano") (ne .hostname "colibri")) -}}
+.local/bin/veasel-hub
+{{- end -}}
+
+{{- if or (ne .chezmoi.os "linux") (not .personal) (.ephemeral) (ne .hostname "pelicano") -}}
+.local/share/applications/veasel-hub-colibri.desktop
 {{- end -}}
 
 {{- if eq .hostname "hornero" -}}

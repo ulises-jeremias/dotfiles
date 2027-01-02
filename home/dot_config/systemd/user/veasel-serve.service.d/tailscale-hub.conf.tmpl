@@ -1,0 +1,22 @@
+{{- $hostname := "" -}}
+{{- if hasKey . "hostname" -}}
+{{-   $hostname = .hostname -}}
+{{- else if and (hasKey . "chezmoi") (hasKey .chezmoi "hostname") -}}
+{{-   $hostname = .chezmoi.hostname -}}
+{{- end -}}
+{{- $personal := and (hasKey . "personal") .personal -}}
+{{- $ephemeral := and (hasKey . "ephemeral") .ephemeral -}}
+{{- $nanlabs := false -}}
+{{- if hasKey . "nanlabsToolkit" -}}
+{{-   $nanlabs = .nanlabsToolkit -}}
+{{- else if eq $hostname "hornero" -}}
+{{-   $nanlabs = true -}}
+{{- end -}}
+{{- if and $personal (not $ephemeral) (not $nanlabs) (eq $hostname "colibri") -}}
+[Service]
+Environment="VEASEL_SELF_HOSTED=1"
+Environment="VEASEL_PUBLIC_URL=https://colibri.tail25a61e.ts.net"
+Environment="VEASEL_ALLOW_HOSTS=colibri.tail25a61e.ts.net,127.0.0.1,localhost"
+Environment="VEASEL_ALLOW_ORIGINS=https://colibri.tail25a61e.ts.net,http://127.0.0.1:4097"
+Environment="VEASEL_WEB_DIR=%h/.local/share/veasel/web"
+{{- end -}}
